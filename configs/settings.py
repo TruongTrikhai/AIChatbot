@@ -115,7 +115,7 @@ class Settings:
         "Temporal and Evidence-Aware Retrieval-Augmented Generation "
         "for Vietnamese Labor Law Question Answering"
     )
-    version: str = "0.1.0-d1"
+    version: str = "0.2.0-d2"
     paths: PathConfig = field(default_factory=PathConfig)
     compute: ComputeBudgetCaps = field(default_factory=ComputeBudgetCaps)
     retrieval: RetrievalConfig = field(default_factory=RetrievalConfig)

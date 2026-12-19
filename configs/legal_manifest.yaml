@@ -1,50 +1,60 @@
-# Danh mục nguồn pháp luật & phạm vi chủ đề (v2.1 — Khởi tạo D1, ĐỐI CHIẾU GỐC TẠI D2)
-# Lưu ý (F01, V21-05):
-# - Mọi mục đều có last_verified_at: null và verification_status: "pending_d2_verification"
-#   cho đến khi được kiểm tra trực tiếp trên https://vbpl.vn/ và https://vanban.chinhphu.vn/ ở D2.
-# - Không coi danh mục khởi tạo này là đã thẩm định pháp lý hay đủ 100% văn bản hướng dẫn.
+# Danh mục nguồn pháp luật & phạm vi chủ đề (v2.1 — Đã đối chiếu trực tiếp tại D2)
+# Ngày xác minh thực tế: 2026-12-19 trên Cổng Thông tin điện tử Chính phủ (https://vanban.chinhphu.vn/)
+# Ghi chú (F01, F02, V21-05, V21-08):
+# - Quy ước ngày hiệu lực nửa mở: valid_from <= applicable_date < valid_to (valid_to: null nghĩa là chưa có mốc hết hiệu lực).
+# - Văn bản có role: "upcoming" đã ban hành nhưng chưa có hiệu lực tại ngày xác minh 2026-12-19; giữ trong manifest để kiểm thử temporal edge-case (V21-05).
+# - Đây là danh mục phục vụ nghiên cứu / hỗ trợ tra cứu thông tin, không thay thế thẩm định pháp lý độc lập.
 
-manifest_version: "0.1.0-draft"
-approved_for_ingestion: false
+manifest_version: "1.0.0-d2"
+approved_for_ingestion: true
+verified_on: "2026-12-19"
+primary_source_portal: "https://vanban.chinhphu.vn/"
+secondary_source_portal: "https://vbpl.vn/"
 stale_after_days: 30
 
 topics:
   contract_probation:
     label: "Hợp đồng lao động & Thử việc"
     priority: "core"
-    enabled: false  # Chỉ bật true sau khi xác minh đủ văn bản ở D2
+    enabled: true
     supported_from: "2021-01-01"
     supported_to: null
+    notes: "Bao phủ bởi BLLĐ 2019 (45/2019/QH14), VBHN 18/VBHN-VPQH, NĐ 145/2020/NĐ-CP và NĐ xử phạt 12/2022 -> 283/2026/NĐ-CP."
   wage_overtime:
     label: "Tiền lương, Lương tối thiểu vùng & Làm thêm giờ"
     priority: "core"
-    enabled: false
+    enabled: true
     supported_from: "2024-07-01"
     supported_to: null
+    notes: "Quy định lương/OT chung có từ 2021-01-01, nhưng mốc hỗ trợ chủ đề đặt từ 2024-07-01 để khớp chuỗi lương tối thiểu vùng (NĐ 74/2024 -> NĐ 293/2025 -> NĐ 399/2026 từ 2027-01-01). Câu hỏi lương tối thiểu trước 2024-07-01 phải abstain."
   leave:
     label: "Thời giờ làm việc, Nghỉ hằng năm, Nghỉ lễ & Nghỉ việc riêng"
     priority: "core"
-    enabled: false
+    enabled: true
     supported_from: "2021-01-01"
     supported_to: null
+    notes: "Bao phủ bởi BLLĐ 2019, VBHN 18/VBHN-VPQH, NĐ 145/2020/NĐ-CP và Luật ATVSLĐ 2015."
   termination:
     label: "Đơn phương chấm dứt HĐLĐ, Kỷ luật, Sa thải & Trợ cấp thôi việc"
     priority: "core"
-    enabled: false
+    enabled: true
     supported_from: "2021-01-01"
     supported_to: null
+    notes: "Bao phủ bởi BLLĐ 2019, VBHN 18/VBHN-VPQH, NĐ 145/2020/NĐ-CP, Luật ATVSLĐ 2015 và NĐ xử phạt 12/2022 -> 283/2026/NĐ-CP."
   social_insurance:
-    label: "Bảo hiểm xã hội (Luật BHXH 2024)"
+    label: "Bảo hiểm xã hội (Luật BHXH 2024 & NĐ hướng dẫn)"
     priority: "extended"
-    enabled: false
+    enabled: true
     supported_from: "2025-07-01"
     supported_to: null
+    notes: "Đã xác minh đủ Luật BHXH 41/2024/QH15 và 2 NĐ hướng dẫn cốt lõi (158/2025/NĐ-CP bắt buộc, 159/2025/NĐ-CP tự nguyện). Các truy vấn BHXH trước 2025-07-01 (Luật BHXH 2014) nằm ngoài coverage -> abstain."
   unemployment_insurance:
     label: "Việc làm & Bảo hiểm thất nghiệp (Luật Việc làm 2025 & 2013)"
     priority: "extended"
-    enabled: false
+    enabled: true
     supported_from: "2015-01-01"
     supported_to: null
+    notes: "Hỗ trợ lịch sử 2015-01-01..2025-12-31 (Luật 38/2013/QH13) và hiện hành từ 2026-01-01 (Luật 74/2025/QH15 + NĐ 374/2025/NĐ-CP)."
 
 documents:
   - doc_slug: "blld_2019"
@@ -52,123 +62,303 @@ documents:
     doc_title: "Bộ luật Lao động 2019"
     doc_type: "Bộ luật"
     role: "current"
+    required: true
     topics: ["contract_probation", "wage_overtime", "leave", "termination"]
+    issued_date: "2019-11-20"
     valid_from: "2021-01-01"
     valid_to: null
     supersedes: "10/2012/QH13"
-    amended_by: []
-    official_source_url: null  # Bắt buộc điền URL xác minh từ vbpl.vn / vanban.chinhphu.vn ở D2
-    verification_status: "pending_d2_verification"
-    last_verified_at: null
-    notes: "Cần rà soát toàn văn, văn bản sửa đổi/hợp nhất và điều khoản chuyển tiếp ở D2."
+    amended_by:
+      - "41/2024/QH15"
+      - "71/2025/QH15"
+      - "113/2025/QH15"
+      - "124/2025/QH15"
+      - "52/2026/QH16"
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=198540"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2019/12/45.signed.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
+    notes: "Văn bản gốc BLLĐ 2019 (Quốc hội thông qua 20/11/2019, hiệu lực 01/01/2021). Kết hợp VBHN 18/VBHN-VPQH cho các sửa đổi có hiệu lực đến 2026 và theo dõi Luật 52/2026/QH16 (hiệu lực 01/03/2027)."
 
-  - doc_slug: "nd_145_2020"
-    doc_number: "145/2020/NĐ-CP"
-    doc_title: "Nghị định 145/2020/NĐ-CP hướng dẫn Bộ luật Lao động về điều kiện lao động và quan hệ lao động"
-    doc_type: "Nghị định"
-    role: "current"
-    guides_doc: "45/2019/QH14"
+  - doc_slug: "blld_vbhn_18_2026"
+    doc_number: "18/VBHN-VPQH"
+    doc_title: "Văn bản hợp nhất Bộ luật Lao động (18/VBHN-VPQH)"
+    doc_type: "Văn bản hợp nhất"
+    role: "consolidated"
+    required: true
+    consolidates_doc: "45/2019/QH14"
     topics: ["contract_probation", "wage_overtime", "leave", "termination"]
-    valid_from: "2021-02-01"
+    issued_date: "2026-02-12"
+    valid_from: "2026-02-12"
+    valid_to: null
+    supersedes: "125/VBHN-VPQH"
+    amended_by: ["52/2026/QH16"]
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=217002"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/02/18-vbhn-vpqh.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
+    notes: "Văn bản hợp nhất mới nhất của Văn phòng Quốc hội (ký ngày 12/02/2026) tích hợp các sửa đổi của BLLĐ có hiệu lực trong giai đoạn 2025-2026."
+
+  - doc_slug: "luat_52_2026"
+    doc_number: "52/2026/QH16"
+    doc_title: "Luật sửa đổi, bổ sung một số điều của Bộ luật Lao động, Luật Lưu trữ, Luật Bình đẳng giới, Luật Hoạt động chữ thập đỏ và Luật Việc làm"
+    doc_type: "Luật"
+    role: "upcoming"
+    required: true
+    topics: ["contract_probation", "termination", "unemployment_insurance"]
+    issued_date: "2026-11-21"
+    valid_from: "2027-03-01"
     valid_to: null
     supersedes: null
     amended_by: []
-    official_source_url: null
-    verification_status: "pending_d2_verification"
-    last_verified_at: null
-    notes: "Kiểm tra các Nghị định sửa đổi, bổ sung liên quan tại D2."
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=220665"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/12/luatso52suadoibosungmotsodieucuablld_luat.signed.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
+    notes: "Đã ban hành 21/11/2026 nhưng CHƯA có hiệu lực tại 2026-12-19 (hiệu lực từ 01/03/2027). Giữ trong corpus để kiểm thử temporal edge-case (applicable_date < valid_from)."
+
+  - doc_slug: "nd_145_2020"
+    doc_number: "145/2020/NĐ-CP"
+    doc_title: "Nghị định 145/2020/NĐ-CP quy định chi tiết và hướng dẫn thi hành một số điều của Bộ luật Lao động về điều kiện lao động và quan hệ lao động"
+    doc_type: "Nghị định"
+    role: "current"
+    required: true
+    guides_doc: "45/2019/QH14"
+    topics: ["contract_probation", "wage_overtime", "leave", "termination"]
+    issued_date: "2020-12-14"
+    valid_from: "2021-02-01"
+    valid_to: null
+    supersedes: null
+    amended_by:
+      - "35/2022/NĐ-CP"
+      - "10/2024/NĐ-CP"
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=201967"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2020/12/145.signed.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
+    notes: "Còn hiệu lực chủ yếu; đã được sửa đổi một phần về thủ tục báo cáo lao động tại KCN/KCNC bởi NĐ 35/2022/NĐ-CP (Điều 73) và NĐ 10/2024/NĐ-CP (Điều 49)."
+
+  - doc_slug: "nd_283_2026"
+    doc_number: "283/2026/NĐ-CP"
+    doc_title: "Nghị định 283/2026/NĐ-CP quy định xử phạt vi phạm hành chính trong lĩnh vực lao động, bảo hiểm xã hội, người lao động Việt Nam đi làm việc ở nước ngoài theo hợp đồng"
+    doc_type: "Nghị định"
+    role: "current"
+    required: true
+    guides_doc: "45/2019/QH14"
+    topics: ["contract_probation", "wage_overtime", "leave", "termination", "social_insurance"]
+    issued_date: "2026-07-15"
+    valid_from: "2026-09-10"
+    valid_to: null
+    supersedes: "12/2022/NĐ-CP"
+    amended_by: []
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=218871"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/7/283-ndcp.signed.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
+    notes: "Phát hiện quan trọng tại D2: NĐ 283/2026/NĐ-CP (hiệu lực 10/09/2026) đã thay thế toàn bộ NĐ 12/2022/NĐ-CP và đồng bộ chế tài chậm/trốn đóng BHXH với Luật BHXH 2024."
 
   - doc_slug: "nd_12_2022"
     doc_number: "12/2022/NĐ-CP"
-    doc_title: "Nghị định 12/2022/NĐ-CP quy định xử phạt vi phạm hành chính trong lĩnh vực lao động, BHXH"
+    doc_title: "Nghị định 12/2022/NĐ-CP quy định xử phạt vi phạm hành chính trong lĩnh vực lao động, bảo hiểm xã hội (lịch sử)"
     doc_type: "Nghị định"
-    role: "current"
+    role: "historical"
+    required: true
     guides_doc: "45/2019/QH14"
     topics: ["contract_probation", "wage_overtime", "leave", "termination", "social_insurance"]
+    issued_date: "2022-01-17"
     valid_from: "2022-01-17"
-    valid_to: null
+    valid_to: "2026-09-10"  # Quy ước loại trừ: applicable_date < 2026-09-10
     supersedes: "28/2020/NĐ-CP"
-    amended_by: []
-    official_source_url: null
-    verification_status: "pending_d2_verification"
-    last_verified_at: null
-    notes: "Kiểm tra tình trạng sửa đổi/thay thế tại D2."
+    amended_by: ["283/2026/NĐ-CP"]
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=205182"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2022/01/12-2022-nd.signed.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
+    notes: "Chuyển sang trạng thái lịch sử từ 10/09/2026 sau khi NĐ 283/2026/NĐ-CP có hiệu lực; giữ lại để phục vụ truy vấn hành vi vi phạm xảy ra trong giai đoạn 17/01/2022 - 09/09/2026."
 
   - doc_slug: "nd_293_2025"
     doc_number: "293/2025/NĐ-CP"
-    doc_title: "Nghị định quy định mức lương tối thiểu đối với người lao động làm việc theo hợp đồng lao động (hiện hành từ 2026)"
+    doc_title: "Nghị định 293/2025/NĐ-CP quy định mức lương tối thiểu đối với người lao động làm việc theo hợp đồng lao động (hiện hành năm 2026)"
     doc_type: "Nghị định"
     role: "current"
+    required: true
     guides_doc: "45/2019/QH14"
     topics: ["wage_overtime"]
+    issued_date: "2025-11-10"
     valid_from: "2026-01-01"
-    valid_to: null
+    valid_to: "2027-01-01"  # Quy ước loại trừ: bị thay thế bởi NĐ 399/2026/NĐ-CP từ 01/01/2027
     supersedes: "74/2024/NĐ-CP"
-    amended_by: []
-    official_source_url: null
-    verification_status: "pending_d2_verification"
-    last_verified_at: null
-    notes: "Đối chiếu chính xác số hiệu, phụ lục danh mục địa bàn và ngày hiệu lực từ nguồn chính thống ở D2."
+    amended_by: ["399/2026/NĐ-CP"]
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=215832"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/11/293-cp.signed.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
+    notes: "Áp dụng trong toàn năm 2026 (Vùng I: 5.310.000đ, II: 4.730.000đ, III: 4.140.000đ, IV: 3.700.000đ/tháng). Sẽ hết hiệu lực khi NĐ 399/2026/NĐ-CP có hiệu lực từ 01/01/2027."
 
   - doc_slug: "nd_74_2024"
     doc_number: "74/2024/NĐ-CP"
     doc_title: "Nghị định 74/2024/NĐ-CP quy định mức lương tối thiểu đối với người lao động làm việc theo hợp đồng lao động (lịch sử)"
     doc_type: "Nghị định"
     role: "historical"
+    required: true
     guides_doc: "45/2019/QH14"
     topics: ["wage_overtime"]
+    issued_date: "2024-06-30"
     valid_from: "2024-07-01"
-    valid_to: "2026-01-01"  # Quy ước loại trừ: applicable_date < valid_to
+    valid_to: "2026-01-01"  # Quy ước loại trừ: applicable_date < 2026-01-01
     supersedes: "38/2022/NĐ-CP"
     amended_by: ["293/2025/NĐ-CP"]
-    official_source_url: null
-    verification_status: "pending_d2_verification"
-    last_verified_at: null
-    notes: "Giữ lại chỉ để phục vụ truy vấn lịch sử giai đoạn 01/07/2024 - 31/12/2025."
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=210536"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/7/74-cp.signed.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
+    notes: "Giữ lại phục vụ truy vấn lịch sử giai đoạn 01/07/2024 - 31/12/2025 (Vùng I: 4.960.000đ, II: 4.410.000đ, III: 3.860.000đ, IV: 3.450.000đ/tháng)."
+
+  - doc_slug: "nd_399_2026"
+    doc_number: "399/2026/NĐ-CP"
+    doc_title: "Nghị định 399/2026/NĐ-CP quy định mức lương tối thiểu đối với người lao động làm việc theo hợp đồng lao động (hiệu lực từ 01/01/2027)"
+    doc_type: "Nghị định"
+    role: "upcoming"
+    required: true
+    guides_doc: "45/2019/QH14"
+    topics: ["wage_overtime"]
+    issued_date: "2026-11-02"
+    valid_from: "2027-01-01"
+    valid_to: null
+    supersedes: "293/2025/NĐ-CP"
+    amended_by: []
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=220166"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/11/399_2026_nd-cp_02112026_6-signed.signed.pdf"
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/11/399_2026_nd-cp_02112026_7-signed.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
+    notes: "Đã ban hành 02/11/2026 nhưng CHƯA có hiệu lực tại 2026-12-19 (áp dụng từ 01/01/2027: Vùng I 5.700.000đ, II 5.080.000đ, III 4.450.000đ, IV 4.040.000đ/tháng). Case chuẩn kiểm thử V21-05."
 
   - doc_slug: "luat_bhxh_2024"
     doc_number: "41/2024/QH15"
     doc_title: "Luật Bảo hiểm xã hội 2024"
     doc_type: "Luật"
     role: "current"
+    required: true
     topics: ["social_insurance"]
+    issued_date: "2024-06-29"
     valid_from: "2025-07-01"
     valid_to: null
     supersedes: "58/2014/QH13"
     amended_by: []
-    official_source_url: null
-    verification_status: "pending_d2_verification"
-    last_verified_at: null
-    notes: "Kiểm tra bổ sung các Nghị định hướng dẫn Luật BHXH 2024 tại D2 trước khi bật topic social_insurance."
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=211199"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/9/41-2024-qh15.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
+    notes: "Có hiệu lực từ 01/07/2025, thay thế Luật BHXH 58/2014/QH13. Đi kèm NĐ 158/2025/NĐ-CP và NĐ 159/2025/NĐ-CP."
+
+  - doc_slug: "nd_158_2025"
+    doc_number: "158/2025/NĐ-CP"
+    doc_title: "Nghị định 158/2025/NĐ-CP quy định chi tiết và hướng dẫn thi hành một số điều của Luật Bảo hiểm xã hội về bảo hiểm xã hội bắt buộc"
+    doc_type: "Nghị định"
+    role: "current"
+    required: true
+    guides_doc: "41/2024/QH15"
+    topics: ["social_insurance"]
+    issued_date: "2025-06-25"
+    valid_from: "2025-07-01"
+    valid_to: null
+    supersedes: "115/2015/NĐ-CP"
+    amended_by: []
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=214189"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/6/158-ndcp.signed.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
+    notes: "Nghị định hướng dẫn trọng yếu cho BHXH bắt buộc theo Luật BHXH 2024 (bổ sung tại D2 để đủ điều kiện bật topic social_insurance)."
+
+  - doc_slug: "nd_159_2025"
+    doc_number: "159/2025/NĐ-CP"
+    doc_title: "Nghị định 159/2025/NĐ-CP quy định chi tiết và hướng dẫn thi hành một số điều của Luật Bảo hiểm xã hội về bảo hiểm xã hội tự nguyện"
+    doc_type: "Nghị định"
+    role: "current"
+    required: true
+    guides_doc: "41/2024/QH15"
+    topics: ["social_insurance"]
+    issued_date: "2025-06-25"
+    valid_from: "2025-07-01"
+    valid_to: null
+    supersedes: "134/2015/NĐ-CP"
+    amended_by: []
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=214269"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/6/159-cp.signed.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
+    notes: "Nghị định hướng dẫn BHXH tự nguyện theo Luật BHXH 2024."
 
   - doc_slug: "luat_viec_lam_2025"
     doc_number: "74/2025/QH15"
     doc_title: "Luật Việc làm 2025"
     doc_type: "Luật"
     role: "current"
+    required: true
     topics: ["unemployment_insurance"]
+    issued_date: "2025-06-16"
     valid_from: "2026-01-01"
     valid_to: null
     supersedes: "38/2013/QH13"
+    amended_by: ["52/2026/QH16"]
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=214560"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/74qh15.signed.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
+    notes: "Có hiệu lực từ 01/01/2026, thay thế Luật Việc làm 38/2013/QH13. Được hướng dẫn về BHTN bởi NĐ 374/2025/NĐ-CP và sẽ được sửa đổi một số điều bởi Luật 52/2026/QH16 từ 01/03/2027."
+
+  - doc_slug: "nd_374_2025"
+    doc_number: "374/2025/NĐ-CP"
+    doc_title: "Nghị định 374/2025/NĐ-CP quy định chi tiết một số điều của Luật Việc làm về bảo hiểm thất nghiệp"
+    doc_type: "Nghị định"
+    role: "current"
+    required: true
+    guides_doc: "74/2025/QH15"
+    topics: ["unemployment_insurance"]
+    issued_date: "2025-12-31"
+    valid_from: "2026-01-01"
+    valid_to: null
+    supersedes: "28/2015/NĐ-CP"
     amended_by: []
-    official_source_url: null
-    verification_status: "pending_d2_verification"
-    last_verified_at: null
-    notes: "Đối chiếu bản gốc, điều khoản chuyển tiếp và văn bản hướng dẫn tại D2."
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=216493"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/01/374-1.signed.pdf"
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/01/pl.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
+    notes: "Nghị định hướng dẫn trọng yếu về bảo hiểm thất nghiệp theo Luật Việc làm 2025 (bổ sung tại D2 để đủ điều kiện bật topic unemployment_insurance)."
 
   - doc_slug: "luat_viec_lam_2013"
     doc_number: "38/2013/QH13"
     doc_title: "Luật Việc làm 2013 (lịch sử)"
     doc_type: "Luật"
     role: "historical"
+    required: true
     topics: ["unemployment_insurance"]
+    issued_date: "2013-11-16"
     valid_from: "2015-01-01"
-    valid_to: "2026-01-01"  # Quy ước loại trừ
+    valid_to: "2026-01-01"  # Quy ước loại trừ: applicable_date < 2026-01-01
     supersedes: null
     amended_by: ["74/2025/QH15"]
-    official_source_url: null
-    verification_status: "pending_d2_verification"
-    last_verified_at: null
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=171410"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2013/12/38_vieclam.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
     notes: "Giữ lại phục vụ truy vấn lịch sử và quy định chuyển tiếp trước 01/01/2026."
 
   - doc_slug: "luat_atvsld_2015"
@@ -176,12 +366,35 @@ documents:
     doc_title: "Luật An toàn, vệ sinh lao động 2015"
     doc_type: "Luật"
     role: "current"
+    required: true
     topics: ["leave", "termination", "social_insurance"]
+    issued_date: "2015-06-25"
     valid_from: "2016-07-01"
     valid_to: null
     supersedes: null
+    amended_by: ["57/2026/QH16"]
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=180606"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2015/07/84.signed.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
+    notes: "Hiệu lực hiện hành tại 2026-12-19; được sửa đổi, bổ sung khoảng 23 điều bởi Luật 57/2026/QH16 có hiệu lực từ 01/03/2027."
+
+  - doc_slug: "luat_57_2026"
+    doc_number: "57/2026/QH16"
+    doc_title: "Luật sửa đổi, bổ sung một số điều của Luật An toàn, vệ sinh lao động"
+    doc_type: "Luật"
+    role: "upcoming"
+    required: true
+    topics: ["leave", "termination", "social_insurance"]
+    issued_date: "2026-11-21"
+    valid_from: "2027-03-01"
+    valid_to: null
+    supersedes: null
     amended_by: []
-    official_source_url: null
-    verification_status: "pending_d2_verification"
-    last_verified_at: null
-    notes: "Kiểm tra sửa đổi/bổ sung liên quan tại D2."
+    official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=220671"
+    official_pdf_urls:
+      - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/12/57luatsdbsluatatvsld_0001.signed.pdf"
+    verification_status: "verified"
+    last_verified_at: "2026-12-19"
+    notes: "Đã ban hành 21/11/2026 nhưng CHƯA có hiệu lực tại 2026-12-19 (hiệu lực từ 01/03/2027). Giữ trong corpus để kiểm thử temporal edge-case (V21-05)."

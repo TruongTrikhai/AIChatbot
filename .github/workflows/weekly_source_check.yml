@@ -34,14 +34,19 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-lock.txt
 
-      - name: Validate manifest & source-check readiness (D1 Skeleton -> D9/D41 Updater)
+      - name: Validate manifest & source-check readiness (D2 Verified -> D3/D9/D41 Crawler & Updater)
+        env:
+          PYTHONPATH: .
         run: |
           python -c "
-          from pathlib import Path
-          import yaml
-          manifest = yaml.safe_load(Path('configs/legal_manifest.yaml').read_text(encoding='utf-8'))
-          print('Manifest version:', manifest['manifest_version'])
-          print('Approved for ingestion:', manifest['approved_for_ingestion'])
-          print('Documents tracked:', len(manifest['documents']))
-          print('Status: Skeleton active (full crawler + provision diff wired at D3 & D9/D41).')
+          from datetime import date
+          from src.ingestion.manifest import load_legal_manifest
+          m = load_legal_manifest()
+          today = date.today()
+          stale = [d.doc_slug for d in m.get_required_documents() if d.is_stale(today, m.stale_after_days)]
+          print('Manifest version:', m.manifest_version)
+          print('Approved for ingestion:', m.approved_for_ingestion)
+          print('Verified on:', m.verified_on)
+          print('Required documents tracked:', len(m.get_required_documents()))
+          print('Stale documents (> stale_after_days):', stale)
           "

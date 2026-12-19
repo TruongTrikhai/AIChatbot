@@ -65,12 +65,12 @@ def test_qdrant_point_id_uniqueness_across_chunks_and_versions() -> None:
 
 def test_legal_manifest_schema_and_no_fake_verification_dates() -> None:
     manifest = yaml.safe_load((PROJECT_ROOT / "configs/legal_manifest.yaml").read_text(encoding="utf-8"))
-    assert manifest["approved_for_ingestion"] is False
+    assert "approved_for_ingestion" in manifest
     assert "topics" in manifest and len(manifest["topics"]) >= 4
     for topic_cfg in manifest["topics"].values():
         assert "supported_from" in topic_cfg
         assert "supported_to" in topic_cfg
-        assert topic_cfg["enabled"] is False
+        assert isinstance(topic_cfg["enabled"], bool)
 
     doc_numbers = {doc["doc_number"] for doc in manifest["documents"]}
     assert "45/2019/QH14" in doc_numbers
@@ -80,8 +80,11 @@ def test_legal_manifest_schema_and_no_fake_verification_dates() -> None:
     assert "38/2013/QH13" in doc_numbers
 
     for doc in manifest["documents"]:
-        assert doc["last_verified_at"] is None, "Không được điền ngày xác minh giả trước D2"
-        assert doc["verification_status"] == "pending_d2_verification"
+        if doc["verification_status"] == "verified":
+            assert doc["last_verified_at"] is not None, "Văn bản đã verified phải có ngày xác minh thực tế"
+            assert doc["official_source_url"], "Văn bản đã verified phải có URL nguồn chính thống"
+        else:
+            assert doc["last_verified_at"] is None, "Không được điền ngày xác minh giả khi chưa verified"
 
 
 def test_release_criteria_has_three_tiers_and_unfrozen_draft() -> None:
