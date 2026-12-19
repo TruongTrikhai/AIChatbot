@@ -1,0 +1,12 @@
+# GPU / Training dependencies for Kaggle (T4 fp16) and Google Colab (L4/A100 bf16)
+# Cài đặt trên Kaggle/Colab sau khi xác nhận đúng CUDA version tại Cell 1.
+# Lưu ý: T4 không hỗ trợ native bf16 (dùng fp16); Unsloth cài theo CUDA của Colab tại D33.
+
+transformers==4.46.3
+accelerate==1.2.1
+sentence-transformers==3.3.1
+FlagEmbedding==1.3.3
+peft==0.14.0
+datasets==3.2.0
+scipy==1.14.1
+scikit-learn==1.6.0

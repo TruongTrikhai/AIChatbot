@@ -1,0 +1,47 @@
+name: Weekly Legal Source Check (Snapshot & Diff Only)
+
+# Chính sách an toàn (V21-08):
+# - Workflow này CHỈ kiểm tra nguồn chính thức, tạo raw snapshot / provision-level diff
+#   và xuất báo cáo chờ người kiểm duyệt (Human Review Queue).
+# - TUYỆT ĐỐI KHÔNG tự quyết định hiệu lực pháp luật hay tự publish lên production.
+
+on:
+  schedule:
+    # Chạy định kỳ lúc 02:00 UTC sáng Thứ Hai hàng tuần (09:00 giờ Việt Nam)
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Chạy kiểm tra ở chế độ dry-run"
+        required: false
+        default: "true"
+
+jobs:
+  check-sources:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install locked CPU dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-lock.txt
+
+      - name: Validate manifest & source-check readiness (D1 Skeleton -> D9/D41 Updater)
+        run: |
+          python -c "
+          from pathlib import Path
+          import yaml
+          manifest = yaml.safe_load(Path('configs/legal_manifest.yaml').read_text(encoding='utf-8'))
+          print('Manifest version:', manifest['manifest_version'])
+          print('Approved for ingestion:', manifest['approved_for_ingestion'])
+          print('Documents tracked:', len(manifest['documents']))
+          print('Status: Skeleton active (full crawler + provision diff wired at D3 & D9/D41).')
+          "

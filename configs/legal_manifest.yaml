@@ -1,0 +1,187 @@
+# Danh mục nguồn pháp luật & phạm vi chủ đề (v2.1 — Khởi tạo D1, ĐỐI CHIẾU GỐC TẠI D2)
+# Lưu ý (F01, V21-05):
+# - Mọi mục đều có last_verified_at: null và verification_status: "pending_d2_verification"
+#   cho đến khi được kiểm tra trực tiếp trên https://vbpl.vn/ và https://vanban.chinhphu.vn/ ở D2.
+# - Không coi danh mục khởi tạo này là đã thẩm định pháp lý hay đủ 100% văn bản hướng dẫn.
+
+manifest_version: "0.1.0-draft"
+approved_for_ingestion: false
+stale_after_days: 30
+
+topics:
+  contract_probation:
+    label: "Hợp đồng lao động & Thử việc"
+    priority: "core"
+    enabled: false  # Chỉ bật true sau khi xác minh đủ văn bản ở D2
+    supported_from: "2021-01-01"
+    supported_to: null
+  wage_overtime:
+    label: "Tiền lương, Lương tối thiểu vùng & Làm thêm giờ"
+    priority: "core"
+    enabled: false
+    supported_from: "2024-07-01"
+    supported_to: null
+  leave:
+    label: "Thời giờ làm việc, Nghỉ hằng năm, Nghỉ lễ & Nghỉ việc riêng"
+    priority: "core"
+    enabled: false
+    supported_from: "2021-01-01"
+    supported_to: null
+  termination:
+    label: "Đơn phương chấm dứt HĐLĐ, Kỷ luật, Sa thải & Trợ cấp thôi việc"
+    priority: "core"
+    enabled: false
+    supported_from: "2021-01-01"
+    supported_to: null
+  social_insurance:
+    label: "Bảo hiểm xã hội (Luật BHXH 2024)"
+    priority: "extended"
+    enabled: false
+    supported_from: "2025-07-01"
+    supported_to: null
+  unemployment_insurance:
+    label: "Việc làm & Bảo hiểm thất nghiệp (Luật Việc làm 2025 & 2013)"
+    priority: "extended"
+    enabled: false
+    supported_from: "2015-01-01"
+    supported_to: null
+
+documents:
+  - doc_slug: "blld_2019"
+    doc_number: "45/2019/QH14"
+    doc_title: "Bộ luật Lao động 2019"
+    doc_type: "Bộ luật"
+    role: "current"
+    topics: ["contract_probation", "wage_overtime", "leave", "termination"]
+    valid_from: "2021-01-01"
+    valid_to: null
+    supersedes: "10/2012/QH13"
+    amended_by: []
+    official_source_url: null  # Bắt buộc điền URL xác minh từ vbpl.vn / vanban.chinhphu.vn ở D2
+    verification_status: "pending_d2_verification"
+    last_verified_at: null
+    notes: "Cần rà soát toàn văn, văn bản sửa đổi/hợp nhất và điều khoản chuyển tiếp ở D2."
+
+  - doc_slug: "nd_145_2020"
+    doc_number: "145/2020/NĐ-CP"
+    doc_title: "Nghị định 145/2020/NĐ-CP hướng dẫn Bộ luật Lao động về điều kiện lao động và quan hệ lao động"
+    doc_type: "Nghị định"
+    role: "current"
+    guides_doc: "45/2019/QH14"
+    topics: ["contract_probation", "wage_overtime", "leave", "termination"]
+    valid_from: "2021-02-01"
+    valid_to: null
+    supersedes: null
+    amended_by: []
+    official_source_url: null
+    verification_status: "pending_d2_verification"
+    last_verified_at: null
+    notes: "Kiểm tra các Nghị định sửa đổi, bổ sung liên quan tại D2."
+
+  - doc_slug: "nd_12_2022"
+    doc_number: "12/2022/NĐ-CP"
+    doc_title: "Nghị định 12/2022/NĐ-CP quy định xử phạt vi phạm hành chính trong lĩnh vực lao động, BHXH"
+    doc_type: "Nghị định"
+    role: "current"
+    guides_doc: "45/2019/QH14"
+    topics: ["contract_probation", "wage_overtime", "leave", "termination", "social_insurance"]
+    valid_from: "2022-01-17"
+    valid_to: null
+    supersedes: "28/2020/NĐ-CP"
+    amended_by: []
+    official_source_url: null
+    verification_status: "pending_d2_verification"
+    last_verified_at: null
+    notes: "Kiểm tra tình trạng sửa đổi/thay thế tại D2."
+
+  - doc_slug: "nd_293_2025"
+    doc_number: "293/2025/NĐ-CP"
+    doc_title: "Nghị định quy định mức lương tối thiểu đối với người lao động làm việc theo hợp đồng lao động (hiện hành từ 2026)"
+    doc_type: "Nghị định"
+    role: "current"
+    guides_doc: "45/2019/QH14"
+    topics: ["wage_overtime"]
+    valid_from: "2026-01-01"
+    valid_to: null
+    supersedes: "74/2024/NĐ-CP"
+    amended_by: []
+    official_source_url: null
+    verification_status: "pending_d2_verification"
+    last_verified_at: null
+    notes: "Đối chiếu chính xác số hiệu, phụ lục danh mục địa bàn và ngày hiệu lực từ nguồn chính thống ở D2."
+
+  - doc_slug: "nd_74_2024"
+    doc_number: "74/2024/NĐ-CP"
+    doc_title: "Nghị định 74/2024/NĐ-CP quy định mức lương tối thiểu đối với người lao động làm việc theo hợp đồng lao động (lịch sử)"
+    doc_type: "Nghị định"
+    role: "historical"
+    guides_doc: "45/2019/QH14"
+    topics: ["wage_overtime"]
+    valid_from: "2024-07-01"
+    valid_to: "2026-01-01"  # Quy ước loại trừ: applicable_date < valid_to
+    supersedes: "38/2022/NĐ-CP"
+    amended_by: ["293/2025/NĐ-CP"]
+    official_source_url: null
+    verification_status: "pending_d2_verification"
+    last_verified_at: null
+    notes: "Giữ lại chỉ để phục vụ truy vấn lịch sử giai đoạn 01/07/2024 - 31/12/2025."
+
+  - doc_slug: "luat_bhxh_2024"
+    doc_number: "41/2024/QH15"
+    doc_title: "Luật Bảo hiểm xã hội 2024"
+    doc_type: "Luật"
+    role: "current"
+    topics: ["social_insurance"]
+    valid_from: "2025-07-01"
+    valid_to: null
+    supersedes: "58/2014/QH13"
+    amended_by: []
+    official_source_url: null
+    verification_status: "pending_d2_verification"
+    last_verified_at: null
+    notes: "Kiểm tra bổ sung các Nghị định hướng dẫn Luật BHXH 2024 tại D2 trước khi bật topic social_insurance."
+
+  - doc_slug: "luat_viec_lam_2025"
+    doc_number: "74/2025/QH15"
+    doc_title: "Luật Việc làm 2025"
+    doc_type: "Luật"
+    role: "current"
+    topics: ["unemployment_insurance"]
+    valid_from: "2026-01-01"
+    valid_to: null
+    supersedes: "38/2013/QH13"
+    amended_by: []
+    official_source_url: null
+    verification_status: "pending_d2_verification"
+    last_verified_at: null
+    notes: "Đối chiếu bản gốc, điều khoản chuyển tiếp và văn bản hướng dẫn tại D2."
+
+  - doc_slug: "luat_viec_lam_2013"
+    doc_number: "38/2013/QH13"
+    doc_title: "Luật Việc làm 2013 (lịch sử)"
+    doc_type: "Luật"
+    role: "historical"
+    topics: ["unemployment_insurance"]
+    valid_from: "2015-01-01"
+    valid_to: "2026-01-01"  # Quy ước loại trừ
+    supersedes: null
+    amended_by: ["74/2025/QH15"]
+    official_source_url: null
+    verification_status: "pending_d2_verification"
+    last_verified_at: null
+    notes: "Giữ lại phục vụ truy vấn lịch sử và quy định chuyển tiếp trước 01/01/2026."
+
+  - doc_slug: "luat_atvsld_2015"
+    doc_number: "84/2015/QH13"
+    doc_title: "Luật An toàn, vệ sinh lao động 2015"
+    doc_type: "Luật"
+    role: "current"
+    topics: ["leave", "termination", "social_insurance"]
+    valid_from: "2016-07-01"
+    valid_to: null
+    supersedes: null
+    amended_by: []
+    official_source_url: null
+    verification_status: "pending_d2_verification"
+    last_verified_at: null
+    notes: "Kiểm tra sửa đổi/bổ sung liên quan tại D2."

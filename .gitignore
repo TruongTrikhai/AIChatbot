@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Secrets & credentials (NEVER commit to Git)
+.env
+.env.*
+!.env.example
+kaggle.json
+*.pem
+*.key
+secrets/
+credentials/
+
+# Local data artifacts, vector storage & model checkpoints
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/train/*
+!data/train/.gitkeep
+data/qdrant_storage/
+data/snapshots/
+checkpoints/
+outputs/
+*.gguf
+*.bin
+*.safetensors
+
+# Logs (keep compute_budget.csv tracked for reproducibility)
+logs/*
+!logs/compute_budget.csv
+!logs/.gitkeep
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

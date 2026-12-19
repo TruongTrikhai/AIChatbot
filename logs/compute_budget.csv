@@ -1,0 +1,1 @@
+run_id,day,stage,model_revision,hardware,started_at,ended_at,gpu_hours,input_tokens,output_tokens,tokens_per_second,peak_vram_mb,cu_before,cu_after,cu_used,artifact_path,status

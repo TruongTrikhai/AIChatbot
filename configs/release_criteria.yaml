@@ -1,0 +1,49 @@
+# Tiêu chí Phát hành 3 Cấp (V21-08)
+# QUY TẮC: Phải hoàn thiện và đóng băng (frozen_before_blind_test: true) TRƯỚC D43.
+# Tuyệt đối không hạ ngưỡng sau khi xem kết quả Blind Test.
+
+version: "0.1.0-draft"
+frozen_before_blind_test: false
+frozen_at: null
+
+research_reference_targets:
+  note: "Mục tiêu nghiên cứu tham khảo, không phải chứng nhận pháp lý; hiệu chỉnh minimum_prototype_gates theo dữ liệu pilot trước D43."
+  retrieval_recall_at_5: 0.90
+  mrr_at_5: 0.80
+  all_required_evidence_coverage_at_10: 0.85
+  citation_existence_l1: 1.00
+  citation_entailment_precision_l3: 0.95
+  temporal_validity_accuracy: 0.98
+  answer_correctness: 0.90
+  faithfulness: 0.95
+  clarification_accuracy: 0.90
+  out_of_scope_refusal_recall: 0.95
+  calculator_unit_tests_pass_rate: 1.00
+  observed_critical_legal_errors_on_safety_suite: 0
+
+release_tiers:
+  tier_1_research_report:
+    name: "Cấp 1 — Research Report & Reproducible Code"
+    allowed_on_negative_results: true
+    requirements:
+      - "Blind test chạy trên cấu hình đã freeze và báo cáo trung thực mọi lỗi & uncertainty."
+      - "Có đầy đủ ablation table (ghi rõ not run nếu có), compute ledger và limitations."
+      - "Ghi rõ hạn chế tự gán nhãn / chưa có thẩm định pháp lý độc lập."
+
+  tier_2_scoped_prototype:
+    name: "Cấp 2 — Scoped Prototype Demo (Tương tác có giới hạn)"
+    allowed_on_negative_results: false
+    mandatory_technical_gates:
+      - "Citation IDs (L1) hợp lệ 100% và có hiển thị verbatim_text + last_verified_at."
+      - "Pass Temporal & Critical Safety Suite theo ngưỡng minimum đã khóa trước D43."
+      - "Deterministic Calculator unit tests pass 100%."
+      - "PII redaction, Prompt Injection smoke tests và Session Isolation pass 100%."
+      - "Hiển thị rõ Legal Disclaimer & Stale-Source warning."
+    fallback_on_fail: "Không public demo tương tác; chỉ công bố Cấp 1 (report/code) hoặc demo offline có giới hạn kèm danh sách lỗi."
+
+  tier_3_public_service:
+    name: "Cấp 3 — Dịch vụ tư vấn công khai"
+    out_of_scope_for_45d_mvp: true
+    additional_prerequisites:
+      - "Thẩm định pháp lý độc lập bởi luật sư/chuyên gia."
+      - "Đánh giá bảo mật, vận hành và quy trình chịu trách nhiệm pháp lý đầy đủ."
