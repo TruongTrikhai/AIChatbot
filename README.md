@@ -1,6 +1,6 @@
 # Temporal and Evidence-Aware Legal RAG — Vietnamese Labor Law QA
 
-> **Ngày 3 / 45** · 20/12/2026. Đã lưu và kiểm tra 50 tệp của đủ 17 văn bản. Có nguồn chữ cho 15 văn bản. [Pilot 22 câu](docs/annotation_pilot_d3.md) đã được AI rà chéo và tự kiểm sau hai giờ. Đã sửa 3 nhãn, chưa có người duyệt độc lập.
+> **Ngày 4 / 45** · 20/12/2026. Đã tách 591 điều từ Bộ luật Lao động và 9 nghị định. Bản hợp nhất được xử lý riêng. Có 25 nhãn dự thảo chưa chia tập. [Báo cáo ngày 4](docs/parser_d4.md) nêu các phần cần duyệt trước khi lập chỉ mục.
 > **Repository:** https://github.com/TruongTrikhai/AIChatbot  
 > **Cảnh báo phạm vi pháp lý:** Đây là **prototype nghiên cứu / hỗ trợ tra cứu thông tin**; nếu chưa có chuyên gia pháp lý thẩm định độc lập, hệ thống **không phải** dịch vụ tư vấn pháp luật được chứng nhận.
 
@@ -47,7 +47,7 @@ D:\Chatbot\
 │   └── compute_budget.csv              # Sổ theo dõi ngân sách 200 CU & Kaggle GPU hours
 ├── notebooks/                          # Dự kiến cho Kaggle và Colab
 ├── src/
-│   ├── ingestion/                      # Kiểm tra manifest, thu thập và xác minh bản lưu nguồn
+│   ├── ingestion/                      # Kiểm tra nguồn, thu thập và tách cấu trúc pháp luật
 │   ├── rag/                            # Dự kiến cho retrieval và kiểm chứng
 │   ├── training/                       # Dự kiến cho huấn luyện và đánh giá
 │   └── utils/                          # Theo dõi tài nguyên và tổng hợp pilot
@@ -101,6 +101,10 @@ Nếu có thư mục bản tải ngày 2, đặt tệp theo cột `snapshot` tro
 
 Trước khi tách điều khoản, cần bổ sung bản chữ hoặc OCR cho hai Luật 52 và 57 năm 2026, đồng thời kiểm tra hai trang biểu mẫu xoay ngang của Nghị định 145/2020. Xem [giới hạn của nguồn](docs/source_verification_d2.md). Việc khớp mã băm chưa xác nhận chữ ký số hoặc hiệu lực của từng điều khoản.
 
+### Tách cấu trúc pháp luật
+
+Ngày 4 sử dụng `pdftotext` với tùy chọn `-layout` và chỉ mục `index.json` có đủ PDF bổ sung. Xem [cách chạy, cấu trúc tệp và cảnh báo](docs/parser_d4.md). Mỗi lần chạy tạo một thư mục riêng trong `data/processed/day4/`. CI dùng ví dụ giả, không cần tải văn bản hay nhãn cá nhân.
+
 ### Theo dõi tài nguyên
 
 Dùng `check_planned_run(stage, estimated_cu)` trong `src/utils/compute_logger.py` trước khi bật runtime. Hàm chỉ kiểm tra dự toán theo sổ cục bộ. Số dư tài khoản và việc dừng runtime phải kiểm tra riêng. Gọi `append_run(record)` sau khi chạy với mã duy nhất và `cu_used = cu_before - cu_after`. Với `local_cpu` và `kaggle_free` ghi 0 CU. Với `buffer` ghi lý do trong `status`, ví dụ `success | reason=khôi phục checkpoint`. Không dùng chung nhiều bản sao CSV để quyết định chi tiêu đồng thời.
@@ -113,3 +117,5 @@ Dùng `check_planned_run(stage, estimated_cu)` trong `src/utils/compute_logger.p
 - [docs/annotation_guideline.md](docs/annotation_guideline.md) — Hướng dẫn gán nhãn Golden Dataset sơ bộ (`v0.1.2-draft`)
 - [docs/source_checks_d3.csv](docs/source_checks_d3.csv) — Từng tệp, nguồn nhập và kết quả so sánh với ngày 2
 - [docs/annotation_pilot_d3.md](docs/annotation_pilot_d3.md) — Thống kê gán nhãn, cách tính lại và kế hoạch ngày 4–18
+- [docs/parser_d4.md](docs/parser_d4.md) — Tách chương, mục, điều, khoản, điểm và kiểm tra 25 nhãn dự thảo
+- [docs/parser_checks_d4.csv](docs/parser_checks_d4.csv) — Số lượng, cảnh báo và mã băm của từng văn bản
