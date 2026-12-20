@@ -1,0 +1,46 @@
+[
+  {
+    "id": "nested_amendment",
+    "text": "Phần I\nChương I\nMục 1\nĐiều 1. Phạm vi\nDẫn nhập\n1. Nhóm\n(a) A\nb) B\n2. Sửa như sau\n“Điều 99. Nội dung\n1. Trích.”\nĐiều 1a. Bổ sung\nChương II\nĐiều 2. Kết thúc",
+    "articles": 3,
+    "spans": [
+      ["part", "Phần I", "Phần I\n"],
+      ["chapter", "Phần I/Chương I", "Chương I\n"],
+      ["section", "Phần I/Chương I/Mục 1", "Mục 1\n"],
+      ["article", "Phần I/Chương I/Mục 1/Điều 1", "Điều 1. Phạm vi\nDẫn nhập\n"],
+      ["clause", "Phần I/Chương I/Mục 1/Điều 1/Khoản 1", "1. Nhóm\n"],
+      ["point", "Phần I/Chương I/Mục 1/Điều 1/Khoản 1/Điểm a", "(a) A\n"],
+      ["point", "Phần I/Chương I/Mục 1/Điều 1/Khoản 1/Điểm b", "b) B\n"],
+      ["clause", "Phần I/Chương I/Mục 1/Điều 1/Khoản 2", "2. Sửa như sau\n“Điều 99. Nội dung\n1. Trích.”\n"],
+      ["article", "Phần I/Chương I/Mục 1/Điều 1a", "Điều 1a. Bổ sung\n"],
+      ["chapter", "Phần I/Chương II", "Chương II\n"],
+      ["article", "Phần I/Chương II/Điều 2", "Điều 2. Kết thúc"]
+    ]
+  },
+  {
+    "id": "table_and_form",
+    "text": "Điều 1. Bảng\r\n1. Mức\r\nVùng\tTháng\tGiờ\r\nI\t2.345.000\t12.000\r\nII\t2.100.000\t11.000\r\nPHỤ LỤC I\r\nĐiều 2. Mẫu\r\n1. A | B | C\r\n",
+    "articles": 1,
+    "spans": [
+      ["article", "Điều 1", "Điều 1. Bảng\r\n"],
+      ["clause", "Điều 1/Khoản 1", "1. Mức\r\nVùng\tTháng\tGiờ\r\nI\t2.345.000\t12.000\r\nII\t2.100.000\t11.000\r\n"],
+      ["appendix", "PHỤ LỤC I", "PHỤ LỤC I\r\nĐiều 2. Mẫu\r\n1. A | B | C\r\n"]
+    ]
+  },
+  {
+    "id": "continuation",
+    "text": "Căn cứ\nChương I\nCHUNG\nMục 1\nNHÓM\nĐiều 1. A\nChương I\n  CHUNG\nMục 1\nNHÓM\nĐiều 2. B\n1. Sau\nCHỦ TỊCH QUỐC HỘI\n",
+    "articles": 2,
+    "spans": [
+      ["preamble", "", "Căn cứ\n"],
+      ["chapter", "Chương I", "Chương I\nCHUNG\n"],
+      ["section", "Chương I/Mục 1", "Mục 1\nNHÓM\n"],
+      ["article", "Chương I/Mục 1/Điều 1", "Điều 1. A\n"],
+      ["continuation", "Chương I", "Chương I\n  CHUNG\n"],
+      ["continuation", "Chương I/Mục 1", "Mục 1\nNHÓM\n"],
+      ["article", "Chương I/Mục 1/Điều 2", "Điều 2. B\n"],
+      ["clause", "Chương I/Mục 1/Điều 2/Khoản 1", "1. Sau\n"],
+      ["signature", "", "CHỦ TỊCH QUỐC HỘI\n"]
+    ]
+  }
+]

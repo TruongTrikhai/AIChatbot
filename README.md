@@ -107,6 +107,8 @@ Ngày 4 sử dụng `pdftotext` với tùy chọn `-layout` và chỉ mục `ind
 
 Ngày 5 thêm `--ocr-dir` để chạy đủ 17 văn bản, trích ba bảng lương vùng, tách 72 mục địa bàn và nhận diện tiêu đề điều chuyển tiếp. Xem [cách chạy và giới hạn OCR](docs/parser_d5.md) cùng [kết quả từng văn bản](docs/parser_checks_d5.csv). Hai đợt gán nhãn đã có 50 câu dự thảo lưu riêng.
 
+Ngày 6 đã kiểm tra 8.872 đoạn và tái dựng đủ 17 văn bản. Xem [Parser Completeness Report](docs/parser_completeness_d6.md) để chạy lại kiểm định, xem 252 đoạn cần đối chiếu và kết quả kiểm tra 75 câu dự thảo.
+
 ### Theo dõi tài nguyên
 
 Dùng `check_planned_run(stage, estimated_cu)` trong `src/utils/compute_logger.py` trước khi bật runtime. Hàm chỉ kiểm tra dự toán theo sổ cục bộ. Số dư tài khoản và việc dừng runtime phải kiểm tra riêng. Gọi `append_run(record)` sau khi chạy với mã duy nhất và `cu_used = cu_before - cu_after`. Với `local_cpu` và `kaggle_free` ghi 0 CU. Với `buffer` ghi lý do trong `status`, ví dụ `success | reason=khôi phục checkpoint`. Không dùng chung nhiều bản sao CSV để quyết định chi tiêu đồng thời.

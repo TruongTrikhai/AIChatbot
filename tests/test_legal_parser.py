@@ -2,6 +2,7 @@
 
 import json
 import unicodedata
+from pathlib import Path
 from dataclasses import replace
 
 import pytest
@@ -190,3 +191,44 @@ def test_snapshot_flags_numbering_and_preserves_provenance(tmp_path, monkeypatch
     (tmp_path / "part.pdf").write_bytes(b"changed")
     with pytest.raises(StructureError):
         snapshot._parse_one(folder, tmp_path, law, assets)
+
+
+GOLDEN = json.loads((Path(__file__).parent / "fixtures/legal_parser.json").read_text("utf8"))
+
+
+@pytest.mark.parametrize("golden", GOLDEN, ids=lambda row: row["id"])
+def test_golden_boundaries_and_ancestry(golden):
+    source = golden["text"]
+    blocks = parse(source)
+    validate_structure(blocks, source, expected_articles=golden["articles"])
+    assert [[b.kind, "/".join(b.hierarchy_path), b.verbatim_text] for b in blocks] == golden[
+        "spans"
+    ]
+    assert "".join(b.verbatim_text for b in blocks).encode() == source.encode()
+    assert not numbering_warnings(blocks)
+
+
+@pytest.mark.parametrize(
+    "numbers", [("1", "3", "4"), ("1", "1", "3"), ("1", "3", "2"), ("0a", "1", "2")]
+)
+def test_wrong_sequence_with_expected_count(numbers):
+    text = "".join(f"Điều {n}. Tên\n" for n in numbers)
+    with pytest.raises(StructureError):
+        validate_structure(parse(text), text, expected_articles=3)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        ("Điều 1", "Khoản 1", "Điểm a"),
+        ("Chương I", "Điều 2", "Khoản 1", "Điểm a"),
+        ("Chương I", "Điều 1", "Khoản 2", "Điểm a"),
+        ("Chương I", "Điều 1", "Khoản 1", "Điểm b"),
+    ],
+)
+def test_same_text_wrong_parent_or_label(path):
+    text = "Chương I\nĐiều 1. Tên\n1. Nội dung\na) Điểm\n"
+    blocks = parse(text)
+    blocks[-1] = replace(blocks[-1], hierarchy_path=path)
+    with pytest.raises(StructureError, match="hierarchy"):
+        validate_structure(blocks, text, expected_articles=1)

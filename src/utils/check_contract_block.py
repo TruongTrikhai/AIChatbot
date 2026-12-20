@@ -1,4 +1,4 @@
-"""Check local D4 and D5 drafts against parsed provisions. Emit only counts, never questions."""
+"""Check local D4–D6 drafts against parsed provisions. Emit only counts, never questions."""
 
 from __future__ import annotations
 
@@ -67,6 +67,34 @@ def _check_rest_day(calc: dict, sets: list) -> None:
     rate, hours, result = map(Decimal, values)
     if rate <= 0 or not 0 < hours <= 24 or rate * 2 * hours != result:
         raise ValueError("Incorrect OT inputs or result")
+
+
+def _check_first_year_leave(calc: dict, sets: list) -> None:
+    """Validate exact whole-day examples for a first year with no seniority bonus."""
+    refs = {"45-2019-QH14_D113_K1_v1", "45-2019-QH14_D113_K2_v1", "145-2020-ND-CP_D66_K1_v1"}
+    if not isinstance(calc, dict) or (
+        calc.get("rule_id") != "first_year_annual_leave"
+        or calc.get("rule_version") != "draft-1"
+        or calc.get("unit") != "day"
+        or not all(refs.issubset(group) for group in sets)
+    ):
+        raise ValueError("Missing leave rule or evidence")
+    inputs = calc.get("inputs")
+    if not isinstance(inputs, dict) or inputs.get("seniority_days") != "0":
+        raise ValueError("Invalid first-year leave inputs")
+    days = {"normal": 12, "hazardous": 14}
+    months, result = inputs.get("credited_months"), calc.get("expected_result")
+    category = inputs.get("category")
+    if (
+        not isinstance(category, str)
+        or category not in days
+        or not isinstance(months, str)
+        or not re.fullmatch(r"[1-9]|1[01]", months)
+        or not isinstance(result, str)
+        or not re.fullmatch(r"[1-9][0-9]?", result)
+        or Decimal(result) * 12 != Decimal(months) * days[category]
+    ):
+        raise ValueError("Invalid leave inputs or result")
 
 
 def validate(
@@ -153,9 +181,12 @@ def validate(
             ):
                 reject("inconsistent temporal regime")
             if action == "calculate":
-                if topic != "wage_overtime":
+                if topic == "wage_overtime":
+                    _check_rest_day(row.get("expected_calculation"), sets)
+                elif topic == "leave":
+                    _check_first_year_leave(row.get("expected_calculation"), sets)
+                else:
                     reject("unexpected calculation topic")
-                _check_rest_day(row.get("expected_calculation"), sets)
         elif action == "clarify":
             if (
                 not covered
@@ -190,7 +221,11 @@ def validate(
     }
 
 
-def check(report: Path, labels: Path, pilot: Path, wages: Path | None = None) -> dict:
+def check(
+    report: Path, labels: Path, pilot: Path, wages: Path | None = None, leave: Path | None = None
+) -> dict:
+    if leave is not None and wages is None:
+        raise ValueError("Checking leave requires both earlier draft blocks")
     info = json.loads(report.read_text("utf8"))
     if (
         info["manifest_sha256"]
@@ -224,11 +259,18 @@ def check(report: Path, labels: Path, pilot: Path, wages: Path | None = None) ->
     second = _read(wages)
     if len(second) != 25:
         raise ValueError("Expected 25 D5 drafts")
-    return {
+    summary = {
         "contract_probation": first,
         "wage_overtime": validate(second, prior + drafts, blocks, topic="wage_overtime"),
         "total": len(drafts) + len(second),
     }
+    if leave is not None:
+        third = _read(leave)
+        if len(third) != 25:
+            raise ValueError("Expected 25 D6 drafts")
+        summary["leave"] = validate(third, prior + drafts + second, blocks, topic="leave")
+        summary["total"] += len(third)
+    return summary
 
 
 if __name__ == "__main__":
@@ -237,5 +279,6 @@ if __name__ == "__main__":
     cli.add_argument("labels", type=Path)
     cli.add_argument("pilot", type=Path)
     cli.add_argument("--wages", type=Path, help="Also check the D5 wage draft")
+    cli.add_argument("--leave", type=Path, help="Check D6 leave drafts against all earlier blocks")
     args = cli.parse_args()
-    print(json.dumps(check(args.report, args.labels, args.pilot, args.wages), indent=2))
+    print(json.dumps(check(args.report, args.labels, args.pilot, args.wages, args.leave), indent=2))

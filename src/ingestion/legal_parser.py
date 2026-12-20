@@ -183,6 +183,8 @@ def validate_structure(
     suffix = ""
     counts = Counter()
     seen = set()
+    active = {}
+    headings = {}
     for block in blocks:
         if (
             block.start != offset
@@ -192,6 +194,30 @@ def validate_structure(
             raise StructureError(f"Broken source span at {offset}")
         offset = block.end
         counts[block.kind] += 1
+        # Rebuild the active parent chain independently of the stored paths.
+        # A point may directly follow an article in an anomalous source.
+        if block.kind in LEVELS or block.kind == "continuation":
+            path = block.hierarchy_path
+            if not path or not block.number:
+                raise StructureError(f"Missing hierarchy at {block.start}")
+            kind = block.kind
+            if kind == "continuation":
+                if headings.get(path) != " ".join(block.verbatim_text.split()):
+                    raise StructureError(f"Unknown continuation: {path}")
+                kind = LEVELS[LABELS.index(path[-1].split()[0])]
+            level = LEVELS.index(kind)
+            active = {k: v for k, v in active.items() if k < level}
+            if level > 3 and 3 not in active:
+                raise StructureError(f"Missing parent article at {block.start}")
+            active[level] = f"{LABELS[level]} {block.number}"
+            if tuple(active.values()) != path:
+                raise StructureError(f"Incorrect hierarchy at {block.start}: {path}")
+            if level < 3:
+                headings[path] = " ".join(block.verbatim_text.split())
+        elif block.kind in {"preamble", "appendix", "signature"}:
+            active.clear()
+        else:
+            raise StructureError(f"Unexpected block type: {block.kind}")
         if block.kind in {"article", "clause", "point"}:
             if block.hierarchy_path in seen:
                 raise StructureError(f"Duplicate path: {block.hierarchy_path}")
@@ -201,7 +227,9 @@ def validate_structure(
             if not match:
                 raise StructureError("Bad article marker")
             n, extra = int(match[1]), match[2]
-            if (extra and (n != last or extra <= suffix)) or (not extra and n != last + 1):
+            if (extra and (not last or n != last or extra <= suffix)) or (
+                not extra and n != last + 1
+            ):
                 raise StructureError(f"Unexpected article {block.number} after {last}{suffix}")
             last, suffix = n, extra
     if not last or offset != len(text):
