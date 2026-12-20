@@ -4,13 +4,26 @@
 
 ## BGE-M3 và Qdrant
 
-Dữ liệu đưa lên Kaggle riêng tư chỉ gồm `qdrant_point_id` và `embedding_text`. Đã kiểm tra lại cờ riêng tư của dataset và script. Tác vụ T4 có giới hạn 1.800 giây, chuyển từ trạng thái xếp hàng sang `CANCEL_ACKNOWLEDGED` với thông báo `Canceled by request`. Không xác định được bên gửi yêu cầu hủy. Lần kiểm tra sau đó cho thấy còn 30/30 giờ GPU. Không chạy lại tác vụ đám mây.
+Dữ liệu đưa lên Kaggle riêng tư chỉ gồm `qdrant_point_id` và `embedding_text`. Đã kiểm tra lại cờ riêng tư của dataset và script. Tác vụ T4 có giới hạn 1.800 giây, chuyển từ trạng thái xếp hàng sang `CANCEL_ACKNOWLEDGED` với thông báo `Canceled by request`. Không xác định được bên gửi yêu cầu hủy. Lần kiểm tra sau đó cho thấy còn 30/30 giờ GPU. Kết quả chạy lại ngày 21/12 được ghi ở phần tiếp theo.
 
 Bản dùng cho chỉ mục được tạo trên **RTX 3050 Laptop** tại máy. Đã đối chiếu SHA-256 trọng số của [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3/tree/5617a9f61b028005a4858fdac845db406aefb181). Dùng PyTorch 2.7.1+cu128, Transformers 4.52.4, FP16, lô 12, xếp theo độ dài và trả về thứ tự gốc. Lấy vector CLS, chuẩn hóa L2 bằng FP32, lưu 1.024 chiều và dùng cosine. Không cắt đoạn. Thời gian mã hóa 56,48 giây, đỉnh bộ nhớ do PyTorch cấp phát 1.220 MiB. [Sổ tài nguyên](../logs/compute_budget.csv) tính 872.098 token gồm 3 câu thử, 0 CU Colab.
 
 - Tệp `outputs/day12/local/bge_v1.npz` có SHA-256 `116cc81b76595b210e3d353fc263d0b39559acc2325a842d02e3d0e2d5c38836`.
 - Collection `vn_labor_corpus_v1_bge_m3` trong `data/qdrant_storage` có 7.584 điểm UUIDv5. Ba câu thử không nằm trong collection. Mỗi điểm có ID đoạn, ID phiên bản, nguồn, chủ đề, khoảng hiệu lực và mã băm. Tra nguyên văn từ [corpus v1](corpus_d10.md) bằng ID đoạn.
 - Đã đóng và mở lại Qdrant, so sánh từng vector và toàn bộ dữ liệu đi kèm với đầu vào, rồi thử chạy lại mà không ghi đè. Nếu đã có collection khác nội dung, trình dựng dừng để tránh thay thế dữ liệu.
+
+### Đối chiếu trên Colab ngày 21/12/2026
+
+Lượt Kaggle thứ hai dùng T4, giới hạn 1.800 giây chạy. Khi chuyển sang Colab, phiên bản 2 vẫn xếp hàng. Kết quả đối chiếu dưới đây được tạo trên một Tesla T4 của Colab. Chỉ chuyển dữ liệu đầu vào của bộ mã hóa, không gửi câu hỏi đánh giá. Số dư hiển thị giảm từ 199,76 xuống 199,73 CU cho cả phiên. Đã xác nhận 0 phiên Colab đang hoạt động sau khi dừng. Sổ tài nguyên gộp hai lượt vào một dòng, ghi thời gian từ lúc chạy script đầu đến khi hoàn tất script thứ hai.
+
+| Lượt mã hóa FP16 | Token gồm ba câu thử | Giây mã hóa | Cosine trung bình với bản máy | Số kết quả chung trong 12 lượt lấy top 20 |
+| --- | ---: | ---: | ---: | ---: |
+| Colab với AutoTokenizer của Transformers 5.24.1 | 864.514 | 35,30 | 0,99913235 | 237/240 |
+| Colab với dãy token từ máy | 872.098 | 30,65 | 0,99999948 | 240/240 |
+
+Cả hai tệp đều có 7.584 vector 1.024 chiều, đúng thứ tự ID, đủ giá trị hữu hạn và chuẩn L2 bằng 1 trong sai số kiểm tra. Lượt thứ hai có cosine nhỏ nhất 0,99981017. Thứ tự top 20 khớp ở cả 12 phép thử dùng ba câu kiểm tra và bốn ngày bên dưới. Chưa đánh giá trên Dev hoặc blind. Giữ nguyên Qdrant tại máy. Tệp đối chiếu được lưu riêng tại `outputs/day12/colab/aligned/`.
+
+Để tránh sai lệch khi môi trường đổi bộ tách token, [script](../notebooks/d12_bge.py) kiểm tra mã băm toàn bộ dãy ID token theo đúng thứ tự đoạn trước khi gọi mô hình. Nó dùng `tokenizer.json` đã ghim hoặc đọc `ids.gz` đã kiểm tra trong thư mục đầu vào. Cả hai cách đã cho cùng dãy trên máy. Với Colab, đặt tệp đầu vào trong `/content/d12/input`, tải `bge_v1.json` và `bge_v1.npz` từ `/content/d12/working` rồi ngắt runtime.
 
 ## Ba chỉ mục BM25
 

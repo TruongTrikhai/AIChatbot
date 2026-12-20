@@ -1,4 +1,4 @@
-"""Kaggle private GPU script. It takes no questions or labels from the evaluation suite."""
+"""Private GPU script for Kaggle, Colab or local CUDA. No evaluation data."""
 
 from datetime import datetime, timezone
 import gzip
@@ -14,11 +14,12 @@ os.environ["TOKENIZERS_PARALLELISM"] = "false"
 import numpy as np
 import torch
 import transformers
-from transformers import AutoModel, AutoTokenizer
+from transformers import AutoModel
 
 REVISION = "5617a9f61b028005a4858fdac845db406aefb181"
 MODEL = "BAAI/bge-m3"
 INPUT_SHA = "ff96b2a13d37a5f95dfb4955383748c801b297eb8554af8bc2b2fe36d0caca4e"
+TOKEN_SHA = "2f6ddea9c3417f6056a34ebef2122fa746ea92edea8e84ec1c0144a20a13f864"
 PROBES = ["Thời gian thử việc", "Tiền lương làm thêm giờ", "Nghỉ hằng năm"]
 
 
@@ -27,9 +28,37 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def token_ids(texts, source, model_id):
+    frozen = source / "ids.gz"
+    if frozen.exists():
+        raw = gzip.decompress(frozen.read_bytes())
+    else:
+        from tokenizers import Tokenizer
+        from huggingface_hub import hf_hub_download
+
+        path = (
+            Path(model_id) / "tokenizer.json"
+            if Path(model_id).is_dir()
+            else Path(hf_hub_download(MODEL, "tokenizer.json", revision=REVISION))
+        )
+        if digest(path) != "21106b6d7dab2952c1d496fb21d5dc9db75c28ed361a05f5020bbba27810dd08":
+            raise ValueError("Tokenizer file mismatch")
+        tokenizer = Tokenizer.from_file(str(path))
+        tokenizer.no_truncation()
+        tokenizer.no_padding()
+        ids = [s.ids for s in tokenizer.encode_batch(texts)]
+        raw = json.dumps(ids, separators=(",", ":")).encode()
+    if hashlib.sha256(raw).hexdigest() != TOKEN_SHA:
+        raise ValueError(
+            "Token IDs differ from v1. Supply the verified ids.gz in the input folder."
+        )
+    return json.loads(raw)
+
+
 @torch.inference_mode()
 def run(local=False):
-    root = Path("outputs/day12") if local else Path("/kaggle")
+    cloud = Path("/kaggle") if Path("/kaggle/input").is_dir() else Path("/content/d12")
+    root = Path("outputs/day12") if local else cloud
     source = root / ("dataset" if local else "input")
     destination = root / ("local" if local else "working")
     destination.mkdir(parents=True, exist_ok=True)
@@ -53,7 +82,7 @@ def run(local=False):
     ids = [row["qdrant_point_id"] for row in rows]
     assert len(set(ids)) == len(rows) == 7584
     texts = [row["embedding_text"] for row in rows] + PROBES
-    tokenizer = AutoTokenizer.from_pretrained(model_id, revision=REVISION, trust_remote_code=False)
+    sequences = token_ids(texts, source, model_id)
     model = (
         AutoModel.from_pretrained(
             model_id,
@@ -74,13 +103,15 @@ def run(local=False):
         indices = order[offset : offset + batch_size]
         if offset % (batch_size * 50) == 0:
             print(offset, "of", len(order), flush=True)
-        batch = tokenizer(
-            [texts[i] for i in indices], padding=True, truncation=False, return_tensors="pt"
-        )
-        if batch.input_ids.shape[1] > 512:
+        seq = [sequences[i] for i in indices]
+        width = max(map(len, seq))
+        if width > 512:
             raise ValueError("Input too long")
-        tokens += int(batch.attention_mask.sum())
-        cls = model(**batch.to("cuda:0")).last_hidden_state[:, 0].float()
+        tokens += sum(map(len, seq))
+        # XLM-R padding ID is 1. Mask only the added padding.
+        ids_tensor = torch.tensor([s + [1] * (width - len(s)) for s in seq], device="cuda:0")
+        mask = torch.tensor([[1] * len(s) + [0] * (width - len(s)) for s in seq], device="cuda:0")
+        cls = model(input_ids=ids_tensor, attention_mask=mask).last_hidden_state[:, 0].float()
         result[indices] = torch.nn.functional.normalize(cls, dim=-1).cpu().numpy()
     elapsed = time.perf_counter() - begin
     if not np.allclose(np.linalg.norm(result, axis=1), 1, atol=1e-5):
@@ -103,6 +134,7 @@ def run(local=False):
         gpu=gpu,
         visible_gpus=torch.cuda.device_count(),
         input_sha256=INPUT_SHA,
+        token_sha256=TOKEN_SHA,
         output_sha256=digest(path),
         rows=len(rows),
         dimension=1024,
