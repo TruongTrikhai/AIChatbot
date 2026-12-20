@@ -1,6 +1,6 @@
 # Temporal and Evidence-Aware Legal RAG — Vietnamese Labor Law QA
 
-> **Ngày 12 / 45** · 20/12/2026. Đã [lập chỉ mục BGE-M3 và ba bản BM25](docs/indexes_d12.md) cho 7.584 đoạn trong [corpus v1](docs/corpus_d10.md). 205 câu đã được AI rà, chưa chia tập và chưa có người duyệt độc lập.
+> **Ngày 13 / 45** · 21/12/2026. Đã chạy [BM25, Dense, Hybrid RRF và tra cứu chính xác theo ngày](docs/retrieval_d13.md) trên 7.584 đoạn của [corpus v1](docs/corpus_d10.md). 235 câu đã qua rà soát bằng AI, chưa khóa tập và chưa có người duyệt độc lập.
 > **Repository:** https://github.com/TruongTrikhai/AIChatbot  
 > **Cảnh báo phạm vi pháp lý:** Đây là **prototype nghiên cứu / hỗ trợ tra cứu thông tin**; nếu chưa có chuyên gia pháp lý thẩm định độc lập, hệ thống **không phải** dịch vụ tư vấn pháp luật được chứng nhận.
 
@@ -122,6 +122,8 @@ Ngày 10 đã [xuất corpus v1 và đo độ dài token](docs/corpus_d10.md). C
 Ngày 11 đã [đo tốc độ GGUF trên CPU và RTX 3050](docs/local_d11.md), thêm 25 câu nhiều căn cứ và [giữ riêng 15 điều](configs/heldout_provisions.json) để kiểm tra khả năng trả lời trên các điều chưa dùng khi tạo dữ liệu huấn luyện.
 
 Ngày 12 đã [kiểm tra Qdrant và ba bộ tách từ BM25](docs/indexes_d12.md) ở bốn mốc thời gian. Khối 8 thêm 15 câu cần hỏi lại và 10 câu ngoài phạm vi.
+
+Ngày 13 đã [nối ba chế độ truy xuất và tra cứu Điều, Khoản, Điểm](docs/retrieval_d13.md). Khối 9 bổ sung 30 câu thử thách, chia thành hai nhóm dự kiến riêng cho phát triển và kiểm định.
 
 ### Theo dõi tài nguyên
 
