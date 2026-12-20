@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 import json
 import math
@@ -59,6 +59,37 @@ def _load(path: Path, status: str) -> dict[str, dict]:
             raise ValueError(f"Review status mismatch at line {n}")
         records[key] = row
     return records
+
+
+def _self_review_delay(draft: dict, row: dict) -> float:
+    if (
+        row["drafted_at"] != draft["drafted_at"]
+        or row["reviewer"] != draft["annotator"]
+        or row["annotator"] != draft["annotator"]
+        or not row.get("self_review_notes", "").strip()
+    ):
+        raise ValueError("Missing or inconsistent self-review record")
+    start = datetime.fromisoformat(draft["drafted_at"])
+    finish = datetime.fromisoformat(row["reviewed_at"])
+    if start.tzinfo is None or finish.tzinfo is None or finish > datetime.now(timezone.utc):
+        raise ValueError("Invalid self-review timestamp")
+    if finish - start < timedelta(hours=2):
+        raise ValueError("Self-review must be at least two hours after drafting")
+    return (finish - start).total_seconds()
+
+
+def _evidence_dates(row: dict) -> set[date]:
+    """The pilot supports one effective version for the whole inclusive event interval."""
+    day = date.fromisoformat(row["applicable_date"])
+    start, end = row.get("event_start"), row.get("event_end")
+    if start is None and end is None:
+        return {day}
+    if not start or not end or row.get("event_date"):
+        raise ValueError("Incomplete or ambiguous event interval")
+    first, last = date.fromisoformat(start), date.fromisoformat(end)
+    if not first <= day <= last:
+        raise ValueError("Applicable date outside event interval")
+    return {first, day, last}
 
 
 def _validate_review(row: dict, manifest: LegalManifest) -> None:
@@ -122,8 +153,7 @@ def _validate_review(row: dict, manifest: LegalManifest) -> None:
         raise ValueError("Incorrect evidence cardinality")
     if action in {"answer", "calculate"} and (not evidence or not row["applicable_date"]):
         raise ValueError("Missing date or evidence")
-    if evidence:
-        day = date.fromisoformat(row["applicable_date"])
+    for day in _evidence_dates(row) if evidence else ():
         effective = {
             doc.doc_number.replace("/", "-").replace("Đ", "D")
             for doc in manifest.get_effective_documents(day, row["topic"])
@@ -135,9 +165,11 @@ def _validate_review(row: dict, manifest: LegalManifest) -> None:
                     raise ValueError("Invalid ID or document outside topic/date coverage")
 
 
-def summarize(drafts: Path, reviewed: Path) -> dict:
+def summarize(drafts: Path, reviewed: Path, *, self_review: bool = False) -> dict:
     before = _load(drafts, "draft")
-    after = _load(reviewed, "ai_reviewed")
+    status = "ai_self_reviewed" if self_review else "ai_reviewed"
+    after = _load(reviewed, status)
+    delays = []
     if not before or before.keys() != after.keys():
         raise ValueError("Pilot files must contain the same non-empty set of IDs")
     manifest = load_legal_manifest()
@@ -161,6 +193,8 @@ def summarize(drafts: Path, reviewed: Path) -> dict:
             raise ValueError("Invalid minutes_per_sample")
         minutes.append(duration)
         _validate_review(row, manifest)
+        if self_review:
+            delays.append(_self_review_delay(draft, row))
         changed = [
             reason
             for reason, fields in REVISION_FIELDS.items()
@@ -171,6 +205,8 @@ def summarize(drafts: Path, reviewed: Path) -> dict:
     count = len(minutes)
     return {
         "samples": count,
+        "review_status": status,
+        "minimum_review_delay_seconds": min(delays) if delays else None,
         "mean_minutes": fmean(minutes),
         "p90_minutes": sorted(minutes)[math.ceil(0.9 * count) - 1],
         "revisions": revisions,
@@ -194,9 +230,17 @@ def main() -> None:
     parser.add_argument(
         "directory", type=Path, help="Directory containing drafts.jsonl and reviewed.jsonl"
     )
-    folder = parser.parse_args().directory
+    parser.add_argument(
+        "--self-review",
+        action="store_true",
+        help="Compare drafts with self_reviewed.jsonl and require a delay of at least two hours",
+    )
+    args = parser.parse_args()
+    labels = "self_reviewed.jsonl" if args.self_review else "reviewed.jsonl"
     try:
-        result = summarize(folder / "drafts.jsonl", folder / "reviewed.jsonl")
+        result = summarize(
+            args.directory / "drafts.jsonl", args.directory / labels, self_review=args.self_review
+        )
     except (OSError, KeyError, TypeError, ValueError) as exc:
         parser.exit(1, f"Invalid pilot: {exc}\n")
     print(json.dumps(result, indent=2))

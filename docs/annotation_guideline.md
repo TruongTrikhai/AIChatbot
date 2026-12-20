@@ -78,6 +78,7 @@ Mỗi tập `dev` (120) và `blind_test` (120) cần đảm bảo phân bổ t�
 - `applicable_date`: mốc ngày dùng để lọc hiệu lực pháp luật theo quy tắc nửa mở:
   `valid_from <= applicable_date` và (`valid_to is None` hoặc `applicable_date < valid_to`).
 - Nếu câu hỏi không nêu ngày nhưng hỏi quy định hiện hành → `applicable_date = query_date` và ghi rõ mốc áp dụng.
+- Khi người hỏi nêu cả tháng, lưu `event_start` là ngày đầu tháng và `event_end` là ngày cuối tháng, tính cả hai ngày. Để `event_date` trống. Chỉ dùng một ngày đại diện khi đã kiểm tra cùng phiên bản áp dụng cho toàn khoảng. Nếu đổi phiên bản giữa tháng, tách giai đoạn và xét chuyển tiếp.
 - Không dùng ngày ký của bản hợp nhất làm mốc hiệu lực chung cho các điều khoản. Phạm vi chủ đề tính cả `supported_to`, còn `valid_to` của văn bản là ngày đầu tiên bị loại.
 - Nếu chỉ có luật gốc nhưng câu hỏi cần nghị định hướng dẫn bị thiếu, gán `abstain` với `insufficient_evidence`. Nếu câu hỏi nhắc sự kiện quá khứ không rõ ngày mà luật có thay đổi → gán `clarify`.
 - **Điều khoản chuyển tiếp:** Nếu sự kiện nằm trong diện chuyển tiếp (VD: người lao động đóng BHTN trước 01/01/2026 và nộp hồ sơ sau 01/01/2026), bắt buộc đưa cả điều khoản chuyển tiếp vào `required_evidence_sets`.
@@ -154,7 +155,7 @@ Trước khi bắt đầu 11 block gán nhãn chính (D4–D15), thực hiện *
    - Tỷ lệ sửa nhãn và các điểm mơ hồ trong guideline cần sửa.
    - Quyết định hiệu chỉnh quy mô mục tiêu (giữ ~300 câu hay thu hẹp có kiểm soát theo `V21-01`).
 
-**Khi dùng AI cho pilot.** Giữ bản nháp và bản đã rà trong `data/eval/pilot_d3/`, đặt `pilot_only=true` và `split=unassigned`. Tách cả nhóm tình huống này khỏi dữ liệu huấn luyện và các tập đánh giá. Ghi `ai_reviewed` sau khi mô hình kiểm tra chéo, giữ riêng thời gian của người duyệt và kết quả kiểm tra ở bước 2. Mỗi câu chỉ tính một lần vào tỷ lệ sửa dù có nhiều nguyên nhân.
+**Khi dùng AI cho pilot.** Giữ bản nháp và bản đã rà trong `data/eval/pilot_d3/`, đặt `pilot_only=true` và `split=unassigned`. Tách cả nhóm tình huống này khỏi dữ liệu huấn luyện và các tập đánh giá. Ghi `ai_reviewed` sau khi mô hình kiểm tra chéo, lưu riêng bản tự kiểm `ai_self_reviewed` sau ít nhất hai giờ kể từ `drafted_at` của từng nhãn. Ghi `reviewed_at` kèm múi giờ, người hoặc mô hình đã rà và nhận xét từng câu. Báo cáo riêng thời gian và kết quả của người duyệt nếu có. Mỗi câu chỉ tính một lần vào tỷ lệ sửa dù có nhiều nguyên nhân.
 
 ---
 

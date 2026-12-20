@@ -1,6 +1,6 @@
 # Temporal and Evidence-Aware Legal RAG — Vietnamese Labor Law QA
 
-> **Ngày 3 / 45** · 20/12/2026. Đã lưu và kiểm tra 50 tệp của đủ 17 văn bản. Có nguồn chữ cho 15 văn bản. [Pilot 22 câu](docs/annotation_pilot_d3.md) đã qua rà soát bằng AI, chưa có người duyệt độc lập.
+> **Ngày 3 / 45** · 20/12/2026. Đã lưu và kiểm tra 50 tệp của đủ 17 văn bản. Có nguồn chữ cho 15 văn bản. [Pilot 22 câu](docs/annotation_pilot_d3.md) đã được AI rà chéo và tự kiểm sau hai giờ. Đã sửa 3 nhãn, chưa có người duyệt độc lập.
 > **Repository:** https://github.com/TruongTrikhai/AIChatbot  
 > **Cảnh báo phạm vi pháp lý:** Đây là **prototype nghiên cứu / hỗ trợ tra cứu thông tin**; nếu chưa có chuyên gia pháp lý thẩm định độc lập, hệ thống **không phải** dịch vụ tư vấn pháp luật được chứng nhận.
 

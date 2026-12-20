@@ -30,11 +30,11 @@ def pair(tmp_path):
     }
     review = dict(deepcopy(draft), reviewer="model", review_status="ai_reviewed")
 
-    def run(before=None, after=None):
+    def run(before=None, after=None, *, self_review=False):
         paths = [tmp_path / "a.jsonl", tmp_path / "b.jsonl"]
         for path, rows in zip(paths, (before or [draft], after or [review])):
             path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf8")
-        return summarize(*paths)
+        return summarize(*paths, self_review=self_review)
 
     return draft, review, run
 
@@ -119,3 +119,48 @@ def test_reject_non_finite_calculation(pair):
     }
     with pytest.raises(ValueError, match="finite"):
         run()
+
+
+@pytest.fixture
+def delayed(pair):
+    draft, review, run = pair
+    draft.update(annotator="author", drafted_at="2026-01-01T10:00:00+07:00")
+    review.update(
+        draft,
+        reviewer="author",
+        review_status="ai_self_reviewed",
+        reviewed_at="2026-01-01T05:00:00+00:00",
+        self_review_notes="checked",
+    )
+    return review, run
+
+
+def test_self_review_at_two_hours_and_valid_month(delayed):
+    review, run = delayed
+    review.update(event_start="2025-12-01", event_end="2025-12-31")
+    stats = run(self_review=True)
+    assert stats["minimum_review_delay_seconds"] == 7200
+    assert stats["revision_reasons"]["time"] == stats["revisions"] == 1
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"reviewed_at": "2026-01-01T04:59:59+00:00"},
+        {"reviewed_at": "2026-01-01T05:00:00"},
+        {"reviewed_at": "2999-01-01T05:00:00+00:00"},
+        {"reviewer": "different"},
+        {"drafted_at": "2026-01-01T00:00:00+00:00"},
+        {"self_review_notes": " "},
+        {"review_status": "ai_reviewed"},
+        {"event_start": "2025-12-01"},
+        {"event_start": "2025-12-01", "event_end": "2025-12-29"},
+        {"event_start": "2025-12-01", "event_end": "2026-01-01"},
+        {"event_start": "2025-12-01", "event_end": "2025-12-31", "event_date": "2025-12-31"},
+    ],
+)
+def test_reject_false_self_review_or_invalid_event_window(delayed, changes):
+    review, run = delayed
+    review.update(changes)
+    with pytest.raises(ValueError):
+        run(self_review=True)
