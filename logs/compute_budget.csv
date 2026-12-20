@@ -12,3 +12,4 @@ run_id,day,stage,model_revision,hardware,started_at,ended_at,gpu_hours,input_tok
 20261220T115614Z-c77e81e282,D8,local_cpu,n/a,CPU,2026-12-20T11:56:14.666059+00:00,2026-12-20T11:56:16.246992+00:00,0,0,0,0,0,0,0,0,data/processed/day8/20261220T115614Z-c77e81e282/report.json,deterministic_replay
 20261220T115659Z-f215d9a933,D8,local_cpu,n/a,CPU,2026-12-20T11:56:59.781351+00:00,2026-12-20T11:57:00.950803+00:00,0,0,0,0,0,0,0,0,data/processed/day8/20261220T115659Z-f215d9a933/report.json,annex_fix
 20261220T115701Z-849f51d67f,D8,local_cpu,n/a,CPU,2026-12-20T11:57:01.501504+00:00,2026-12-20T11:57:02.688132+00:00,0,0,0,0,0,0,0,0,data/processed/day8/20261220T115701Z-849f51d67f/report.json,complete_with_review
+20261220T121928Z-review-d8,D8,local_cpu,n/a,CPU,2026-12-20T12:19:28.081722+00:00,2026-12-20T12:19:29.092343+00:00,0,0,0,0,0,0,0,0,data/processed/backlog/report.json,backlog_review

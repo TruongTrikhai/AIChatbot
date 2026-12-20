@@ -113,6 +113,8 @@ Ngày 7 đã tạo 7.584 mảnh văn bản có ID Qdrant, kiểm tra ghi lặp v
 
 Ngày 8 đã dựng [đồ thị dẫn chiếu theo ngày áp dụng](docs/reference_graph_d8.md), kiểm tra 130 câu dự thảo và thống kê [190 lượt dẫn chiếu cần rà](docs/reference_issues_d8.csv).
 
+[Rà soát sau Ngày 8](docs/backlog_review_d8.md) đã định vị 186 lượt, loại 4 tiêu đề trích lại, đối chiếu 13 khối OCR và rà chéo 130 câu bằng AI. Các đích ngoài kho chỉ dùng để tra cứu cho đến khi xác minh hiệu lực.
+
 ### Theo dõi tài nguyên
 
 Dùng `check_planned_run(stage, estimated_cu)` trong `src/utils/compute_logger.py` trước khi bật runtime. Hàm chỉ kiểm tra dự toán theo sổ cục bộ. Số dư tài khoản và việc dừng runtime phải kiểm tra riêng. Gọi `append_run(record)` sau khi chạy với mã duy nhất và `cu_used = cu_before - cu_after`. Với `local_cpu` và `kaggle_free` ghi 0 CU. Với `buffer` ghi lý do trong `status`, ví dụ `success | reason=khôi phục checkpoint`. Không dùng chung nhiều bản sao CSV để quyết định chi tiêu đồng thời.
