@@ -1,6 +1,6 @@
 # Temporal and Evidence-Aware Legal RAG — Vietnamese Labor Law QA
 
-> **Trạng thái hiện tại:** Đã hoàn tất **Ngày 2 / 45** — Đối chiếu trực tiếp nguồn pháp luật chính thống (`vanban.chinhphu.vn`), phê duyệt `configs/legal_manifest.yaml` (17 văn bản hiện hành/lịch sử/sắp có hiệu lực) và hoàn thiện Annotation Guideline sơ bộ.  
+> **Trạng thái hiện tại:** **Ngày 2 / 45**, đã rà lại ngày 20/12/2026. Danh mục 17 văn bản sẵn sàng để nhập liệu. Có bản chữ cho 15 văn bản. Xem [nguồn và giới hạn](docs/source_verification_d2.md) trước khi tách điều khoản.
 > **Repository:** https://github.com/TruongTrikhai/AIChatbot  
 > **Cảnh báo phạm vi pháp lý:** Đây là **prototype nghiên cứu / hỗ trợ tra cứu thông tin**; nếu chưa có chuyên gia pháp lý thẩm định độc lập, hệ thống **không phải** dịch vụ tư vấn pháp luật được chứng nhận.
 
@@ -32,40 +32,50 @@ Xây dựng hệ thống **Temporal and Evidence-Aware Retrieval-Augmented Gener
 D:\Chatbot\
 ├── .github/workflows/
 │   ├── ci.yml                          # CI tự động chạy ruff + pytest
-│   └── weekly_source_check.yml         # Job kiểm tra nguồn luật định kỳ (chỉ snapshot/diff, không auto-publish)
+│   └── weekly_source_check.yml         # Kiểm tra manifest và hạn xác minh hằng tuần
 ├── configs/
 │   ├── settings.py                     # Cấu hình trung tâm & trần ngân sách 200 CU
 │   ├── legal_manifest.yaml             # Danh mục 17 văn bản đã đối chiếu gốc & topic coverage
 │   └── release_criteria.yaml           # Tiêu chí 3 cấp phát hành (đóng băng trước Blind Test)
 ├── data/                               # Dữ liệu local (raw/processed không commit lên Git)
 ├── docs/
-│   ├── annotation_guideline.md         # Hướng dẫn gán nhãn Golden Dataset (v0.1-draft)
+│   ├── annotation_guideline.md         # Hướng dẫn gán nhãn Golden Dataset (v0.1.1-draft)
 │   └── source_verification_d2.md       # Báo cáo đối chiếu trực tiếp 17 văn bản trên vanban.chinhphu.vn
 ├── logs/
 │   └── compute_budget.csv              # Sổ theo dõi ngân sách 200 CU & Kaggle GPU hours
-├── notebooks/                          # Kaggle & Colab notebooks (auto GPU check + checkpoint)
+├── notebooks/                          # Dự kiến cho Kaggle và Colab
 ├── src/
-│   ├── ingestion/                      # Manifest validator, crawler, parser, chunker, ref graph, updater
-│   ├── rag/                            # Hybrid retriever, reranker, router, verifier, calculator
-│   ├── training/                       # Synthetic data, hard negatives, evaluator
+│   ├── ingestion/                      # Manifest validator. Các bước nhập liệu khác sẽ triển khai sau
+│   ├── rag/                            # Dự kiến cho retrieval và kiểm chứng
+│   ├── training/                       # Dự kiến cho huấn luyện và đánh giá
 │   └── utils/                          # Compute ledger & logging tiện ích
-├── api/                                # FastAPI backend
-├── app/                                # Gradio demo client
-└── tests/                              # Unit, manifest, parser, temporal, calculator & security tests
+├── api/                                # Dự kiến cho FastAPI
+├── app/                                # Dự kiến cho Gradio
+└── tests/                              # Kiểm thử cấu hình, ngân sách, manifest và hồi quy
 ```
 
 ## 4. Cài đặt nhanh (Local CPU)
 
+Đã kiểm thử trên Windows với Python 3.12.10. CI dùng Python 3.11. Bản khóa CPU gồm các thư viện trực tiếp và gián tiếp. Môi trường GPU dùng tệp riêng và cần kiểm tra phiên bản CUDA tại runtime.
+
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements-lock.txt
-copy .env.example .env
-pytest -q
+.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+.\.venv\Scripts\python.exe -m pip check
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
+.\.venv\Scripts\ruff.exe check configs src api app tests
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
-## 5. Tài liệu kỹ thuật đã phát hành
+Cấu hình đọc `.env` ở thư mục dự án, ưu tiên biến môi trường đã đặt. Giữ dữ liệu đánh giá trong `data/eval/` ngoài Git. Không ghi khóa hay URL có token vào sổ chi phí.
+
+### Theo dõi tài nguyên
+
+Dùng `check_planned_run(stage, estimated_cu)` trong `src/utils/compute_logger.py` trước khi bật runtime. Hàm chỉ kiểm tra dự toán theo sổ cục bộ. Số dư tài khoản và việc dừng runtime phải kiểm tra riêng. Gọi `append_run(record)` sau khi chạy với mã duy nhất và `cu_used = cu_before - cu_after`. Với `local_cpu` và `kaggle_free` ghi 0 CU. Với `buffer` ghi lý do trong `status`, ví dụ `success | reason=khôi phục checkpoint`. Không dùng chung nhiều bản sao CSV để quyết định chi tiêu đồng thời.
+
+## 5. Tài liệu kỹ thuật
 
 - [configs/legal_manifest.yaml](configs/legal_manifest.yaml) — Danh mục 17 văn bản hiện hành/lịch sử/sắp có hiệu lực & phạm vi thời gian 6 chủ đề
 - [docs/source_verification_d2.md](docs/source_verification_d2.md) — Báo cáo đối chiếu nguồn chính thống (`vanban.chinhphu.vn`)
-- [docs/annotation_guideline.md](docs/annotation_guideline.md) — Hướng dẫn gán nhãn Golden Dataset sơ bộ (`v0.1-draft`)
+- [docs/source_checks_d2.csv](docs/source_checks_d2.csv) — Nguồn, SHA-256 và mức trích xuất chữ của từng PDF
+- [docs/annotation_guideline.md](docs/annotation_guideline.md) — Hướng dẫn gán nhãn Golden Dataset sơ bộ (`v0.1.1-draft`)

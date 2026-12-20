@@ -1,20 +1,14 @@
-name: Weekly Legal Source Check (Snapshot & Diff Only)
+name: Weekly legal manifest and freshness check
 
-# Chính sách an toàn (V21-08):
-# - Workflow này CHỈ kiểm tra nguồn chính thức, tạo raw snapshot / provision-level diff
-#   và xuất báo cáo chờ người kiểm duyệt (Human Review Queue).
-# - TUYỆT ĐỐI KHÔNG tự quyết định hiệu lực pháp luật hay tự publish lên production.
+# D2 skeleton. Snapshot và diff sẽ được bổ sung ở D3/D9/D41.
+# Workflow chỉ đọc manifest, không cập nhật ngày xác minh hay xuất bản.
+permissions:
+  contents: read
 
 on:
   schedule:
-    # Chạy định kỳ lúc 02:00 UTC sáng Thứ Hai hàng tuần (09:00 giờ Việt Nam)
     - cron: "0 2 * * 1"
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: "Chạy kiểm tra ở chế độ dry-run"
-        required: false
-        default: "true"
 
 jobs:
   check-sources:
@@ -34,19 +28,22 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-lock.txt
 
-      - name: Validate manifest & source-check readiness (D2 Verified -> D3/D9/D41 Crawler & Updater)
+      - name: Validate manifest and report overdue reviews
         env:
           PYTHONPATH: .
         run: |
           python -c "
-          from datetime import date
+          from datetime import datetime, timedelta, timezone
           from src.ingestion.manifest import load_legal_manifest
           m = load_legal_manifest()
-          today = date.today()
+          today = datetime.now(timezone(timedelta(hours=7))).date()
           stale = [d.doc_slug for d in m.get_required_documents() if d.is_stale(today, m.stale_after_days)]
           print('Manifest version:', m.manifest_version)
           print('Approved for ingestion:', m.approved_for_ingestion)
           print('Verified on:', m.verified_on)
           print('Required documents tracked:', len(m.get_required_documents()))
-          print('Stale documents (> stale_after_days):', stale)
+          if not m.approved_for_ingestion:
+              raise SystemExit('Manifest has not been approved for ingestion')
+          if stale:
+              raise SystemExit('Review overdue: ' + ', '.join(stale))
           "

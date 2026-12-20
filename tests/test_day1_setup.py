@@ -99,7 +99,9 @@ def test_release_criteria_has_three_tiers_and_unfrozen_draft() -> None:
 
 def test_compute_budget_csv_header_and_cap_enforcement(tmp_path: Path) -> None:
     # Kiểm tra file thật trong logs/compute_budget.csv đúng schema V21-07
-    assert load_runs(PROJECT_ROOT / "logs/compute_budget.csv") == []
+    path = PROJECT_ROOT / "logs/compute_budget.csv"
+    assert path.is_file()
+    load_runs(path)  # Xác thực kể cả khi sổ đã có các lần chạy thật.
 
     # Kiểm tra ghi run & chặn vượt trần trên file tạm
     tmp_csv = tmp_path / "compute_budget.csv"

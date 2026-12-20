@@ -7,8 +7,11 @@ from pathlib import Path
 import os
 import uuid
 
+from dotenv import load_dotenv
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(PROJECT_ROOT / ".env", override=False)
 QDRANT_UUID_NAMESPACE = uuid.UUID("7f3b8d9a-4f12-4a91-9e1e-8c9d42f10a31")
 
 
@@ -87,7 +90,7 @@ class RetrievalConfig:
     reranker_model: str = os.getenv("RERANKER_MODEL", "BAAI/bge-reranker-v2-m3")
     collection_name: str = os.getenv("QDRANT_COLLECTION", "vn_labor_corpus_v1_bge_m3")
     qdrant_url: str = os.getenv("QDRANT_URL", "")
-    qdrant_api_key: str = os.getenv("QDRANT_API_KEY", "")
+    qdrant_api_key: str = field(default_factory=lambda: os.getenv("QDRANT_API_KEY", ""), repr=False)
     bm25_tokenizer: str = "whitespace"  # Benchmark lại ở D12-D23 (V21-06)
     top_k_dense: int = 20
     top_k_bm25: int = 20
@@ -104,7 +107,7 @@ class LLMConfig:
     model_name: str = os.getenv("LLM_MODEL_NAME", "Qwen/Qwen2.5-7B-Instruct")
     lora_adapter_path: str = os.getenv("LORA_ADAPTER_PATH", "")
     api_base_url: str = os.getenv("LLM_API_BASE_URL", "http://localhost:11434/v1")
-    api_key: str = os.getenv("LLM_API_KEY", "ollama")
+    api_key: str = field(default_factory=lambda: os.getenv("LLM_API_KEY", "ollama"), repr=False)
     temperature: float = 0.0
     max_new_tokens: int = 1024
 
@@ -115,7 +118,7 @@ class Settings:
         "Temporal and Evidence-Aware Retrieval-Augmented Generation "
         "for Vietnamese Labor Law Question Answering"
     )
-    version: str = "0.2.0-d2"
+    version: str = "0.2.1"
     paths: PathConfig = field(default_factory=PathConfig)
     compute: ComputeBudgetCaps = field(default_factory=ComputeBudgetCaps)
     retrieval: RetrievalConfig = field(default_factory=RetrievalConfig)

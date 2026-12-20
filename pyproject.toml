@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vn-labor-legal-rag"
-version = "0.1.0"
+version = "0.2.1"
 description = "Temporal and Evidence-Aware RAG for Vietnamese Labor Law Question Answering"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,6 +13,7 @@ requires-python = ">=3.10"
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-v"
+cache_dir = "outputs/pytest-$RAG_PYTEST_USER/.pytest_cache"
 
 [tool.ruff]
 line-length = 100

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 import pytest
 
 from configs.settings import PROJECT_ROOT
@@ -17,7 +17,7 @@ def test_plans_directory_is_ignored_by_git() -> None:
 def test_day2_manifest_is_verified_and_approved_for_ingestion() -> None:
     manifest = load_legal_manifest()
     assert manifest.approved_for_ingestion is True
-    assert manifest.verified_on == date(2026, 12, 19)
+    assert manifest.verified_on is not None and manifest.verified_on <= date.today()
     assert manifest.stale_after_days == 30
 
     required_docs = manifest.get_required_documents()
@@ -47,11 +47,11 @@ def test_day2_manifest_is_verified_and_approved_for_ingestion() -> None:
 
     for doc in required_docs:
         assert doc.verification_status == "verified"
-        assert doc.last_verified_at == date(2026, 12, 19)
+        assert doc.last_verified_at is not None and doc.last_verified_at <= manifest.verified_on
         assert doc.official_source_url is not None
         assert doc.official_source_url.startswith("https://vanban.chinhphu.vn/")
         assert len(doc.official_pdf_urls) >= 1
-        assert not doc.is_stale(date(2026, 12, 19), manifest.stale_after_days)
+        assert not doc.is_stale(manifest.verified_on, manifest.stale_after_days)
 
 
 def test_topic_coverage_boundaries_v21_05() -> None:
@@ -123,8 +123,9 @@ def test_exclusive_valid_to_and_upcoming_documents(
 def test_stale_source_detection() -> None:
     manifest = load_legal_manifest()
     doc = manifest.documents[0]
-    assert not doc.is_stale(date(2027, 1, 18), stale_after_days=30)
-    assert doc.is_stale(date(2027, 1, 19), stale_after_days=30)
+    boundary = doc.last_verified_at + timedelta(days=30)
+    assert not doc.is_stale(boundary, stale_after_days=30)
+    assert doc.is_stale(boundary + timedelta(days=1), stale_after_days=30)
 
 
 def test_day2_documentation_artifacts_exist_with_core_sections() -> None:

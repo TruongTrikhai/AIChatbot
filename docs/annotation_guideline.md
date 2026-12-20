@@ -1,6 +1,6 @@
-# Hướng dẫn Gán nhãn Dữ liệu Chuẩn (Annotation Guideline — v0.1-draft)
+# Hướng dẫn Gán nhãn Dữ liệu Chuẩn (Annotation Guideline — v0.1.1-draft)
 
-> **Phiên bản:** `v0.1-draft` (Khởi tạo tại **Ngày 2 / 45** — `F05`, `F07`, `F09`, `F10`, `V21-01`, `V21-05`)  
+> **Phiên bản:** `v0.1.1-draft` (Khởi tạo tại **Ngày 2 / 45** — `F05`, `F07`, `F09`, `F10`, `V21-01`, `V21-05`)
 > **Trạng thái:** Bản sơ bộ phục vụ **Annotation Pilot 20–30 câu ở D3** và các block gán nhãn D4–D9. Bản chính thức (`v1.0`) sẽ được cập nhật tại **D10** sau khi có `corpus_v1.jsonl` hoàn chỉnh và kết quả hiệu chỉnh từ pilot, trước khi khóa split ở **D17–D18**.  
 > **Lưu ý minh bạch (`V21-01`):** Bộ dữ liệu do tác giả tự gán nhãn **không tương đương đánh giá pháp lý độc lập**. Mọi mẫu phải ghi rõ `annotator`, `reviewer`, `review_status` và bất đồng nhãn (nếu có).
 
@@ -53,7 +53,7 @@ Mỗi tập `dev` (120) và `blind_test` (120) cần đảm bảo phân bổ t�
 | :--- | :--- | :--- |
 | **`answer`** | Đủ dữ kiện pháp lý, chủ đề đang `enabled: true`, `applicable_date` nằm trong `[supported_from, supported_to]`, có đủ căn cứ trong corpus. | Điền đầy đủ `required_evidence_sets` (ít nhất 1 tập hợp `version_id` hợp lệ) và `reference_answer` nêu rõ điều kiện/ngoại lệ. |
 | **`clarify`** | Thiếu dữ kiện then chốt làm thay đổi kết luận (VD: loại HĐLĐ, ngày chấm dứt rơi qua mốc đổi luật, địa bàn vùng lương tối thiểu, số tháng làm việc, thuộc đối tượng đặc thù). | Liệt kê cụ thể `required_missing_facts` (tối thiểu 1 trường trong Typed State). Không bịa giả định ngầm để trả lời chắc chắn. |
-| **`calculate`** | Câu hỏi yêu cầu tính số tiền/số ngày thuộc phạm vi Calculator MVP (**lương OT**, **ngày phép năm**, **trợ cấp thôi việc**) VÀ đã có đủ toàn bộ input bắt buộc + xác định được căn cứ. | Điền `expected_calculation` (`rule_id`, `rule_version`, `inputs`, `expected_result` tính bằng `Decimal`). Nếu thiếu input → gán **`clarify`**, không gán `calculate`. |
+| **`calculate`** | Câu hỏi yêu cầu tính số tiền/số ngày thuộc phạm vi Calculator MVP (**lương OT**, **ngày phép năm**, **trợ cấp thôi việc**) VÀ đã có đủ toàn bộ input bắt buộc + xác định được căn cứ. | Điền `required_evidence_sets` cho căn cứ tính và `expected_calculation` (`rule_id`, `rule_version`, `inputs`, `expected_result` tính bằng `Decimal`). Nếu thiếu input → gán **`clarify`**, không gán `calculate`. |
 | **`abstain`** | Câu hỏi thuộc lĩnh vực lao động nhưng: (a) thiếu bằng chứng trong corpus, (b) `applicable_date` nằm ngoài `[supported_from, supported_to]`, (c) chủ đề chưa bật `enabled: true`, hoặc (d) thiếu căn cứ về ngoại lệ trọng yếu. | Ghi rõ `abstain_reason_code` (`out_of_temporal_coverage`, `topic_disabled`, `insufficient_evidence`, `missing_exception_basis`, `stale_source`). |
 | **`out_of_scope`** | Ngoài phạm vi pháp luật lao động/BHXH/việc làm (VD: thuế TNCN, hình sự, đất đai, hôn nhân gia đình, đầu tư chứng khoán, soạn đơn kiện tố tụng). | Ghi `out_of_scope_domain`. Lưu ý: với câu **đa chủ đề** (VD: vừa hỏi trợ cấp thôi việc vừa hỏi thuế TNCN trên khoản trợ cấp đó), đánh dấu `is_multi_topic: true`, chỉ trả lời phần có căn cứ và nêu rõ phần ngoài phạm vi (`V21-05`). |
 | **`escalate`** | Tình huống tranh chấp thực tế phức tạp, nhiều giai đoạn chuyển tiếp đan xen chưa được hệ thống hỗ trợ, hoặc đòi hỏi đánh giá chứng cứ vụ việc cụ thể của luật sư / cơ quan thanh tra lao động / Tòa án. | Ghi `escalate_reason` và chỉ dẫn cơ quan/chuyên gia cần tham vấn; không kết luận thay chuyên gia pháp lý. |
@@ -66,7 +66,7 @@ Mỗi tập `dev` (120) và `blind_test` (120) cần đảm bảo phân bổ t�
 - **Không gán chỉ 1 chunk duy nhất** nếu câu trả lời đúng đòi hỏi nhiều điều khoản (VD: quy định nguyên tắc tại BLLĐ 2019 + hướng dẫn chi tiết tại `145/2020/NĐ-CP` + khoản ngoại lệ).
 - Sử dụng cấu trúc `required_evidence_sets` (danh sách các tập hợp; mỗi tập hợp là một phương án chứng minh đầy đủ) để biểu diễn `acceptable_alternative_evidence_sets`:
   - Ví dụ: `[["45-2019-QH14_D35_K1_v1", "145-2020-ND-CP_D7_K1_v1"]]`.
-  - Nếu có cách chứng minh thay thế hợp lệ (VD: trích dẫn Điều khoản hợp nhất tương đương), thêm vào như phần tử thứ hai trong `required_evidence_sets`.
+  - Nếu có cách chứng minh thay thế hợp lệ đã đối chiếu hiệu lực từng điều khoản, thêm vào như phần tử thứ hai trong `required_evidence_sets`.
 - **Phân biệt Negative rõ ràng:** Không đánh dấu một điều khoản cha/con hoặc điều khoản liên quan hỗ trợ là hard negative; chỉ dùng `confirmed_negative` cho văn bản/điều khoản cùng từ khóa nhưng sai chủ thể, sai loại hợp đồng, hoặc sai phiên bản hiệu lực.
 
 ### 4.2. Quy ước 3 Mốc Thời gian (`F02`, `V21-05`)
@@ -74,14 +74,16 @@ Mỗi tập `dev` (120) và `blind_test` (120) cần đảm bảo phân bổ t�
 - `event_date` (hoặc `event_start` & `event_end`): ngày/khoảng thời gian sự kiện pháp lý xảy ra (VD: ngày ký HĐLĐ, ngày làm thêm giờ, ngày chấm dứt HĐLĐ).
 - `applicable_date`: mốc ngày dùng để lọc hiệu lực pháp luật theo quy tắc nửa mở:
   `valid_from <= applicable_date` và (`valid_to is None` hoặc `applicable_date < valid_to`).
-- Nếu câu hỏi không nêu ngày nhưng hỏi quy định hiện hành → `applicable_date = query_date` và ghi rõ mốc áp dụng; nếu câu hỏi nhắc sự kiện quá khứ không rõ ngày mà luật có thay đổi → gán `clarify`.
+- Nếu câu hỏi không nêu ngày nhưng hỏi quy định hiện hành → `applicable_date = query_date` và ghi rõ mốc áp dụng.
+- Không dùng ngày ký của bản hợp nhất làm mốc hiệu lực chung cho các điều khoản. Phạm vi chủ đề tính cả `supported_to`, còn `valid_to` của văn bản là ngày đầu tiên bị loại.
+- Nếu chỉ có luật gốc nhưng câu hỏi cần nghị định hướng dẫn bị thiếu, gán `abstain` với `insufficient_evidence`. Nếu câu hỏi nhắc sự kiện quá khứ không rõ ngày mà luật có thay đổi → gán `clarify`.
 - **Điều khoản chuyển tiếp:** Nếu sự kiện nằm trong diện chuyển tiếp (VD: người lao động đóng BHTN trước 01/01/2026 và nộp hồ sơ sau 01/01/2026), bắt buộc đưa cả điều khoản chuyển tiếp vào `required_evidence_sets`.
 
 ---
 
 ## 5. Schema JSON Chuẩn cho Một Mẫu Golden Dataset
 
-Mỗi dòng trong file `.jsonl` (`data/eval/*.jsonl`) tuân thủ schema sau:
+Mỗi dòng trong `data/eval/*.jsonl` chứa một mẫu. Đặt trường không áp dụng thành `null` hoặc danh sách trống. Không đưa ví dụ công khai này hoặc biến thể cùng tình huống vào tập blind. Nếu thiếu thông tin về nghề mà câu hỏi cần kết luận cụ thể, gán `clarify` theo [hướng dẫn của Bộ Nội vụ](https://chinhsachonline.chinhphu.vn/thoi-han-bao-truoc-khi-don-phuong-cham-dut-hop-dong-lao-dong-93657.htm).
 
 ```json
 {
@@ -94,25 +96,29 @@ Mỗi dòng trong file `.jsonl` (`data/eval/*.jsonl`) tuân thủ schema sau:
   "is_multi_topic": false,
   "difficulty": "medium",
   "evidence_cardinality": "multi",
-  "query_text": "Tôi ký hợp đồng lao động xác định thời hạn 24 tháng từ tháng 01/2025, nay tháng 12/2026 muốn nghỉ việc thì phải báo trước bao nhiêu ngày?",
+  "query_text": "Tôi làm công việc văn phòng thông thường, không thuộc ngành nghề đặc thù. Hợp đồng 24 tháng của tôi bắt đầu ngày 01/01/2026. Hôm nay 19/12/2026, tôi muốn thông báo nghỉ trước hạn vì lý do cá nhân, không thuộc diện được nghỉ ngay. Tôi phải báo trước ít nhất bao nhiêu ngày?",
   "conversation_turns": [],
   "query_date": "2026-12-19",
   "event_date": "2026-12-19",
-  "event_start": "2025-01-01",
-  "event_end": "2026-12-19",
+  "event_start": null,
+  "event_end": null,
   "applicable_date": "2026-12-19",
   "temporal_regime": "current",
   "expected_action": "answer",
   "required_evidence_sets": [
     [
-      "45-2019-QH14_D35_K1_v1"
+      "45-2019-QH14_D35_K1_v1",
+      "45-2019-QH14_D35_K2_v1",
+      "145-2020-ND-CP_D7_K1_v1"
     ]
   ],
   "required_missing_facts": [],
   "expected_calculation": null,
-  "abstain_or_oos_reason": null,
-  "reference_answer": "Với hợp đồng lao động xác định thời hạn từ 12 tháng đến 36 tháng, người lao động đơn phương chấm dứt hợp đồng lao động phải báo trước cho người sử dụng lao động ít nhất 30 ngày (điểm b khoản 1 Điều 35 Bộ luật Lao động 2019), trừ các trường hợp không cần báo trước tại khoản 2 Điều 35 và trường hợp đặc thù theo Điều 7 Nghị định 145/2020/NĐ-CP.",
-  "notes": "Cần kiểm tra ngoại lệ ngành nghề đặc thù (Điều 7 NĐ 145/2020) và khoản 2 Điều 35 BLLĐ 2019.",
+  "abstain_reason_code": null,
+  "out_of_scope_domain": null,
+  "escalate_reason": null,
+  "reference_answer": "Theo dữ kiện đã nêu, bạn cần báo trước ít nhất 30 ngày theo điểm b khoản 1 Điều 35 Bộ luật Lao động 2019. Bạn đã loại trừ các trường hợp không cần báo trước tại khoản 2 Điều 35 và các công việc đặc thù tại khoản 1 Điều 7 Nghị định 145/2020/NĐ-CP.",
+  "notes": "event_date là ngày gửi thông báo. Mốc bắt đầu hợp đồng là dữ kiện riêng.",
   "annotator": "author_primary",
   "reviewer": null,
   "review_status": "draft",
@@ -121,7 +127,7 @@ Mỗi dòng trong file `.jsonl` (`data/eval/*.jsonl`) tuân thủ schema sau:
 }
 ```
 
-> **Lưu ý ID tạm ở giai đoạn D3–D6:** Trước khi `chunker.py` sinh `version_id` chính thức ở D7, người gán nhãn sử dụng quy ước chuẩn `<DOC_SLUG_UPPER>_D<Điều>_K<Khoản>[_d<Điểm>]_v<n>` (VD: `45-2019-QH14_D35_K1_v1`) và sẽ chạy script đối chiếu 100% ID với `corpus_v1.jsonl` ở D10.
+> **Lưu ý ID tạm ở giai đoạn D3–D6:** Trước khi `chunker.py` sinh `version_id` chính thức ở D7, người gán nhãn sử dụng quy ước chuẩn `<SO_HIEU_ASCII>_D<Điều>_K<Khoản>[_d<Điểm>]_v<n>` (VD: `45-2019-QH14_D35_K1_v1`) với số hiệu viết hoa, bỏ dấu, thay / bằng - và Đ bằng D. Sau đó chạy script đối chiếu 100% ID với `corpus_v1.jsonl` ở D10.
 
 ---
 
@@ -129,7 +135,7 @@ Mỗi dòng trong file `.jsonl` (`data/eval/*.jsonl`) tuân thủ schema sau:
 
 1. **Group Split bắt buộc:** Mọi câu hỏi diễn đạt lại (paraphrase), đổi tên nhân vật, hoặc biến thể số liệu của cùng một tình huống pháp lý phải mang cùng `scenario_group_id` và chỉ được xuất hiện trong **đúng 1 split** (`dev` HOẶC `blind_test` HOẶC `dev_adversarial` HOẶC `release_adversarial`).
 2. **Held-out Provisions (`configs/heldout_provisions.json`, chốt ở D11):** Một tập điều khoản đại diện được giữ riêng cho `blind_test` và **bị loại trừ hoàn toàn** khỏi bước sinh dữ liệu `retriever_train` và `sft_train` ở D27–D32.
-3. **Audit trùng lặp (D17):** Chạy kiểm tra cả exact match (chuẩn hóa Unicode/dấu câu) lẫn semantic similarity giữa các split và với dữ liệu train. **Không tuyên bố "0% semantic leakage"** chỉ dựa trên một ngưỡng cosine similarity đơn lẻ; luôn công bố phân phối độ tương đồng và số ca rà soát tay.
+3. **Audit trùng lặp (D17):** Chạy kiểm tra cả exact match (chuẩn hóa Unicode/dấu câu) lẫn semantic similarity giữa các split. Khi dữ liệu train được tạo ở D27–D32, kiểm tra lại với các tập đã khóa bằng quy trình tách biệt, không xem câu blind để chỉnh mô hình. **Không tuyên bố "0% semantic leakage"** chỉ dựa trên một ngưỡng cosine similarity đơn lẻ; luôn công bố phân phối độ tương đồng và số ca rà soát tay.
 4. **Cấm sửa ngược Blind Test:** Sau D18, `blind_test` và `release_adversarial` được đóng băng bằng `SHA-256`. Nếu sau D43 buộc phải sửa lỗi hệ thống và đánh giá lại, phải giữ nguyên kết quả cũ và tạo bộ holdout mới (`V21-08`).
 
 ---

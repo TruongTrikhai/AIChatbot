@@ -19,6 +19,11 @@ env/
 .env.*
 !.env.example
 kaggle.json
+.kaggle/
+.gemini/
+oauth_creds.json
+credentials.json
+client_secret*.json
 *.pem
 *.key
 secrets/
@@ -31,6 +36,8 @@ data/processed/*
 !data/processed/.gitkeep
 data/train/*
 !data/train/.gitkeep
+data/eval/*
+!data/eval/.gitkeep
 data/qdrant_storage/
 data/snapshots/
 checkpoints/

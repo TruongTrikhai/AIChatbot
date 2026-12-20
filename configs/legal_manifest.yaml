@@ -2,10 +2,13 @@
 # Ngày xác minh thực tế: 2026-12-19 trên Cổng Thông tin điện tử Chính phủ (https://vanban.chinhphu.vn/)
 # Ghi chú (F01, F02, V21-05, V21-08):
 # - Quy ước ngày hiệu lực nửa mở: valid_from <= applicable_date < valid_to (valid_to: null nghĩa là chưa có mốc hết hiệu lực).
+# - Phạm vi chủ đề tính cả hai đầu [supported_from, supported_to]. null ở cuối là chưa đặt giới hạn.
+# - verified chỉ xác nhận nguồn danh mục. Phải kiểm tra sửa đổi, ngoại lệ và chuyển tiếp trước khi dùng từng điều khoản.
 # - Văn bản có role: "upcoming" đã ban hành nhưng chưa có hiệu lực tại ngày xác minh 2026-12-19; giữ trong manifest để kiểm thử temporal edge-case (V21-05).
+# - text_source_url là trang Công báo để lấy bản có lớp chữ và đối chiếu với PDF gốc.
 # - Đây là danh mục phục vụ nghiên cứu / hỗ trợ tra cứu thông tin, không thay thế thẩm định pháp lý độc lập.
 
-manifest_version: "1.0.0-d2"
+manifest_version: "1.0.1-d2"
 approved_for_ingestion: true
 verified_on: "2026-12-19"
 primary_source_portal: "https://vanban.chinhphu.vn/"
@@ -54,7 +57,7 @@ topics:
     enabled: true
     supported_from: "2015-01-01"
     supported_to: null
-    notes: "Hỗ trợ lịch sử 2015-01-01..2025-12-31 (Luật 38/2013/QH13) và hiện hành từ 2026-01-01 (Luật 74/2025/QH15 + NĐ 374/2025/NĐ-CP)."
+    notes: "Lịch sử 2015–2025 chỉ tra nội dung đủ căn cứ trực tiếp từ Luật 38/2013/QH13. Thiếu NĐ 28/2015 và NĐ 61/2020 nên abstain khi cần hướng dẫn đó. Từ 2026 có Luật 74/2025/QH15 và NĐ 374/2025/NĐ-CP."
 
 documents:
   - doc_slug: "blld_2019"
@@ -69,12 +72,12 @@ documents:
     valid_to: null
     supersedes: "10/2012/QH13"
     amended_by:
-      - "41/2024/QH15"
       - "71/2025/QH15"
       - "113/2025/QH15"
       - "124/2025/QH15"
       - "52/2026/QH16"
     official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=198540"
+    text_source_url: "https://congbao.chinhphu.vn/van-ban/nghi-quyet-so-45-2019-qh14-30232.htm"
     official_pdf_urls:
       - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2019/12/45.signed.pdf"
     verification_status: "verified"
@@ -90,16 +93,17 @@ documents:
     consolidates_doc: "45/2019/QH14"
     topics: ["contract_probation", "wage_overtime", "leave", "termination"]
     issued_date: "2026-02-12"
-    valid_from: "2026-02-12"
+    valid_from: null  # Ngày ký bản hợp nhất không xác định hiệu lực của các điều khoản.
     valid_to: null
     supersedes: "125/VBHN-VPQH"
-    amended_by: ["52/2026/QH16"]
+    amended_by: []
     official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=217002"
+    text_source_url: "https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-18-vbhn-vpqh-468971.htm"
     official_pdf_urls:
       - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/02/18-vbhn-vpqh.pdf"
     verification_status: "verified"
     last_verified_at: "2026-12-19"
-    notes: "Văn bản hợp nhất mới nhất của Văn phòng Quốc hội (ký ngày 12/02/2026) tích hợp các sửa đổi của BLLĐ có hiệu lực trong giai đoạn 2025-2026."
+    notes: "Bản hợp nhất dùng để đối chiếu từ ngày ký. Xác định hiệu lực từng điều theo văn bản gốc và văn bản sửa đổi."
 
   - doc_slug: "luat_52_2026"
     doc_number: "52/2026/QH16"
@@ -107,7 +111,7 @@ documents:
     doc_type: "Luật"
     role: "upcoming"
     required: true
-    topics: ["contract_probation", "termination", "unemployment_insurance"]
+    topics: ["contract_probation", "wage_overtime", "leave", "termination", "social_insurance", "unemployment_insurance"]
     issued_date: "2026-11-21"
     valid_from: "2027-03-01"
     valid_to: null
@@ -118,7 +122,7 @@ documents:
       - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/12/luatso52suadoibosungmotsodieucuablld_luat.signed.pdf"
     verification_status: "verified"
     last_verified_at: "2026-12-19"
-    notes: "Đã ban hành 21/11/2026 nhưng CHƯA có hiệu lực tại 2026-12-19 (hiệu lực từ 01/03/2027). Giữ trong corpus để kiểm thử temporal edge-case (applicable_date < valid_from)."
+    notes: "Xem Điều 1, nhất là khoản 5, 7 và 8 về lao động thuê lại, Hội đồng tiền lương và ngày nghỉ lễ. Điều 6 quy định hiệu lực từ 01/03/2027 và các trường hợp chuyển tiếp."
 
   - doc_slug: "nd_145_2020"
     doc_number: "145/2020/NĐ-CP"
@@ -136,6 +140,7 @@ documents:
       - "35/2022/NĐ-CP"
       - "10/2024/NĐ-CP"
     official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=201967"
+    text_source_url: "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-145-2020-nd-cp-32732.htm"
     official_pdf_urls:
       - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2020/12/145.signed.pdf"
     verification_status: "verified"
@@ -156,11 +161,12 @@ documents:
     supersedes: "12/2022/NĐ-CP"
     amended_by: []
     official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=218871"
+    text_source_url: "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-283-2026-nd-cp-470103/67206.htm"
     official_pdf_urls:
       - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/7/283-ndcp.signed.pdf"
     verification_status: "verified"
     last_verified_at: "2026-12-19"
-    notes: "Phát hiện quan trọng tại D2: NĐ 283/2026/NĐ-CP (hiệu lực 10/09/2026) đã thay thế toàn bộ NĐ 12/2022/NĐ-CP và đồng bộ chế tài chậm/trốn đóng BHXH với Luật BHXH 2024."
+    notes: "Điều 66 khoản 1 và 4 xác định mốc chung 10/09/2026. Khoản 2 và 3 có điều kiện hiệu lực riêng. Phải xét Điều 67 khi chuyển tiếp, không suy ra hiệu lực từng khoản chỉ từ ngày chung."
 
   - doc_slug: "nd_12_2022"
     doc_number: "12/2022/NĐ-CP"
@@ -174,8 +180,9 @@ documents:
     valid_from: "2022-01-17"
     valid_to: "2026-09-10"  # Quy ước loại trừ: applicable_date < 2026-09-10
     supersedes: "28/2020/NĐ-CP"
-    amended_by: ["283/2026/NĐ-CP"]
+    amended_by: []
     official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=205182"
+    text_source_url: "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-12-2022-nd-cp-36716.htm"
     official_pdf_urls:
       - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2022/01/12-2022-nd.signed.pdf"
     verification_status: "verified"
@@ -194,8 +201,9 @@ documents:
     valid_from: "2026-01-01"
     valid_to: "2027-01-01"  # Quy ước loại trừ: bị thay thế bởi NĐ 399/2026/NĐ-CP từ 01/01/2027
     supersedes: "74/2024/NĐ-CP"
-    amended_by: ["399/2026/NĐ-CP"]
+    amended_by: []
     official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=215832"
+    text_source_url: "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-293-2025-nd-cp-46568.htm"
     official_pdf_urls:
       - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/11/293-cp.signed.pdf"
     verification_status: "verified"
@@ -214,8 +222,9 @@ documents:
     valid_from: "2024-07-01"
     valid_to: "2026-01-01"  # Quy ước loại trừ: applicable_date < 2026-01-01
     supersedes: "38/2022/NĐ-CP"
-    amended_by: ["293/2025/NĐ-CP"]
+    amended_by: []
     official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=210536"
+    text_source_url: "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-74-2024-nd-cp-42170.htm"
     official_pdf_urls:
       - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/7/74-cp.signed.pdf"
     verification_status: "verified"
@@ -249,7 +258,7 @@ documents:
     doc_type: "Luật"
     role: "current"
     required: true
-    topics: ["social_insurance"]
+    topics: ["social_insurance", "leave", "termination"]
     issued_date: "2024-06-29"
     valid_from: "2025-07-01"
     valid_to: null
@@ -260,7 +269,7 @@ documents:
       - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/9/41-2024-qh15.pdf"
     verification_status: "verified"
     last_verified_at: "2026-12-19"
-    notes: "Có hiệu lực từ 01/07/2025, thay thế Luật BHXH 58/2014/QH13. Đi kèm NĐ 158/2025/NĐ-CP và NĐ 159/2025/NĐ-CP."
+    notes: "Hiệu lực chung từ 01/07/2025. Khoản 1 Điều 139 sửa đổi Luật ATVSLĐ 84/2015/QH13. Đối chiếu Điều 140 và 141 khi xét chuyển tiếp."
 
   - doc_slug: "nd_158_2025"
     doc_number: "158/2025/NĐ-CP"
@@ -276,6 +285,7 @@ documents:
     supersedes: "115/2015/NĐ-CP"
     amended_by: []
     official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=214189"
+    text_source_url: "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-158-2025-nd-cp-45240.htm"
     official_pdf_urls:
       - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/6/158-ndcp.signed.pdf"
     verification_status: "verified"
@@ -296,6 +306,7 @@ documents:
     supersedes: "134/2015/NĐ-CP"
     amended_by: []
     official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=214269"
+    text_source_url: "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-159-2025-nd-cp-45253.htm"
     official_pdf_urls:
       - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/6/159-cp.signed.pdf"
     verification_status: "verified"
@@ -315,6 +326,7 @@ documents:
     supersedes: "38/2013/QH13"
     amended_by: ["52/2026/QH16"]
     official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=214560"
+    text_source_url: "https://congbao.chinhphu.vn/van-ban/luat-so-74-2025-qh15-45562.htm"
     official_pdf_urls:
       - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/74qh15.signed.pdf"
     verification_status: "verified"
@@ -335,6 +347,7 @@ documents:
     supersedes: "28/2015/NĐ-CP"
     amended_by: []
     official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=216493"
+    text_source_url: "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-374-2025-nd-cp-468724.htm"
     official_pdf_urls:
       - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/01/374-1.signed.pdf"
       - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/01/pl.pdf"
@@ -353,8 +366,9 @@ documents:
     valid_from: "2015-01-01"
     valid_to: "2026-01-01"  # Quy ước loại trừ: applicable_date < 2026-01-01
     supersedes: null
-    amended_by: ["74/2025/QH15"]
+    amended_by: []
     official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=171410"
+    text_source_url: "https://congbao.chinhphu.vn/van-ban/luat-so-38-2013-qh13-3071.htm"
     official_pdf_urls:
       - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2013/12/38_vieclam.pdf"
     verification_status: "verified"
@@ -372,13 +386,14 @@ documents:
     valid_from: "2016-07-01"
     valid_to: null
     supersedes: null
-    amended_by: ["57/2026/QH16"]
+    amended_by: ["41/2024/QH15", "57/2026/QH16"]
     official_source_url: "https://vanban.chinhphu.vn/?pageid=27160&docid=180606"
+    text_source_url: "https://congbao.chinhphu.vn/van-ban/luat-so-84-2015-qh13-15356.htm"
     official_pdf_urls:
       - "https://datafiles.chinhphu.vn/cpp/files/vbpq/2015/07/84.signed.pdf"
     verification_status: "verified"
     last_verified_at: "2026-12-19"
-    notes: "Hiệu lực hiện hành tại 2026-12-19; được sửa đổi, bổ sung khoảng 23 điều bởi Luật 57/2026/QH16 có hiệu lực từ 01/03/2027."
+    notes: "Đối chiếu khoản 1 Điều 139 Luật 41/2024/QH15 và Luật 57/2026/QH16 từ 01/03/2027."
 
   - doc_slug: "luat_57_2026"
     doc_number: "57/2026/QH16"
