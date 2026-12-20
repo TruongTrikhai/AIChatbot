@@ -1,4 +1,4 @@
-"""Check local D4–D8 drafts against parsed provisions. Emit only counts, never questions."""
+"""Check local D4–D9 drafts against parsed provisions. Emit only counts, never questions."""
 
 from __future__ import annotations
 
@@ -25,11 +25,14 @@ def _read(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text("utf-8-sig").split("\n") if line.strip()]
 
 
-def _provisions(blocks: list[dict]) -> dict[str, str]:
-    """Drafts use article and clause IDs. A clause includes its subordinate points."""
+def _provisions(blocks: list[dict], *, include_points=False) -> dict[str, str]:
+    """D9 can also require individual points alongside the introductory clause."""
     items = {}
+    kinds = {"article", "clause"}
+    if include_points:
+        kinds.add("point")
     for block in blocks:
-        if block["kind"] not in {"article", "clause"} or block["needs_review"]:
+        if block["kind"] not in kinds or block["needs_review"]:
             continue
         doc = block["doc_number"]
         key = provision_id(doc, block["hierarchy_path"]) + "_v1"
@@ -168,7 +171,7 @@ def validate(
     rows: list[dict], pilot: list[dict], blocks: list[dict], *, topic="contract_probation"
 ) -> dict:
     manifest = load_legal_manifest()
-    ids = _provisions(blocks)
+    ids = _provisions(blocks, include_points=topic == "unemployment_insurance")
     seen = {_identity(p["query_text"]) for p in pilot}
     groups = {p["scenario_group_id"] for p in pilot}
     families = {p["paraphrase_family_id"] for p in pilot}
@@ -299,7 +302,10 @@ def check(
     termination: Path | None = None,
     chunks: Path | None = None,
     social_insurance: Path | None = None,
+    unemployment_insurance: Path | None = None,
 ) -> dict:
+    if unemployment_insurance is not None and social_insurance is None:
+        raise ValueError("D9 requires all earlier blocks and chunks")
     if social_insurance is not None and termination is None:
         raise ValueError("D8 requires the earlier draft blocks and chunks")
     if (termination is not None or chunks is not None) and (
@@ -320,6 +326,8 @@ def check(
         slugs.extend(["nd_145_2020", "nd_74_2024", "nd_293_2025"])
     if social_insurance is not None:
         slugs.extend(["luat_bhxh_2024", "nd_158_2025", "nd_159_2025"])
+    if unemployment_insurance is not None:
+        slugs.extend(["luat_viec_lam_2013", "luat_viec_lam_2025", "nd_374_2025"])
     for slug in slugs:
         law = next((d for d in info["documents"] if d["doc_slug"] == slug), None)
         path = report.parent / slug / "blocks.jsonl"
@@ -371,6 +379,17 @@ def check(
                 )
                 summary["total"] += len(fifth)
                 all_rows.extend(fifth)
+            if unemployment_insurance is not None:
+                sixth = _read(unemployment_insurance)
+                if len(sixth) != 25:
+                    raise ValueError("Expected 25 D9 drafts")
+                result = validate(sixth, prior + all_rows, blocks, topic="unemployment_insurance")
+                regimes = Counter(r["temporal_regime"] for r in sixth)
+                if not regimes["historical"] or not regimes["current"]:
+                    raise ValueError("D9 requires historical and current examples")
+                summary["unemployment_insurance"] = dict(result, temporal_regime=regimes)
+                summary["total"] += len(sixth)
+                all_rows.extend(sixth)
             summary["verified_chunk_versions"] = check_evidence(
                 all_rows, chunks, hashlib.sha256(report.read_bytes()).hexdigest()
             )
@@ -387,6 +406,7 @@ if __name__ == "__main__":
     cli.add_argument("--termination", type=Path)
     cli.add_argument("--chunks", type=Path, help="D7 chunk report matching the parsed run")
     cli.add_argument("--social-insurance", type=Path)
+    cli.add_argument("--unemployment-insurance", type=Path)
     args = cli.parse_args()
     print(
         json.dumps(
@@ -399,6 +419,7 @@ if __name__ == "__main__":
                 args.termination,
                 args.chunks,
                 args.social_insurance,
+                args.unemployment_insurance,
             ),
             indent=2,
         )
