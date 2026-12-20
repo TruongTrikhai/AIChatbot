@@ -27,7 +27,7 @@ Bộ dữ liệu chuẩn (Golden Dataset) dùng để đánh giá khách quan h�
 
 ## 2. Phân tầng Bắt buộc (Stratification Matrix)
 
-Mỗi tập `dev` (120) và `blind_test` (120) cần đảm bảo phân bổ tối thiểu trên 5 trục sau (chốt số tối thiểu mỗi nhóm ở D11 theo phạm vi trong `configs/legal_manifest.yaml`):
+Mỗi tập `dev` (120) và `blind_test` (120) cần đảm bảo phân bổ tối thiểu trên 5 trục sau theo [mức tối thiểu đã chốt ở D11](../configs/heldout_provisions.json). Dùng nhóm `standard` cho từng tập 120 và `adversarial` cho từng tập 30. Trên mỗi trục, mỗi mẫu chỉ được tính một lần. Các mức dưới đây mô tả cách xếp nhóm:
 
 1. **Theo chủ đề (`topic`):**
    - 4 chủ đề lõi: `contract_probation`, `wage_overtime`, `leave`, `termination`.
@@ -150,7 +150,7 @@ Ví dụ minh họa cách tách câu dẫn và [điểm b khoản 1 Điều 35](
 ## 6. Chống Data Leakage & Quy tắc Split (`F05`, `V21-01`)
 
 1. **Group Split bắt buộc:** Mọi câu hỏi diễn đạt lại (paraphrase), đổi tên nhân vật, hoặc biến thể số liệu của cùng một tình huống pháp lý phải mang cùng `scenario_group_id` và chỉ được xuất hiện trong **đúng 1 split** (`dev` HOẶC `blind_test` HOẶC `dev_adversarial` HOẶC `release_adversarial`).
-2. **Held-out Provisions (`configs/heldout_provisions.json`, chốt ở D11):** Một tập điều khoản đại diện được giữ riêng cho `blind_test` và **bị loại trừ hoàn toàn** khỏi bước sinh dữ liệu `retriever_train` và `sft_train` ở D27–D32.
+2. **Điều khoản giữ riêng.** [Danh sách D11](../configs/heldout_provisions.json) bao gồm toàn bộ khoản, điểm, phiên bản và mảnh con của 15 điều. Loại các điều này khỏi nguồn huấn luyện, kể cả mẫu âm. Khi một phương án hoặc căn cứ bổ trợ chạm danh sách, chỉ xếp cả nhóm tình huống và họ diễn đạt vào `blind_test`. Giữ toàn bộ nguồn trong chỉ mục truy xuất. Xem [cách kiểm tra](local_d11.md).
 3. **Audit trùng lặp (D17):** Chạy kiểm tra cả exact match (chuẩn hóa Unicode/dấu câu) lẫn semantic similarity giữa các split. Khi dữ liệu train được tạo ở D27–D32, kiểm tra lại với các tập đã khóa bằng quy trình tách biệt, không xem câu blind để chỉnh mô hình. **Không tuyên bố "0% semantic leakage"** chỉ dựa trên một ngưỡng cosine similarity đơn lẻ; luôn công bố phân phối độ tương đồng và số ca rà soát tay.
 4. **Cấm sửa ngược Blind Test:** Sau D18, `blind_test` và `release_adversarial` được đóng băng bằng `SHA-256`. Nếu sau D43 buộc phải sửa lỗi hệ thống và đánh giá lại, phải giữ nguyên kết quả cũ và tạo bộ holdout mới (`V21-08`).
 

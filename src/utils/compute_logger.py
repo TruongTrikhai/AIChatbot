@@ -42,10 +42,11 @@ VALID_STAGES = {
     "buffer",
     "kaggle_free",
     "local_cpu",
+    "local_gpu",
 }
 
 
-FREE_STAGES = {"kaggle_free", "local_cpu"}
+FREE_STAGES = {"kaggle_free", "local_cpu", "local_gpu"}
 
 
 @dataclass(frozen=True)

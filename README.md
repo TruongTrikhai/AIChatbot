@@ -1,6 +1,6 @@
 # Temporal and Evidence-Aware Legal RAG — Vietnamese Labor Law QA
 
-> **Ngày 10 / 45** · 20/12/2026. [Corpus v1](docs/corpus_d10.md) gồm 7.584 đoạn từ 14 văn bản. Đã kiểm tra bản sao riêng tư trên Hugging Face và ban hành [hướng dẫn gán nhãn v1.0](docs/annotation_guideline.md). 155 câu đã được AI rà, chưa chia tập và chưa có người duyệt độc lập.
+> **Ngày 11 / 45** · 20/12/2026. Đã [chạy thử Qwen2.5-7B và chốt phân tầng](docs/local_d11.md) trên [corpus v1](docs/corpus_d10.md). 180 câu đã được AI rà, chưa chia tập và chưa có người duyệt độc lập.
 > **Repository:** https://github.com/TruongTrikhai/AIChatbot  
 > **Cảnh báo phạm vi pháp lý:** Đây là **prototype nghiên cứu / hỗ trợ tra cứu thông tin**; nếu chưa có chuyên gia pháp lý thẩm định độc lập, hệ thống **không phải** dịch vụ tư vấn pháp luật được chứng nhận.
 
@@ -119,9 +119,11 @@ Ngày 9 đã kiểm tra [bộ so sánh điều khoản và hàng đợi duyệt]
 
 Ngày 10 đã [xuất corpus v1 và đo độ dài token](docs/corpus_d10.md). Cả 238 mã căn cứ khác nhau trong sáu khối đều khớp bản xuất. Ba nhãn thời gian được hiệu chỉnh trong bản riêng, giữ nguyên lịch sử Ngày 9.
 
+Ngày 11 đã [đo tốc độ GGUF trên CPU và RTX 3050](docs/local_d11.md), thêm 25 câu nhiều căn cứ và [giữ riêng 15 điều](configs/heldout_provisions.json) để kiểm tra khả năng trả lời trên các điều chưa dùng khi tạo dữ liệu huấn luyện.
+
 ### Theo dõi tài nguyên
 
-Dùng `check_planned_run(stage, estimated_cu)` trong `src/utils/compute_logger.py` trước khi bật runtime. Hàm chỉ kiểm tra dự toán theo sổ cục bộ. Số dư tài khoản và việc dừng runtime phải kiểm tra riêng. Gọi `append_run(record)` sau khi chạy với mã duy nhất và `cu_used = cu_before - cu_after`. Với `local_cpu` và `kaggle_free` ghi 0 CU. Với `buffer` ghi lý do trong `status`, ví dụ `success | reason=khôi phục checkpoint`. Không dùng chung nhiều bản sao CSV để quyết định chi tiêu đồng thời.
+Dùng `check_planned_run(stage, estimated_cu)` trong `src/utils/compute_logger.py` trước khi bật runtime. Hàm chỉ kiểm tra dự toán theo sổ cục bộ. Số dư tài khoản và việc dừng runtime phải kiểm tra riêng. Gọi `append_run(record)` sau khi chạy với mã duy nhất và `cu_used = cu_before - cu_after`. Với `local_cpu`, `local_gpu` và `kaggle_free` ghi 0 CU. Với `buffer` ghi lý do trong `status`, ví dụ `success | reason=khôi phục checkpoint`. Không dùng chung nhiều bản sao CSV để quyết định chi tiêu đồng thời.
 
 ## 5. Tài liệu kỹ thuật
 

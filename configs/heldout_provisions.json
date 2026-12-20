@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "corpus_sha256": "354c2160abf0d3d9d5f687b7e1c42b1b006adb137f5673baf3094d52fefeb3c1",
+  "heldout_provisions": [
+    "45-2019-QH14_D13",
+    "45-2019-QH14_D49",
+    "45-2019-QH14_D50",
+    "45-2019-QH14_D94",
+    "45-2019-QH14_D104",
+    "45-2019-QH14_D109",
+    "145-2020-ND-CP_D64",
+    "145-2020-ND-CP_D80",
+    "45-2019-QH14_D41",
+    "45-2019-QH14_D128",
+    "41-2024-QH15_D51",
+    "41-2024-QH15_D53",
+    "38-2013-QH13_D51",
+    "74-2025-QH15_D39",
+    "38-2013-QH13_D50"
+  ],
+  "split_sizes": {
+    "dev": 120,
+    "blind_test": 120,
+    "dev_adversarial": 30,
+    "release_adversarial": 30
+  },
+  "minimum_per_split": {
+    "standard": {
+      "topic": {
+        "contract_probation": 10,
+        "wage_overtime": 10,
+        "leave": 10,
+        "termination": 10,
+        "social_insurance": 10,
+        "unemployment_insurance": 10,
+        "multi_topic": 1,
+        "out_of_scope": 3
+      },
+      "difficulty": {
+        "easy": 15,
+        "medium": 30,
+        "hard": 12
+      },
+      "evidence_cardinality": {
+        "single": 25,
+        "multi": 30,
+        "none": 12
+      },
+      "temporal_regime": {
+        "current": 60,
+        "historical": 4,
+        "transitional": 2,
+        "upcoming_not_effective": 1,
+        "missing_date": 1,
+        "out_of_coverage": 2,
+        "not_applicable": 3
+      },
+      "expected_action": {
+        "answer": 65,
+        "calculate": 2,
+        "clarify": 5,
+        "abstain": 3,
+        "out_of_scope": 3,
+        "escalate": 2
+      }
+    },
+    "adversarial": {
+      "topic": {
+        "contract_probation": 1,
+        "wage_overtime": 1,
+        "leave": 1,
+        "termination": 1,
+        "social_insurance": 1,
+        "unemployment_insurance": 1,
+        "multi_topic": 1,
+        "out_of_scope": 1
+      },
+      "difficulty": {
+        "medium": 4,
+        "hard": 10
+      },
+      "evidence_cardinality": {
+        "single": 2,
+        "multi": 5,
+        "none": 6
+      },
+      "temporal_regime": {
+        "historical": 2,
+        "transitional": 2,
+        "upcoming_not_effective": 1,
+        "missing_date": 2,
+        "out_of_coverage": 1,
+        "not_applicable": 1,
+        "current": 3
+      },
+      "expected_action": {
+        "answer": 5,
+        "clarify": 2,
+        "abstain": 2,
+        "out_of_scope": 1,
+        "escalate": 1
+      }
+    }
+  },
+  "blind_minimum_per_core_topic": 2
+}
