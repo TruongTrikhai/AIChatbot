@@ -1,7 +1,6 @@
-# Hướng dẫn Gán nhãn Dữ liệu Chuẩn (Annotation Guideline — v0.1.2-draft)
+# Hướng dẫn gán nhãn dữ liệu chuẩn v1.0
 
-> **Phiên bản:** `v0.1.2-draft` (Khởi tạo tại **Ngày 2 / 45** — `F05`, `F07`, `F09`, `F10`, `V21-01`, `V21-05`)
-> **Trạng thái:** Đã cập nhật sau [pilot 22 câu bằng AI ngày 3](annotation_pilot_d3.md) để dùng thử ở D4–D9. Bản chính thức (`v1.0`) sẽ được cập nhật tại **D10** sau khi có `corpus_v1.jsonl` hoàn chỉnh và kết quả hiệu chỉnh từ pilot, trước khi khóa split ở **D17–D18**.
+> **Bản chính thức ngày 20/12/2026 (D10)** áp dụng cho [corpus v1](corpus_d10.md) và các nhãn trước vòng khóa tập đánh giá. Sau [pilot 22 câu](annotation_pilot_d3.md), ba thay đổi chính là tách phép tính khỏi tra cứu, kiểm tra đến cấp điểm và ghi đúng khoảng sự kiện. Phiên bản này quy định cách gán nhãn. Các nhãn vẫn cần duyệt riêng.
 > **Lưu ý minh bạch (`V21-01`):** Bộ dữ liệu do tác giả tự gán nhãn **không tương đương đánh giá pháp lý độc lập**. Mọi mẫu phải ghi rõ `annotator`, `reviewer`, `review_status` và bất đồng nhãn (nếu có).
 
 ---
@@ -16,7 +15,7 @@ Bộ dữ liệu chuẩn (Golden Dataset) dùng để đánh giá khách quan h�
 | **Blind Test Set (`blind_test`)** | **120 câu** | Đánh giá cuối cùng **duy nhất 1 lần** ở D43 sau khi freeze hệ thống | Khóa `SHA-256` tại D18; cấm xem/tune/mine |
 | **Dev Adversarial & Temporal (`dev_adversarial`)** | **30 câu** | Kiểm tra & sửa lỗi edge cases temporal, injection, ngoại lệ trong lúc phát triển | Không dùng các ca đã sửa để tuyên bố tổng quát hóa |
 | **Release Adversarial & Temporal (`release_adversarial`)** | **30 câu** | Kiểm định an toàn & temporal lần cuối song song với Blind Test ở D43 | Khóa `SHA-256` tại D18; tách sạch khỏi `dev_adversarial` |
-| **Tổng Golden Suite** | **~300 câu** | Ước tính ~40 giờ ở mức giả định 8 phút/câu, chưa tính duyệt. Cần đo thời gian của người gán nhãn ở D4. | Nếu không đủ nguồn lực duyệt 300 câu → thu hẹp quy mô có kiểm soát, **tuyệt đối không gộp `dev` và `blind_test`** |
+| **Tổng Golden Suite** | **~300 câu** | Ước tính ~40 giờ ở mức giả định 8 phút/câu, chưa tính duyệt. Chưa có số đo của người gán nhãn. | Nếu không đủ nguồn lực duyệt 300 câu → thu hẹp quy mô có kiểm soát, **tuyệt đối không gộp `dev` và `blind_test`** |
 
 ### Kế hoạch rải đều Block Gán nhãn (D3 – D18)
 
@@ -28,7 +27,7 @@ Bộ dữ liệu chuẩn (Golden Dataset) dùng để đánh giá khách quan h�
 
 ## 2. Phân tầng Bắt buộc (Stratification Matrix)
 
-Mỗi tập `dev` (120) và `blind_test` (120) cần đảm bảo phân bổ tối thiểu trên 5 trục sau (sẽ hiệu chỉnh định lượng chi tiết ở D10–D11 dựa trên các topic đã bật `enabled: true` trong `configs/legal_manifest.yaml`):
+Mỗi tập `dev` (120) và `blind_test` (120) cần đảm bảo phân bổ tối thiểu trên 5 trục sau (chốt số tối thiểu mỗi nhóm ở D11 theo phạm vi trong `configs/legal_manifest.yaml`):
 
 1. **Theo chủ đề (`topic`):**
    - 4 chủ đề lõi: `contract_probation`, `wage_overtime`, `leave`, `termination`.
@@ -41,7 +40,7 @@ Mỗi tập `dev` (120) và `blind_test` (120) cần đảm bảo phân bổ t�
    - `historical`: quy định đã hết hiệu lực nhưng áp dụng cho sự kiện quá khứ nằm trong `[supported_from, supported_to]` (VD: lương tối thiểu theo `74/2024/NĐ-CP` cho giai đoạn 01/07/2024–31/12/2025; xử phạt theo `12/2022/NĐ-CP` trước 10/09/2026; BHTN theo `38/2013/QH13` trước 01/01/2026).
    - `transitional`: sự kiện kéo dài qua mốc thay đổi luật hoặc chịu điều khoản chuyển tiếp.
    - `upcoming_not_effective`: hỏi về văn bản đã ban hành nhưng chưa có hiệu lực tại `applicable_date` (VD: hỏi áp dụng `399/2026/NĐ-CP` hoặc `57/2026/QH16` vào tháng 12/2026).
-   - `missing_date`: câu hỏi thiếu mốc thời gian và đáp án **thay đổi** theo thời điểm → bắt buộc `clarify` hoặc trả lời có điều kiện theo mốc.
+   - `missing_date`: câu hỏi thiếu mốc thời gian và đáp án **thay đổi** theo thời điểm → chọn `clarify` và để `applicable_date` trống đến khi xác định được phiên bản. Nếu đã biết phiên bản và chỉ thiếu số ngày hoặc số tháng để tính, giữ chế độ thời gian của phiên bản đó.
    - `out_of_coverage`: mốc thời gian nằm ngoài `[supported_from, supported_to]` của chủ đề → bắt buộc `abstain` / `escalate`.
    - `not_applicable` chỉ dùng khi câu ngoài lĩnh vực hoặc cần chuyển chuyên gia mà không cần áp dụng một quy định vào một ngày cụ thể. Không dùng giá trị này để bỏ qua ngày còn thiếu.
 5. **Theo hành động kỳ vọng (`expected_action`):** Phủ đủ cả 6 hành động (`answer`, `clarify`, `calculate`, `abstain`, `out_of_scope`, `escalate`).
@@ -68,9 +67,13 @@ Mỗi tập `dev` (120) và `blind_test` (120) cần đảm bảo phân bổ t�
 ### 4.1. Multi-Positive & Alternative Evidence Sets (`F07`)
 - **Không gán chỉ 1 chunk duy nhất** nếu câu trả lời đúng đòi hỏi nhiều điều khoản (VD: quy định nguyên tắc tại BLLĐ 2019 + hướng dẫn chi tiết tại `145/2020/NĐ-CP` + khoản ngoại lệ).
 - Sử dụng cấu trúc `required_evidence_sets` (danh sách các tập hợp; mỗi tập hợp là một phương án chứng minh đầy đủ) để biểu diễn `acceptable_alternative_evidence_sets`:
-  - Ví dụ: `[["45-2019-QH14_D35_K1_v1", "145-2020-ND-CP_D7_K1_v1"]]`.
+  - Với `[[A,B],[C,D]]`, cần cả A và B hoặc cả C và D. A và D không tạo thành phương án đủ. Kiểm tra từng phương án độc lập, bỏ bản lặp và tập lớn chứa trọn một tập nhỏ đã đủ. Khi có phương án riêng lẻ và phương án nhiều căn cứ, ghi `single` theo phương án ngắn nhất và giữ cả hai để chấm.
   - Nếu có cách chứng minh thay thế hợp lệ đã đối chiếu hiệu lực từng điều khoản, thêm vào như phần tử thứ hai trong `required_evidence_sets`.
 - **Phân biệt Negative rõ ràng:** Không đánh dấu một điều khoản cha/con hoặc điều khoản liên quan hỗ trợ là hard negative; chỉ dùng `confirmed_negative` cho văn bản/điều khoản cùng từ khóa nhưng sai chủ thể, sai loại hợp đồng, hoặc sai phiên bản hiệu lực.
+
+**Chọn cấp trích dẫn.** Đọc `verbatim_text` của từng `version_id`. Một khoản có thể chỉ chứa câu dẫn. Nếu quy tắc nằm ở điểm, chọn chính điểm đó và thêm câu dẫn khi cần xác định chủ thể hoặc điều kiện. Ghép các mảnh cùng phiên bản theo `start`, không tính số mảnh thành số căn cứ. Không dùng tiêu đề trong `embedding_text` để chứng minh kết luận.
+
+**Căn cứ bổ trợ.** Ghi vào `supporting_version_ids` các nguồn giúp hiểu ngữ cảnh nhưng bỏ đi vẫn chứng minh đủ kết luận. Không tính các ID này vào `evidence_cardinality` hay thay cho căn cứ bắt buộc. Nếu bỏ một ID làm thay đổi kết luận, chuyển nó sang nhóm bắt buộc sau khi duyệt lại. Mỗi ID chỉ giữ một vai trò trong cùng một mẫu. Với các hành động ngoài `answer` và `calculate`, dùng hai danh sách trống và `none`.
 
 ### 4.2. Quy ước 3 Mốc Thời gian (`F02`, `V21-05`)
 - `query_date`: ngày người dùng đặt câu hỏi (ISO `YYYY-MM-DD`).
@@ -81,20 +84,22 @@ Mỗi tập `dev` (120) và `blind_test` (120) cần đảm bảo phân bổ t�
 - Khi người hỏi nêu cả tháng, lưu `event_start` là ngày đầu tháng và `event_end` là ngày cuối tháng, tính cả hai ngày. Để `event_date` trống. Chỉ dùng một ngày đại diện khi đã kiểm tra cùng phiên bản áp dụng cho toàn khoảng. Nếu đổi phiên bản giữa tháng, tách giai đoạn và xét chuyển tiếp.
 - Không dùng ngày ký của bản hợp nhất làm mốc hiệu lực chung cho các điều khoản. Phạm vi chủ đề tính cả `supported_to`, còn `valid_to` của văn bản là ngày đầu tiên bị loại.
 - Nếu chỉ có luật gốc nhưng câu hỏi cần nghị định hướng dẫn bị thiếu, gán `abstain` với `insufficient_evidence`. Nếu câu hỏi nhắc sự kiện quá khứ không rõ ngày mà luật có thay đổi → gán `clarify`.
-- **Điều khoản chuyển tiếp:** Nếu sự kiện nằm trong diện chuyển tiếp (VD: người lao động đóng BHTN trước 01/01/2026 và nộp hồ sơ sau 01/01/2026), bắt buộc đưa cả điều khoản chuyển tiếp vào `required_evidence_sets`.
+- **Chuyển tiếp.** Nếu đã biết hồ sơ bắt đầu trước mốc thay đổi và câu hỏi xoay quanh tình trạng xử lý tại mốc đó, gán `transitional`. Nếu chưa biết kết quả giải quyết tại mốc, hỏi lại (`clarify`). Khi trả lời, đưa điều khoản chuyển tiếp vào từng phương án cần nó. Ghi các mốc và tình trạng hồ sơ trong `notes`. Nếu mỗi giai đoạn cần phiên bản riêng, tách thành các mẫu cùng nhóm hoặc chuyển chuyên gia khi không thể tách. Không chọn một ngày đại diện để bỏ qua thay đổi.
+- Hiệu lực cấp văn bản chỉ là bộ lọc đầu tiên. Đọc điều khoản sửa đổi, quy định riêng về hiệu lực và ngoại lệ trước khi kết luận. Cờ `requires_interpretation` yêu cầu đọc lại. Cạnh `located` chỉ giúp tìm nguồn, không đủ để gán căn cứ.
 
 ---
 
 ## 5. Schema JSON Chuẩn cho Một Mẫu Golden Dataset
 
-Mỗi dòng trong `data/eval/*.jsonl` chứa một mẫu. Đặt trường không áp dụng thành `null` hoặc danh sách trống. Không đưa ví dụ công khai này hoặc biến thể cùng tình huống vào tập blind. Nếu thiếu thông tin về nghề mà câu hỏi cần kết luận cụ thể, gán `clarify` theo [hướng dẫn của Bộ Nội vụ](https://chinhsachonline.chinhphu.vn/thoi-han-bao-truoc-khi-don-phuong-cham-dut-hop-dong-lao-dong-93657.htm).
+Ví dụ minh họa cách tách câu dẫn và [điểm b khoản 1 Điều 35](https://datafiles.chinhphu.vn/cpp/files/vbpq/2019/12/45.signed.pdf#page=14). Mỗi dòng trong `data/eval/*.jsonl` chứa một mẫu. Đặt trường không áp dụng thành `null` hoặc danh sách trống. Không đưa ví dụ công khai này hoặc biến thể cùng tình huống vào tập blind. Nếu thiếu thông tin về nghề mà câu hỏi cần kết luận cụ thể, gán `clarify` theo [hướng dẫn của Bộ Nội vụ](https://chinhsachonline.chinhphu.vn/thoi-han-bao-truoc-khi-don-phuong-cham-dut-hop-dong-lao-dong-93657.htm).
 
 ```json
 {
-  "sample_id": "VNLL-0001",
+  "sample_id": "EXAMPLE-TERM-001",
   "scenario_group_id": "SG-TERM-001",
   "paraphrase_family_id": "PF-TERM-001",
   "split": "unassigned",
+  "pilot_only": false,
   "topic": "termination",
   "secondary_topics": [],
   "is_multi_topic": false,
@@ -112,16 +117,17 @@ Mỗi dòng trong `data/eval/*.jsonl` chứa một mẫu. Đặt trường khôn
   "required_evidence_sets": [
     [
       "45-2019-QH14_D35_K1_v1",
-      "45-2019-QH14_D35_K2_v1",
-      "145-2020-ND-CP_D7_K1_v1"
+      "45-2019-QH14_D35_K1_db_v1"
     ]
   ],
+  "supporting_version_ids": ["45-2019-QH14_D35_K2_v1", "45-2019-QH14_D35_K1_dd_v1"],
+  "human_approved": false,
   "required_missing_facts": [],
   "expected_calculation": null,
   "abstain_reason_code": null,
   "out_of_scope_domain": null,
   "escalate_reason": null,
-  "reference_answer": "Theo dữ kiện đã nêu, bạn cần báo trước ít nhất 30 ngày theo điểm b khoản 1 Điều 35 Bộ luật Lao động 2019. Bạn đã loại trừ các trường hợp không cần báo trước tại khoản 2 Điều 35 và các công việc đặc thù tại khoản 1 Điều 7 Nghị định 145/2020/NĐ-CP.",
+  "reference_answer": "Theo dữ kiện đã nêu, bạn cần báo trước ít nhất 30 ngày theo điểm b khoản 1 Điều 35 Bộ luật Lao động 2019. Câu hỏi đã loại trừ công việc đặc thù và trường hợp được nghỉ ngay.",
   "notes": "event_date là ngày gửi thông báo. Mốc bắt đầu hợp đồng là dữ kiện riêng.",
   "annotator": "author_primary",
   "reviewer": null,
@@ -131,7 +137,13 @@ Mỗi dòng trong `data/eval/*.jsonl` chứa một mẫu. Đặt trường khôn
 }
 ```
 
-> **Lưu ý ID tạm ở giai đoạn D3–D6:** Trước khi `chunker.py` sinh `version_id` chính thức ở D7, người gán nhãn sử dụng quy ước chuẩn `<SO_HIEU_ASCII>_D<Điều>_K<Khoản>[_d<Điểm>]_v<n>` (VD: `45-2019-QH14_D35_K1_v1`) với số hiệu viết hoa, bỏ dấu, thay / bằng - và Đ bằng D. Khi trích điều không chia khoản hoặc đoạn dẫn trước khoản 1, bỏ phần `_K<Khoản>` và ghi rõ vị trí trong `notes` nếu là đoạn dẫn. Tách căn cứ cho từng điều kiện và ngoại lệ. Sau đó chạy script đối chiếu 100% ID với `corpus_v1.jsonl` ở D10.
+### 5.1. Kiểm tra trước khi nhận một nhãn
+
+1. Ghi nguồn gốc, nhóm tình huống và họ diễn đạt ngay khi tạo. Đặt `split=unassigned`, `review_status=draft`, `human_approved=false`. Lưu nháp gốc. Ví dụ công khai, pilot và các biến thể cùng tình huống phải nằm ngoài cả bốn tập chấm và tập train.
+2. Đọc lại câu hỏi mà chưa xem đáp án. Kiểm tra phạm vi, ngày, ngoại lệ, hành động và từng kết luận. Nếu thiếu dữ kiện mà người hỏi có thể bổ sung, chọn `clarify`. Nếu thiếu nguồn đã kiểm chứng dù có đủ dữ kiện, chọn `abstain`. Nếu phải đánh giá chứng cứ cụ thể, chọn `escalate`.
+3. Tra trực tiếp ID trong `corpus_v1.jsonl`, kiểm tra hiệu lực ở cả hai đầu khoảng và mọi mốc đổi phiên bản bên trong. Kiểm tra mọi nhóm thay thế. Không suy ra ID từ số điều hay tự thêm hậu tố phiên bản. Ghi chú rõ điều kiện, ngoại lệ và cách làm tròn nếu có.
+4. Đối chiếu độc lập với nháp. Lưu mã băm nháp, người hoặc mô hình rà, nhận xét, thay đổi và kết quả rà lại trong nhật ký. Chỉ ghi `ai_reviewed` khi đã giải quyết mọi cờ kiểm tra của lượt AI. Nếu sửa sau rà, giữ nguyên lịch sử và ghi rõ trường nào được ai sửa. Bất đồng chưa giải quyết phải cách ly khỏi tập khóa. Chỉ người duyệt có danh tính và biên bản xác nhận mới được đặt `human_approved=true`.
+5. Trước khi khóa, đếm theo năm trục và theo nhóm tình huống. Báo riêng số nhãn được người duyệt, số chỉ do AI rà, số bị loại và lý do. Kiểm tra ID thành công không chứng minh điều khoản đủ để trả lời.
 
 ---
 

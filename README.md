@@ -1,6 +1,6 @@
 # Temporal and Evidence-Aware Legal RAG — Vietnamese Labor Law QA
 
-> **Ngày 4 / 45** · 20/12/2026. Đã tách 591 điều từ Bộ luật Lao động và 9 nghị định. Bản hợp nhất được xử lý riêng. Có 25 nhãn dự thảo chưa chia tập. [Báo cáo ngày 4](docs/parser_d4.md) nêu các phần cần duyệt trước khi lập chỉ mục.
+> **Ngày 10 / 45** · 20/12/2026. [Corpus v1](docs/corpus_d10.md) gồm 7.584 đoạn từ 14 văn bản. Đã kiểm tra bản sao riêng tư trên Hugging Face và ban hành [hướng dẫn gán nhãn v1.0](docs/annotation_guideline.md). 155 câu đã được AI rà, chưa chia tập và chưa có người duyệt độc lập.
 > **Repository:** https://github.com/TruongTrikhai/AIChatbot  
 > **Cảnh báo phạm vi pháp lý:** Đây là **prototype nghiên cứu / hỗ trợ tra cứu thông tin**; nếu chưa có chuyên gia pháp lý thẩm định độc lập, hệ thống **không phải** dịch vụ tư vấn pháp luật được chứng nhận.
 
@@ -39,7 +39,7 @@ D:\Chatbot\
 │   └── release_criteria.yaml           # Tiêu chí 3 cấp phát hành (đóng băng trước Blind Test)
 ├── data/                               # Dữ liệu local (raw/processed không commit lên Git)
 ├── docs/
-│   ├── annotation_guideline.md         # Hướng dẫn gán nhãn Golden Dataset (v0.1.2-draft)
+│   ├── annotation_guideline.md         # Hướng dẫn gán nhãn Golden Dataset (v1.0)
 │   ├── annotation_pilot_d3.md         # Kết quả gán nhãn thử và dự toán công sức
 │   ├── source_checks_d3.csv           # SHA-256 của 50 tệp đã thu thập
 │   └── source_verification_d2.md       # Báo cáo đối chiếu trực tiếp 17 văn bản trên vanban.chinhphu.vn
@@ -117,6 +117,8 @@ Ngày 8 đã dựng [đồ thị dẫn chiếu theo ngày áp dụng](docs/refer
 
 Ngày 9 đã kiểm tra [bộ so sánh điều khoản và hàng đợi duyệt](docs/update_d9.md) trên 17 văn bản. Mô phỏng sửa một khoản phát hiện đúng một thay đổi. Đã bổ sung 25 câu bảo hiểm thất nghiệp, nâng tổng số lên 155 câu được AI rà chéo.
 
+Ngày 10 đã [xuất corpus v1 và đo độ dài token](docs/corpus_d10.md). Cả 238 mã căn cứ khác nhau trong sáu khối đều khớp bản xuất. Ba nhãn thời gian được hiệu chỉnh trong bản riêng, giữ nguyên lịch sử Ngày 9.
+
 ### Theo dõi tài nguyên
 
 Dùng `check_planned_run(stage, estimated_cu)` trong `src/utils/compute_logger.py` trước khi bật runtime. Hàm chỉ kiểm tra dự toán theo sổ cục bộ. Số dư tài khoản và việc dừng runtime phải kiểm tra riêng. Gọi `append_run(record)` sau khi chạy với mã duy nhất và `cu_used = cu_before - cu_after`. Với `local_cpu` và `kaggle_free` ghi 0 CU. Với `buffer` ghi lý do trong `status`, ví dụ `success | reason=khôi phục checkpoint`. Không dùng chung nhiều bản sao CSV để quyết định chi tiêu đồng thời.
@@ -126,7 +128,7 @@ Dùng `check_planned_run(stage, estimated_cu)` trong `src/utils/compute_logger.p
 - [configs/legal_manifest.yaml](configs/legal_manifest.yaml) — Danh mục 17 văn bản hiện hành/lịch sử/sắp có hiệu lực & phạm vi thời gian 6 chủ đề
 - [docs/source_verification_d2.md](docs/source_verification_d2.md) — Báo cáo đối chiếu nguồn chính thống (`vanban.chinhphu.vn`)
 - [docs/source_checks_d2.csv](docs/source_checks_d2.csv) — Nguồn, SHA-256 và mức trích xuất chữ của từng PDF
-- [docs/annotation_guideline.md](docs/annotation_guideline.md) — Hướng dẫn gán nhãn Golden Dataset sơ bộ (`v0.1.2-draft`)
+- [docs/annotation_guideline.md](docs/annotation_guideline.md) — Hướng dẫn gán nhãn Golden Dataset (`v1.0`)
 - [docs/source_checks_d3.csv](docs/source_checks_d3.csv) — Từng tệp, nguồn nhập và kết quả so sánh với ngày 2
 - [docs/annotation_pilot_d3.md](docs/annotation_pilot_d3.md) — Thống kê gán nhãn, cách tính lại và kế hoạch ngày 4–18
 - [docs/parser_d4.md](docs/parser_d4.md) — Tách chương, mục, điều, khoản, điểm và kiểm tra 25 nhãn dự thảo

@@ -17,3 +17,4 @@ run_id,day,stage,model_revision,hardware,started_at,ended_at,gpu_hours,input_tok
 20261220T123131Z-b6ae197504,D9,local_cpu,n/a,CPU,2026-12-20T12:31:30.721133+00:00,2026-12-20T12:31:31.218636+00:00,0,0,0,0,0,0,0,0,data/processed/day9/20261220T123131Z-b6ae197504/report.json,parser_replay
 20261220T123131Z-c720b4defc,D9,local_cpu,n/a,CPU,2026-12-20T12:31:31.245087+00:00,2026-12-20T12:31:31.484390+00:00,0,0,0,0,0,0,0,0,data/processed/day9/20261220T123131Z-c720b4defc/report.json,single_clause
 20261220T123131Z-41923eca4a,D9,local_cpu,n/a,CPU,2026-12-20T12:31:31.506056+00:00,2026-12-20T12:31:31.720979+00:00,0,0,0,0,0,0,0,0,data/processed/day9/20261220T123131Z-41923eca4a/report.json,repeat
+20261220T162221Z-9d42ebd9ea,D10,local_cpu,tokenizers-0.21.4,CPU,2026-12-20T16:22:21.666020+00:00,2026-12-20T16:22:25.253592+00:00,0,0,0,0,0,0,0,0,data/processed/corpus_v1.eda.json,corpus_v1_rebuilt_and_private_copy_verified
