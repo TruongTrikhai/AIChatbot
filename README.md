@@ -111,6 +111,8 @@ Ngày 6 đã kiểm tra 8.872 đoạn và tái dựng đủ 17 văn bản. Xem [
 
 Ngày 7 đã tạo 7.584 mảnh văn bản có ID Qdrant, kiểm tra ghi lặp và đối chiếu mã căn cứ cho 105 câu dự thảo. Xem [quy tắc định danh, giới hạn hiệu lực và cách chạy](docs/chunker_d7.md) cùng [thống kê từng nguồn](docs/chunk_checks_d7.csv).
 
+Ngày 8 đã dựng [đồ thị dẫn chiếu theo ngày áp dụng](docs/reference_graph_d8.md), kiểm tra 130 câu dự thảo và thống kê [190 lượt dẫn chiếu cần rà](docs/reference_issues_d8.csv).
+
 ### Theo dõi tài nguyên
 
 Dùng `check_planned_run(stage, estimated_cu)` trong `src/utils/compute_logger.py` trước khi bật runtime. Hàm chỉ kiểm tra dự toán theo sổ cục bộ. Số dư tài khoản và việc dừng runtime phải kiểm tra riêng. Gọi `append_run(record)` sau khi chạy với mã duy nhất và `cu_used = cu_before - cu_after`. Với `local_cpu` và `kaggle_free` ghi 0 CU. Với `buffer` ghi lý do trong `status`, ví dụ `success | reason=khôi phục checkpoint`. Không dùng chung nhiều bản sao CSV để quyết định chi tiêu đồng thời.

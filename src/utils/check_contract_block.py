@@ -1,4 +1,4 @@
-"""Check local D4–D7 drafts against parsed provisions. Emit only counts, never questions."""
+"""Check local D4–D8 drafts against parsed provisions. Emit only counts, never questions."""
 
 from __future__ import annotations
 
@@ -298,7 +298,10 @@ def check(
     leave: Path | None = None,
     termination: Path | None = None,
     chunks: Path | None = None,
+    social_insurance: Path | None = None,
 ) -> dict:
+    if social_insurance is not None and termination is None:
+        raise ValueError("D8 requires the earlier draft blocks and chunks")
     if (termination is not None or chunks is not None) and (
         termination is None or leave is None or chunks is None
     ):
@@ -315,6 +318,8 @@ def check(
     slugs = ["blld_2019"]
     if wages is not None:
         slugs.extend(["nd_145_2020", "nd_74_2024", "nd_293_2025"])
+    if social_insurance is not None:
+        slugs.extend(["luat_bhxh_2024", "nd_158_2025", "nd_159_2025"])
     for slug in slugs:
         law = next((d for d in info["documents"] if d["doc_slug"] == slug), None)
         path = report.parent / slug / "blocks.jsonl"
@@ -356,8 +361,18 @@ def check(
             previous = drafts + second + third
             summary["termination"] = validate(fourth, prior + previous, blocks, topic="termination")
             summary["total"] += len(fourth)
+            all_rows = previous + fourth
+            if social_insurance is not None:
+                fifth = _read(social_insurance)
+                if len(fifth) != 25:
+                    raise ValueError("Expected 25 D8 drafts")
+                summary["social_insurance"] = validate(
+                    fifth, prior + all_rows, blocks, topic="social_insurance"
+                )
+                summary["total"] += len(fifth)
+                all_rows.extend(fifth)
             summary["verified_chunk_versions"] = check_evidence(
-                previous + fourth, chunks, hashlib.sha256(report.read_bytes()).hexdigest()
+                all_rows, chunks, hashlib.sha256(report.read_bytes()).hexdigest()
             )
     return summary
 
@@ -371,6 +386,7 @@ if __name__ == "__main__":
     cli.add_argument("--leave", type=Path, help="Check D6 leave drafts against all earlier blocks")
     cli.add_argument("--termination", type=Path)
     cli.add_argument("--chunks", type=Path, help="D7 chunk report matching the parsed run")
+    cli.add_argument("--social-insurance", type=Path)
     args = cli.parse_args()
     print(
         json.dumps(
@@ -382,6 +398,7 @@ if __name__ == "__main__":
                 args.leave,
                 args.termination,
                 args.chunks,
+                args.social_insurance,
             ),
             indent=2,
         )

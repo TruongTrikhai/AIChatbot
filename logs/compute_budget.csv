@@ -8,3 +8,7 @@ run_id,day,stage,model_revision,hardware,started_at,ended_at,gpu_hours,input_tok
 20261220T113251Z-a2b9aecde9,D6,local_cpu,n/a,CPU,2026-12-20T11:32:51.299909+00:00,2026-12-20T11:32:52.933353+00:00,0,0,0,0,0,0,0,0,data/processed/day6/20261220T113251Z-a2b9aecde9/completeness.json,complete_with_review
 20261220T114033Z-0d2c37c05d,D7,local_cpu,n/a,CPU,2026-12-20T11:40:33.685137+00:00,2026-12-20T11:40:35.796686+00:00,0,0,0,0,0,0,0,0,data/processed/day7/20261220T114033Z-0d2c37c05d/report.json,initial_chunks
 20261220T114303Z-2abf2a441e,D7,local_cpu,n/a,CPU,2026-12-20T11:43:03.011393+00:00,2026-12-20T11:43:05.565893+00:00,0,0,0,0,0,0,0,0,data/processed/day7/20261220T114303Z-2abf2a441e/report.json,complete_with_review
+20261220T115509Z-76f2f4c755,D8,local_cpu,n/a,CPU,2026-12-20T11:55:09.205287+00:00,2026-12-20T11:55:10.563025+00:00,0,0,0,0,0,0,0,0,data/processed/day8/20261220T115509Z-76f2f4c755/report.json,complete_with_review
+20261220T115614Z-c77e81e282,D8,local_cpu,n/a,CPU,2026-12-20T11:56:14.666059+00:00,2026-12-20T11:56:16.246992+00:00,0,0,0,0,0,0,0,0,data/processed/day8/20261220T115614Z-c77e81e282/report.json,deterministic_replay
+20261220T115659Z-f215d9a933,D8,local_cpu,n/a,CPU,2026-12-20T11:56:59.781351+00:00,2026-12-20T11:57:00.950803+00:00,0,0,0,0,0,0,0,0,data/processed/day8/20261220T115659Z-f215d9a933/report.json,annex_fix
+20261220T115701Z-849f51d67f,D8,local_cpu,n/a,CPU,2026-12-20T11:57:01.501504+00:00,2026-12-20T11:57:02.688132+00:00,0,0,0,0,0,0,0,0,data/processed/day8/20261220T115701Z-849f51d67f/report.json,complete_with_review
