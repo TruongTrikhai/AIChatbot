@@ -30,7 +30,7 @@ POINT = re.compile(r"(?:Điểm\s+)?(?:\(([a-zđ])\)|([a-zđ])[.)])(?=\s|$)", re
 APPENDIX = re.compile(r"(?:Phụ lục|Phụ biểu)(?:\s+(?:[IVXLCDM]+|\d+))?(?:[.:]\s*.+)?", re.I)
 SIGNATURE = re.compile(
     r"(?:Nơi nhận:|TM\.\s*CHÍNH PHỦ|CHỦ TỊCH QUỐC HỘI|VĂN PHÒNG QUỐC HỘI\s+XÁC THỰC"
-    r"|Bộ luật này được Quốc hội nước Cộng hòa)"
+    r"|(?:Bộ luật|Luật) này (?:đã )?được Quốc hội nước Cộng hòa)"
 )
 
 
@@ -81,6 +81,7 @@ def parse_legal_text(
     valid_from: str | None = None,
     valid_to: str | None = None,
     reference_only: bool = False,
+    article_only: bool = False,
 ) -> list[Block]:
     """Return nonoverlapping slices of text. Offsets count Unicode code points."""
     if not text.strip() or not doc_number.strip():
@@ -106,11 +107,20 @@ def parse_legal_text(
         if straight_quote:
             straight_quote = line.count('"') % 2 == 0
             continue
-        if line.startswith(("“", '"')) and _marker(line[1:].lstrip(), True):
+        if line.startswith(("“", '"')) and _marker(line[1:].lstrip(), not article_only):
             if line.startswith("“"):
                 quote_depth = line.count("“") - line.count("”")
             else:
                 straight_quote = line.count('"') % 2 != 0
+            continue
+        if article_only:
+            if has_article and line.startswith("Luật này được Quốc hội"):
+                markers.append((start, "signature", None, ()))
+                break
+            if match := ARTICLE.fullmatch(line):
+                num = match[1]
+                markers.append((start, "article", num, (f"Điều {num}",)))
+                has_article = True
             continue
         if has_article and APPENDIX.fullmatch(line):
             markers.append((start, "appendix", None, (line,)))
@@ -128,6 +138,9 @@ def parse_legal_text(
             anchor = CONSOLIDATED_FOOTNOTES.get(path.get(3))
             if anchor and line.startswith(anchor):
                 line = anchor[:-2] + " " + line[len(anchor) :]
+        # Article 7 in the gazette has no space between the marker and text.
+        if doc_number == "84/2015/QH13" and path.get(3) == "Điều 7" and line.startswith("1.Người "):
+            line = "1. " + line[2:]
         marker = _marker(line, 3 in path)
         if marker is None:
             continue
@@ -154,7 +167,7 @@ def parse_legal_text(
                 kind = "continuation"
             headings[labels] = heading
         embed = None
-        if not reference_only and kind in {"article", "clause", "point"}:
+        if not (reference_only or article_only) and kind in {"article", "clause", "point"}:
             header = " | ".join((doc_number, *labels, interval))
             embed = f"[{header}]\n{fragment}"
         blocks.append(Block(kind, num, labels, start, end, fragment, embed))

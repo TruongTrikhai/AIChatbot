@@ -3,3 +3,5 @@ run_id,day,stage,model_revision,hardware,started_at,ended_at,gpu_hours,input_tok
 20261220T063505Z-021080f772,D3,local_cpu,n/a,CPU,2026-12-20T06:35:05.862616+00:00,2026-12-20T06:35:41.020139+00:00,0,0,0,0,0,0,0,0,data/raw/20261220T063505Z-021080f772/index.json,complete
 20261220T090501Z-3ec0ffb485,D4,local_cpu,n/a,CPU,2026-12-20T09:05:01.737625+00:00,2026-12-20T09:05:07.625436+00:00,0,0,0,0,0,0,0,0,data/processed/day4/20261220T090501Z-3ec0ffb485/report.json,initial_parse
 20261220T090836Z-81d5efadf3,D4,local_cpu,n/a,CPU,2026-12-20T09:08:36.209053+00:00,2026-12-20T09:08:42.055606+00:00,0,0,0,0,0,0,0,0,data/processed/day4/20261220T090836Z-81d5efadf3/report.json,complete_with_review
+20261220T111803Z-9001e4db71,D5,local_cpu,n/a,CPU,2026-12-20T11:18:03.260362+00:00,2026-12-20T11:18:49.801199+00:00,0,0,0,0,0,0,0,0,data/processed/day5/20261220T111803Z-9001e4db71/report.json,initial_parse
+20261220T112146Z-d27032bfb0,D5,local_cpu,n/a,CPU,2026-12-20T11:21:46.181760+00:00,2026-12-20T11:22:36.368414+00:00,0,0,0,0,0,0,0,0,data/processed/day5/20261220T112146Z-d27032bfb0/report.json,complete_with_review

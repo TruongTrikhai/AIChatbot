@@ -99,11 +99,13 @@ Nếu có thư mục bản tải ngày 2, đặt tệp theo cột `snapshot` tro
 
 [Danh sách 50 tệp](docs/source_checks_d3.csv) ghi nhận 104.433.878 byte. Cả 36 yêu cầu HTTP thành công ngay lần đầu. 14 tệp bổ sung lấy từ máy. Cả 33 PDF trùng SHA-256 với ngày 2. Có 12 trang HTML đổi byte. Khi so sánh `stripped_strings` của BeautifulSoup và bỏ khoảng nhiệt độ hiển thị trên cổng, cả 17 trang khớp phần chữ. Phép so sánh này chỉ hỗ trợ rà soát. Bản gốc và mã băm giữ nguyên.
 
-Trước khi tách điều khoản, cần bổ sung bản chữ hoặc OCR cho hai Luật 52 và 57 năm 2026, đồng thời kiểm tra hai trang biểu mẫu xoay ngang của Nghị định 145/2020. Xem [giới hạn của nguồn](docs/source_verification_d2.md). Việc khớp mã băm chưa xác nhận chữ ký số hoặc hiệu lực của từng điều khoản.
+Ngày 5 đã nhận dạng chữ trên hai Luật 52 và 57 năm 2026 cùng hai trang biểu mẫu xoay ngang của Nghị định 145/2020. Các đoạn chứa chữ OCR vẫn cần người đối chiếu. Xem [giới hạn của nguồn](docs/source_verification_d2.md). Việc khớp mã băm chưa xác nhận chữ ký số hoặc hiệu lực của từng điều khoản.
 
 ### Tách cấu trúc pháp luật
 
 Ngày 4 sử dụng `pdftotext` với tùy chọn `-layout` và chỉ mục `index.json` có đủ PDF bổ sung. Xem [cách chạy, cấu trúc tệp và cảnh báo](docs/parser_d4.md). Mỗi lần chạy tạo một thư mục riêng trong `data/processed/day4/`. CI dùng ví dụ giả, không cần tải văn bản hay nhãn cá nhân.
+
+Ngày 5 thêm `--ocr-dir` để chạy đủ 17 văn bản, trích ba bảng lương vùng, tách 72 mục địa bàn và nhận diện tiêu đề điều chuyển tiếp. Xem [cách chạy và giới hạn OCR](docs/parser_d5.md) cùng [kết quả từng văn bản](docs/parser_checks_d5.csv). Hai đợt gán nhãn đã có 50 câu dự thảo lưu riêng.
 
 ### Theo dõi tài nguyên
 

@@ -1,4 +1,4 @@
-"""Build the Day 4 structural corpus from an offline, verified Day 3 snapshot."""
+"""Build the Day 4 subset or full Day 5 corpus from an offline, verified Day 3 snapshot."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import subprocess
 from uuid import uuid4
 
 from configs.settings import settings
-from src.ingestion import crawler
+from src.ingestion import crawler, scan_pages, wage_tables
 from src.ingestion.legal_parser import (
     numbering_warnings,
     parse_legal_text,
@@ -36,6 +36,14 @@ DAY4 = {
     "nd_159_2025": 18,
     "nd_374_2025": 46,
 }
+ADDITIONAL = {
+    "luat_atvsld_2015": 93,
+    "luat_bhxh_2024": 141,
+    "luat_viec_lam_2013": 62,
+    "luat_viec_lam_2025": 55,
+    **{key: len(pages) for key, pages in scan_pages.ARTICLE_PAGES.items()},
+}
+TRANSITION = re.compile(r"Điều\s+\d+[a-zđ]?[.:]\s*(?:Quy định|Điều khoản)\s+chuyển\s+tiếp\b", re.I)
 HEADER = re.compile(r"(?:\d+\s+)?CÔNG BÁO/Số [\d +]+/Ngày [\d-]+(?:\s+\d+)?")
 NEXT = re.compile(r"\(Xem tiếp theo Công báo số [\d +]+\)")
 CONTINUED = re.compile(r"\(Tiếp theo Công báo số [\d +]+\)")
@@ -96,7 +104,12 @@ def _write_json(path: Path, data) -> None:
     )
 
 
-def _parse_one(folder, snapshot, doc, assets):
+def _parse_one(folder, snapshot, doc, assets, ocr_dir=None):
+    slug = doc.doc_slug
+    scanned = slug in scan_pages.ARTICLE_PAGES
+    ocr_pages = set()
+    if scanned and ocr_dir is None:
+        raise StructureError("Scans require --ocr-dir")
     pdfs = [a for a in assets if a["path"].endswith(".pdf")]
     supplements = [a for a in pdfs if a["method"] == "audited_supplement"]
     if doc.text_source_url and not supplements:
@@ -107,12 +120,34 @@ def _parse_one(folder, snapshot, doc, assets):
         pdf = snapshot / a["path"]
         if crawler.sha256(pdf.read_bytes()) != a["content_hash"]:
             raise StructureError(f"Source changed: {a['path']}")
-        raw = extract_pdf(pdf)
-        (folder / (pdf.name + ".txt")).write_bytes(raw)
-        parts.append((a["path"], raw.decode("utf-8-sig")))
-        sources.append(
-            {"path": a["path"], "pdf_sha256": a["content_hash"], "text_sha256": crawler.sha256(raw)}
-        )
+        forms = ocr_dir is not None and slug == "nd_145_2020" and pdf.name == "congbao-2.pdf"
+        source = {"path": a["path"], "pdf_sha256": a["content_hash"]}
+        sources.append(source)
+        if not scanned:
+            raw = extract_pdf(pdf)
+            (folder / (pdf.name + ".txt")).write_bytes(raw)
+            source["text_sha256"] = crawler.sha256(raw)
+            body = raw.decode("utf-8-sig").split("\f")
+        else:
+            body = [""] * 9
+        if scanned or forms:
+            if a["content_hash"] != scan_pages.PDF_HASHES[slug]:
+                raise StructureError("Recheck page anchors for changed PDF")
+            recognized = scan_pages.recognize(pdf, ocr_dir, forms=forms)
+            source["ocr_model_sha256"] = scan_pages.VIE_HASH
+            source["ocr_sha256"] = {}
+            for n, value in recognized.items():
+                if n > len(body) or (
+                    body[n - 1].strip() and not HEADER.fullmatch(body[n - 1].strip())
+                ):
+                    raise StructureError(f"Unexpected content at {slug} page {n}")
+                (folder / f"{pdf.name}.{n}.ocr.txt").write_bytes(value.encode())
+                source["ocr_sha256"][n] = crawler.sha256(value.encode())
+                body[n - 1] = value
+                ocr_pages.add((a["path"], n))
+        parts.append((a["path"], "\f".join(body)))
+    if ocr_dir is not None and slug == "nd_145_2020" and len(ocr_pages) != 2:
+        raise StructureError("Missing sideways forms")
     text, pages = prepare_pages(parts)
     reference = doc.role == "consolidated"
     blocks = parse_legal_text(
@@ -121,15 +156,46 @@ def _parse_one(folder, snapshot, doc, assets):
         valid_from=doc.valid_from.isoformat() if doc.valid_from else None,
         valid_to=doc.valid_to.isoformat() if doc.valid_to else None,
         reference_only=reference,
+        article_only=scanned,
     )
-    counts = validate_structure(blocks, text, expected_articles=DAY4[doc.doc_slug])
+    counts = validate_structure(blocks, text, expected_articles=(DAY4 | ADDITIONAL)[slug])
     warnings = numbering_warnings(blocks)
     # Hold flagged numbering for review. The source stays intact and can be audited.
     text_bytes = text.encode("utf8")
     (folder / "prepared.txt").write_bytes(text_bytes)
+    review_indices = set()
+    for i, page in enumerate(pages):
+        if (page["file"], page["page"]) in ocr_pages:
+            page["ocr"] = True
+            review_indices.add(i)
     _write_json(folder / "pages.json", pages)
     # page indices here refer to the concatenated pages.json, including blank image pages.
     starts = [p["start"] for p in pages]
+    if scanned:
+        anchors = [
+            pages[bisect_right(starts, b.start) - 1]["page"] for b in blocks if b.kind == "article"
+        ]
+        if anchors != scan_pages.ARTICLE_PAGES[slug] or len(review_indices) != 9:
+            raise StructureError(f"{slug}: check amendment anchors")
+    tables = {}
+    if ocr_dir is not None and slug in wage_tables.ANNEX_COUNTS:
+        tables = wage_tables.extract_tables(slug, blocks, starts)
+        _write_json(
+            folder / "tables.json",
+            {
+                "doc_slug": slug,
+                "doc_number": doc.doc_number,
+                "valid_from": doc.valid_from.isoformat(),
+                "valid_to": doc.valid_to.isoformat() if doc.valid_to else None,
+                **tables,
+            },
+        )
+    transitions = {
+        b.hierarchy_path
+        for b in blocks
+        if b.kind == "article" and TRANSITION.match(b.verbatim_text.strip())
+    }
+    held = 0
     target = folder / "blocks.jsonl"
     with target.open("x", encoding="utf-8", newline="\n") as f:
         for b in blocks:
@@ -147,7 +213,12 @@ def _parse_one(folder, snapshot, doc, assets):
             record["needs_review"] = any(
                 b.hierarchy_path[: len(prefix)] == prefix for prefix in warnings
             )
+            if ocr_dir is not None:
+                record["transition"] = any(b.hierarchy_path[: len(k)] == k for k in transitions)
+                record["ocr"] = any(first <= i <= last for i in review_indices)
+                record["needs_review"] |= record["ocr"]
             if record["needs_review"]:
+                held += 1
                 record["embedding_text"] = None
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
     restored = "".join(
@@ -162,6 +233,12 @@ def _parse_one(folder, snapshot, doc, assets):
         "sources": sources,
         "counts": counts,
         "blocks": len(blocks),
+        "review_blocks": held,
+        "ocr_pages": len(review_indices),
+        "transition_articles": sorted(k[-1] for k in transitions),
+        "wage_rows": len(tables.get("rates", [])),
+        "area_sections": len(tables.get("areas", [])),
+        "tables_sha256": crawler.sha256((folder / "tables.json").read_bytes()) if tables else None,
         "prepared_sha256": crawler.sha256(text_bytes),
         "blocks_sha256": crawler.sha256(target.read_bytes()),
         "reconstructed": True,
@@ -170,7 +247,7 @@ def _parse_one(folder, snapshot, doc, assets):
     }
 
 
-def build(index: Path, output_root: Path) -> Path:
+def build(index: Path, output_root: Path, ocr_dir: Path | None = None) -> Path:
     started_at = datetime.now(timezone.utc)
     source_hash = crawler.sha256(index.read_bytes())
     crawler.verify(index)
@@ -191,10 +268,13 @@ def build(index: Path, output_root: Path) -> Path:
         "started_at": started_at.isoformat(),
         "documents": [],
     }
-    for slug in DAY4:
+    expected = DAY4 if ocr_dir is None else DAY4 | ADDITIONAL
+    if ocr_dir is not None and set(expected) != set(docs):
+        raise StructureError("Article expectations do not cover the manifest")
+    for slug in expected:
         folder = output / slug
         folder.mkdir()
-        result = _parse_one(folder, index.parent, docs[slug], assets[slug])
+        result = _parse_one(folder, index.parent, docs[slug], assets[slug], ocr_dir)
         report["documents"].append(result)
         print(slug, result["counts"], result["numbering_warnings"], flush=True)
     report["finished_at"] = datetime.now(timezone.utc).isoformat()
@@ -206,10 +286,16 @@ def build(index: Path, output_root: Path) -> Path:
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("index", type=Path)
-    cli.add_argument("--output-root", type=Path, default=settings.paths.data_processed / "day4")
+    cli.add_argument("--output-root", type=Path)
+    cli.add_argument(
+        "--ocr-dir", type=Path, help="Directory with vie.traineddata. Enables all 17 documents."
+    )
     args = cli.parse_args()
     try:
-        print(build(args.index, args.output_root))
+        root = args.output_root or settings.paths.data_processed / (
+            "day5" if args.ocr_dir else "day4"
+        )
+        print(build(args.index, root, args.ocr_dir))
     except (ValueError, OSError, subprocess.SubprocessError, KeyError) as exc:
         cli.exit(1, f"Review required: {exc}\n")
 

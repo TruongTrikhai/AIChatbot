@@ -1,10 +1,12 @@
-"""Check the local D4 draft against parsed provisions. Emit only counts, never questions."""
+"""Check local D4 and D5 drafts against parsed provisions. Emit only counts, never questions."""
 
 from __future__ import annotations
 
 import argparse
 from collections import Counter
 from datetime import date
+from decimal import Decimal
+import re
 import hashlib
 import json
 from pathlib import Path
@@ -23,7 +25,7 @@ def _read(path: Path) -> list[dict]:
 
 
 def _provisions(blocks: list[dict]) -> dict[str, str]:
-    """D4 uses article and clause IDs. A clause includes its subordinate points."""
+    """Drafts use article and clause IDs. A clause includes its subordinate points."""
     items = {}
     for block in blocks:
         if block["kind"] not in {"article", "clause"} or block["needs_review"]:
@@ -39,7 +41,37 @@ def _provisions(blocks: list[dict]) -> dict[str, str]:
     return items
 
 
-def validate(rows: list[dict], pilot: list[dict], blocks: list[dict]) -> dict:
+def _check_rest_day(calc: dict, sets: list) -> None:
+    """Recompute the D5 daytime, weekly-rest scenario for time-based pay."""
+    refs = {"45-2019-QH14_D98_K1_v1", "145-2020-ND-CP_D55_K1_v1"}
+    if not isinstance(calc, dict) or (
+        calc.get("rule_id") != "weekly_rest_daytime_ot"
+        or calc.get("rule_version") != "draft-1"
+        or calc.get("unit") != "VND"
+        or not all(refs.issubset(group) for group in sets)
+    ):
+        raise ValueError("Missing or inconsistent OT rule or evidence")
+    inputs = calc.get("inputs")
+    if (
+        not isinstance(inputs, dict)
+        or inputs.get("night") is not False
+        or inputs.get("day_type") != "weekly_rest"
+    ):
+        raise ValueError("Wrong OT regime")
+    values = (inputs.get("hourly_wage"), inputs.get("hours"), calc.get("expected_result"))
+    if any(
+        not isinstance(v, str) or not re.fullmatch(r"[0-9]{1,12}(?:\.[0-9]{1,4})?", v)
+        for v in values
+    ):
+        raise ValueError("Expected decimal strings")
+    rate, hours, result = map(Decimal, values)
+    if rate <= 0 or not 0 < hours <= 24 or rate * 2 * hours != result:
+        raise ValueError("Incorrect OT inputs or result")
+
+
+def validate(
+    rows: list[dict], pilot: list[dict], blocks: list[dict], *, topic="contract_probation"
+) -> dict:
     manifest = load_legal_manifest()
     ids = _provisions(blocks)
     seen = {_identity(p["query_text"]) for p in pilot}
@@ -67,11 +99,11 @@ def validate(rows: list[dict], pilot: list[dict], blocks: list[dict]) -> dict:
         if (
             row["split"] != "unassigned"
             or row.get("pilot_only") is not False
-            or row["topic"] != "contract_probation"
+            or row["topic"] != topic
             or row["review_status"] != "draft"
             or row.get("reviewer")
         ):
-            reject("not an unassigned contract draft")
+            reject("not an unassigned draft for requested topic")
         if row["difficulty"] not in {"easy", "medium", "hard"}:
             reject("invalid difficulty")
         when = date.fromisoformat(row["applicable_date"])
@@ -84,16 +116,15 @@ def validate(rows: list[dict], pilot: list[dict], blocks: list[dict]) -> dict:
         facts = row["required_missing_facts"]
         if not isinstance(sets, list) or not isinstance(facts, list):
             reject("malformed evidence or missing facts")
-        if any(
-            row.get(k) is not None
-            for k in ("expected_calculation", "out_of_scope_domain", "escalate_reason")
+        if (action != "calculate" and row.get("expected_calculation") is not None) or any(
+            row.get(k) is not None for k in ("out_of_scope_domain", "escalate_reason")
         ):
             reject("conflicting action fields")
-        if action in {"answer", "clarify"} and row["temporal_regime"] != "current":
+        if action == "clarify" and row["temporal_regime"] != "current":
             reject("unexpected temporal regime for this block")
         if row.get("event_start") or row.get("event_end"):
             reject("intervals require a separate temporal review")
-        if action == "answer":
+        if action in {"answer", "calculate"}:
             if not covered or not sets or facts or row["abstain_reason_code"]:
                 reject("incomplete or conflicting answer")
             effective = {
@@ -113,12 +144,18 @@ def validate(rows: list[dict], pilot: list[dict], blocks: list[dict]) -> dict:
                 if any(ids.get(c) not in effective for c in group):
                     reject("unresolved or ineffective evidence")
                 citations.update(group)
-            if row["temporal_regime"] == "current" and query != when:
-                current = {
-                    doc.doc_number for doc in manifest.get_effective_documents(query, row["topic"])
-                }
-                if any(ids[c] not in current for group in sets for c in group):
-                    reject("historical document labelled current")
+            current = {
+                doc.doc_number for doc in manifest.get_effective_documents(query, row["topic"])
+            }
+            historical = any(ids[c] not in current for group in sets for c in group)
+            if when > query or row["temporal_regime"] != (
+                "historical" if historical else "current"
+            ):
+                reject("inconsistent temporal regime")
+            if action == "calculate":
+                if topic != "wage_overtime":
+                    reject("unexpected calculation topic")
+                _check_rest_day(row.get("expected_calculation"), sets)
         elif action == "clarify":
             if (
                 not covered
@@ -153,20 +190,27 @@ def validate(rows: list[dict], pilot: list[dict], blocks: list[dict]) -> dict:
     }
 
 
-def check(report: Path, labels: Path, pilot: Path) -> dict:
+def check(report: Path, labels: Path, pilot: Path, wages: Path | None = None) -> dict:
     info = json.loads(report.read_text("utf8"))
     if (
         info["manifest_sha256"]
         != hashlib.sha256(settings.paths.manifest_file.read_bytes()).hexdigest()
     ):
         raise ValueError("Mismatch with active manifest")
-    law = next(d for d in info["documents"] if d["doc_slug"] == "blld_2019")
-    path = report.parent / "blld_2019" / "blocks.jsonl"
-    if (
-        not law["reconstructed"]
-        or hashlib.sha256(path.read_bytes()).hexdigest() != law["blocks_sha256"]
-    ):
-        raise ValueError("Parsed law changed or incomplete")
+    blocks = []
+    slugs = ["blld_2019"]
+    if wages is not None:
+        slugs.extend(["nd_145_2020", "nd_74_2024", "nd_293_2025"])
+    for slug in slugs:
+        law = next((d for d in info["documents"] if d["doc_slug"] == slug), None)
+        path = report.parent / slug / "blocks.jsonl"
+        if (
+            not law
+            or not law["reconstructed"]
+            or hashlib.sha256(path.read_bytes()).hexdigest() != law["blocks_sha256"]
+        ):
+            raise ValueError("Parsed law changed or incomplete")
+        blocks.extend(_read(path))
     drafts, prior = _read(labels), _read(pilot)
     if (
         len(drafts) != 25
@@ -174,7 +218,17 @@ def check(report: Path, labels: Path, pilot: Path) -> dict:
         or not all(r.get("pilot_only") for r in prior)
     ):
         raise ValueError("Expected 25 D4 drafts and the D3 pilot")
-    return validate(drafts, prior, _read(path))
+    first = validate(drafts, prior, blocks)
+    if wages is None:
+        return first
+    second = _read(wages)
+    if len(second) != 25:
+        raise ValueError("Expected 25 D5 drafts")
+    return {
+        "contract_probation": first,
+        "wage_overtime": validate(second, prior + drafts, blocks, topic="wage_overtime"),
+        "total": len(drafts) + len(second),
+    }
 
 
 if __name__ == "__main__":
@@ -182,5 +236,6 @@ if __name__ == "__main__":
     cli.add_argument("report", type=Path)
     cli.add_argument("labels", type=Path)
     cli.add_argument("pilot", type=Path)
+    cli.add_argument("--wages", type=Path, help="Also check the D5 wage draft")
     args = cli.parse_args()
-    print(json.dumps(check(args.report, args.labels, args.pilot), indent=2))
+    print(json.dumps(check(args.report, args.labels, args.pilot, args.wages), indent=2))
