@@ -1,0 +1,10 @@
+# Optional Vietnamese lexical analyzer on top of requirements-lock.txt.
+underthesea==8.3.0
+underthesea-core==1.0.5
+python-crfsuite==0.9.11
+nltk==3.9.2
+regex==2025.11.3
+joblib==1.5.2
+scikit-learn==1.6.1
+scipy==1.14.1
+threadpoolctl==3.6.0
