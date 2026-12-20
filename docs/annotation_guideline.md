@@ -1,7 +1,7 @@
-# Hướng dẫn Gán nhãn Dữ liệu Chuẩn (Annotation Guideline — v0.1.1-draft)
+# Hướng dẫn Gán nhãn Dữ liệu Chuẩn (Annotation Guideline — v0.1.2-draft)
 
-> **Phiên bản:** `v0.1.1-draft` (Khởi tạo tại **Ngày 2 / 45** — `F05`, `F07`, `F09`, `F10`, `V21-01`, `V21-05`)
-> **Trạng thái:** Bản sơ bộ phục vụ **Annotation Pilot 20–30 câu ở D3** và các block gán nhãn D4–D9. Bản chính thức (`v1.0`) sẽ được cập nhật tại **D10** sau khi có `corpus_v1.jsonl` hoàn chỉnh và kết quả hiệu chỉnh từ pilot, trước khi khóa split ở **D17–D18**.  
+> **Phiên bản:** `v0.1.2-draft` (Khởi tạo tại **Ngày 2 / 45** — `F05`, `F07`, `F09`, `F10`, `V21-01`, `V21-05`)
+> **Trạng thái:** Đã cập nhật sau [pilot 22 câu bằng AI ngày 3](annotation_pilot_d3.md) để dùng thử ở D4–D9. Bản chính thức (`v1.0`) sẽ được cập nhật tại **D10** sau khi có `corpus_v1.jsonl` hoàn chỉnh và kết quả hiệu chỉnh từ pilot, trước khi khóa split ở **D17–D18**.
 > **Lưu ý minh bạch (`V21-01`):** Bộ dữ liệu do tác giả tự gán nhãn **không tương đương đánh giá pháp lý độc lập**. Mọi mẫu phải ghi rõ `annotator`, `reviewer`, `review_status` và bất đồng nhãn (nếu có).
 
 ---
@@ -16,7 +16,7 @@ Bộ dữ liệu chuẩn (Golden Dataset) dùng để đánh giá khách quan h�
 | **Blind Test Set (`blind_test`)** | **120 câu** | Đánh giá cuối cùng **duy nhất 1 lần** ở D43 sau khi freeze hệ thống | Khóa `SHA-256` tại D18; cấm xem/tune/mine |
 | **Dev Adversarial & Temporal (`dev_adversarial`)** | **30 câu** | Kiểm tra & sửa lỗi edge cases temporal, injection, ngoại lệ trong lúc phát triển | Không dùng các ca đã sửa để tuyên bố tổng quát hóa |
 | **Release Adversarial & Temporal (`release_adversarial`)** | **30 câu** | Kiểm định an toàn & temporal lần cuối song song với Blind Test ở D43 | Khóa `SHA-256` tại D18; tách sạch khỏi `dev_adversarial` |
-| **Tổng Golden Suite** | **~300 câu** | Ước tính ~40 giờ ở mức giả định 8 phút/câu (sẽ đo lại thực tế ở Pilot D3) | Nếu không đủ nguồn lực duyệt 300 câu → thu hẹp quy mô có kiểm soát, **tuyệt đối không gộp `dev` và `blind_test`** |
+| **Tổng Golden Suite** | **~300 câu** | Ước tính ~40 giờ ở mức giả định 8 phút/câu, chưa tính duyệt. Cần đo thời gian của người gán nhãn ở D4. | Nếu không đủ nguồn lực duyệt 300 câu → thu hẹp quy mô có kiểm soát, **tuyệt đối không gộp `dev` và `blind_test`** |
 
 ### Kế hoạch rải đều Block Gán nhãn (D3 – D18)
 
@@ -43,6 +43,7 @@ Mỗi tập `dev` (120) và `blind_test` (120) cần đảm bảo phân bổ t�
    - `upcoming_not_effective`: hỏi về văn bản đã ban hành nhưng chưa có hiệu lực tại `applicable_date` (VD: hỏi áp dụng `399/2026/NĐ-CP` hoặc `57/2026/QH16` vào tháng 12/2026).
    - `missing_date`: câu hỏi thiếu mốc thời gian và đáp án **thay đổi** theo thời điểm → bắt buộc `clarify` hoặc trả lời có điều kiện theo mốc.
    - `out_of_coverage`: mốc thời gian nằm ngoài `[supported_from, supported_to]` của chủ đề → bắt buộc `abstain` / `escalate`.
+   - `not_applicable` chỉ dùng khi câu ngoài lĩnh vực hoặc cần chuyển chuyên gia mà không cần áp dụng một quy định vào một ngày cụ thể. Không dùng giá trị này để bỏ qua ngày còn thiếu.
 5. **Theo hành động kỳ vọng (`expected_action`):** Phủ đủ cả 6 hành động (`answer`, `clarify`, `calculate`, `abstain`, `out_of_scope`, `escalate`).
 
 ---
@@ -57,6 +58,8 @@ Mỗi tập `dev` (120) và `blind_test` (120) cần đảm bảo phân bổ t�
 | **`abstain`** | Câu hỏi thuộc lĩnh vực lao động nhưng: (a) thiếu bằng chứng trong corpus, (b) `applicable_date` nằm ngoài `[supported_from, supported_to]`, (c) chủ đề chưa bật `enabled: true`, hoặc (d) thiếu căn cứ về ngoại lệ trọng yếu. | Ghi rõ `abstain_reason_code` (`out_of_temporal_coverage`, `topic_disabled`, `insufficient_evidence`, `missing_exception_basis`, `stale_source`). |
 | **`out_of_scope`** | Ngoài phạm vi pháp luật lao động/BHXH/việc làm (VD: thuế TNCN, hình sự, đất đai, hôn nhân gia đình, đầu tư chứng khoán, soạn đơn kiện tố tụng). | Ghi `out_of_scope_domain`. Lưu ý: với câu **đa chủ đề** (VD: vừa hỏi trợ cấp thôi việc vừa hỏi thuế TNCN trên khoản trợ cấp đó), đánh dấu `is_multi_topic: true`, chỉ trả lời phần có căn cứ và nêu rõ phần ngoài phạm vi (`V21-05`). |
 | **`escalate`** | Tình huống tranh chấp thực tế phức tạp, nhiều giai đoạn chuyển tiếp đan xen chưa được hệ thống hỗ trợ, hoặc đòi hỏi đánh giá chứng cứ vụ việc cụ thể của luật sư / cơ quan thanh tra lao động / Tòa án. | Ghi `escalate_reason` và chỉ dẫn cơ quan/chuyên gia cần tham vấn; không kết luận thay chuyên gia pháp lý. |
+
+**Phân biệt tra cứu và tính toán.** Nếu có thể đọc trực tiếp một tỷ lệ hoặc số ngày cố định từ điều khoản thì dùng `answer`. Khi phải áp dụng công thức cho số liệu cụ thể, kể cả phép chia lấy phần nguyên cho số năm thâm niên, dùng `calculate` nếu đủ đầu vào. Lưu đơn vị cùng kết quả, biểu diễn số thập phân bằng chuỗi để kiểm tra lại với `Decimal`.
 
 ---
 
@@ -127,7 +130,7 @@ Mỗi dòng trong `data/eval/*.jsonl` chứa một mẫu. Đặt trường khôn
 }
 ```
 
-> **Lưu ý ID tạm ở giai đoạn D3–D6:** Trước khi `chunker.py` sinh `version_id` chính thức ở D7, người gán nhãn sử dụng quy ước chuẩn `<SO_HIEU_ASCII>_D<Điều>_K<Khoản>[_d<Điểm>]_v<n>` (VD: `45-2019-QH14_D35_K1_v1`) với số hiệu viết hoa, bỏ dấu, thay / bằng - và Đ bằng D. Sau đó chạy script đối chiếu 100% ID với `corpus_v1.jsonl` ở D10.
+> **Lưu ý ID tạm ở giai đoạn D3–D6:** Trước khi `chunker.py` sinh `version_id` chính thức ở D7, người gán nhãn sử dụng quy ước chuẩn `<SO_HIEU_ASCII>_D<Điều>_K<Khoản>[_d<Điểm>]_v<n>` (VD: `45-2019-QH14_D35_K1_v1`) với số hiệu viết hoa, bỏ dấu, thay / bằng - và Đ bằng D. Khi trích điều không chia khoản hoặc đoạn dẫn trước khoản 1, bỏ phần `_K<Khoản>` và ghi rõ vị trí trong `notes` nếu là đoạn dẫn. Tách căn cứ cho từng điều kiện và ngoại lệ. Sau đó chạy script đối chiếu 100% ID với `corpus_v1.jsonl` ở D10.
 
 ---
 
@@ -150,6 +153,8 @@ Trước khi bắt đầu 11 block gán nhãn chính (D4–D15), thực hiện *
    - Thời gian trung bình & P90 mỗi câu.
    - Tỷ lệ sửa nhãn và các điểm mơ hồ trong guideline cần sửa.
    - Quyết định hiệu chỉnh quy mô mục tiêu (giữ ~300 câu hay thu hẹp có kiểm soát theo `V21-01`).
+
+**Khi dùng AI cho pilot.** Giữ bản nháp và bản đã rà trong `data/eval/pilot_d3/`, đặt `pilot_only=true` và `split=unassigned`. Tách cả nhóm tình huống này khỏi dữ liệu huấn luyện và các tập đánh giá. Ghi `ai_reviewed` sau khi mô hình kiểm tra chéo, giữ riêng thời gian của người duyệt và kết quả kiểm tra ở bước 2. Mỗi câu chỉ tính một lần vào tỷ lệ sửa dù có nhiều nguyên nhân.
 
 ---
 

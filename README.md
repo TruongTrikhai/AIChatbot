@@ -1,6 +1,6 @@
 # Temporal and Evidence-Aware Legal RAG — Vietnamese Labor Law QA
 
-> **Trạng thái hiện tại:** **Ngày 2 / 45**, đã rà lại ngày 20/12/2026. Danh mục 17 văn bản sẵn sàng để nhập liệu. Có bản chữ cho 15 văn bản. Xem [nguồn và giới hạn](docs/source_verification_d2.md) trước khi tách điều khoản.
+> **Ngày 3 / 45** · 20/12/2026. Đã lưu và kiểm tra 50 tệp của đủ 17 văn bản. Có nguồn chữ cho 15 văn bản. [Pilot 22 câu](docs/annotation_pilot_d3.md) đã qua rà soát bằng AI, chưa có người duyệt độc lập.
 > **Repository:** https://github.com/TruongTrikhai/AIChatbot  
 > **Cảnh báo phạm vi pháp lý:** Đây là **prototype nghiên cứu / hỗ trợ tra cứu thông tin**; nếu chưa có chuyên gia pháp lý thẩm định độc lập, hệ thống **không phải** dịch vụ tư vấn pháp luật được chứng nhận.
 
@@ -39,16 +39,18 @@ D:\Chatbot\
 │   └── release_criteria.yaml           # Tiêu chí 3 cấp phát hành (đóng băng trước Blind Test)
 ├── data/                               # Dữ liệu local (raw/processed không commit lên Git)
 ├── docs/
-│   ├── annotation_guideline.md         # Hướng dẫn gán nhãn Golden Dataset (v0.1.1-draft)
+│   ├── annotation_guideline.md         # Hướng dẫn gán nhãn Golden Dataset (v0.1.2-draft)
+│   ├── annotation_pilot_d3.md         # Kết quả gán nhãn thử và dự toán công sức
+│   ├── source_checks_d3.csv           # SHA-256 của 50 tệp đã thu thập
 │   └── source_verification_d2.md       # Báo cáo đối chiếu trực tiếp 17 văn bản trên vanban.chinhphu.vn
 ├── logs/
 │   └── compute_budget.csv              # Sổ theo dõi ngân sách 200 CU & Kaggle GPU hours
 ├── notebooks/                          # Dự kiến cho Kaggle và Colab
 ├── src/
-│   ├── ingestion/                      # Manifest validator. Các bước nhập liệu khác sẽ triển khai sau
+│   ├── ingestion/                      # Kiểm tra manifest, thu thập và xác minh bản lưu nguồn
 │   ├── rag/                            # Dự kiến cho retrieval và kiểm chứng
 │   ├── training/                       # Dự kiến cho huấn luyện và đánh giá
-│   └── utils/                          # Compute ledger & logging tiện ích
+│   └── utils/                          # Theo dõi tài nguyên và tổng hợp pilot
 ├── api/                                # Dự kiến cho FastAPI
 ├── app/                                # Dự kiến cho Gradio
 └── tests/                              # Kiểm thử cấu hình, ngân sách, manifest và hồi quy
@@ -69,6 +71,36 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -D
 
 Cấu hình đọc `.env` ở thư mục dự án, ưu tiên biến môi trường đã đặt. Giữ dữ liệu đánh giá trong `data/eval/` ngoài Git. Không ghi khóa hay URL có token vào sổ chi phí.
 
+### Tải và kiểm tra nguồn
+
+Từ thư mục dự án, dùng bản [manifest](configs/legal_manifest.yaml) đã duyệt cùng [sổ nguồn ngày 2](docs/source_checks_d2.csv). Máy mới có thể tải trực tiếp 17 trang thông tin và 19 PDF gốc.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.ingestion.crawler
+```
+
+Mỗi lần chạy tạo một thư mục riêng trong `data/raw/`. Xem đường dẫn `index.json` ở dòng `Report`. Chỉ dùng bản lưu có `status=complete` và đã qua `--verify`. Lệnh tải tự kiểm tra lại sau khi ghi. Khi cần kiểm tra lại ngoại tuyến, thay đường dẫn dưới đây bằng đường dẫn thực tế trên máy.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.ingestion.crawler --verify data/raw/20261220T063505Z-021080f772/index.json
+```
+
+Nếu có thư mục bản tải ngày 2, đặt tệp theo cột `snapshot` trong sổ nguồn. Lệnh sau nhập thêm 14 PDF Công báo đã đối chiếu. Thêm `--offline` để dùng toàn bộ tệp từ máy.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.ingestion.crawler --manual-dir outputs/d2_sources --supplements outputs/d2_sources
+```
+
+- Mỗi giây bắt đầu tối đa một yêu cầu. Thời gian chờ kết nối là 8 giây, chờ đọc 45 giây. Crawler thử lại tối đa hai lần với lỗi mạng tạm thời và một số mã HTTP như 429 hoặc 503. Không theo chuyển hướng.
+- `--manual-dir` cho phép dùng bản tại máy khi không tải được, có ghi lý do trong chỉ mục. Nếu sai thông tin văn bản, sai liên kết, lỗi xác thực TLS hoặc PDF đổi SHA-256 thì kiểm tra nguồn trước khi duyệt lại. Crawler không tự sửa manifest hay công bố dữ liệu.
+- `--supplements` đọc bản Công báo theo thứ tự từng phần, dùng riêng để hỗ trợ trích chữ. Các bản tải và nhãn thử nằm ngoài Git.
+
+### Kết quả thu thập ngày 3
+
+[Danh sách 50 tệp](docs/source_checks_d3.csv) ghi nhận 104.433.878 byte. Cả 36 yêu cầu HTTP thành công ngay lần đầu. 14 tệp bổ sung lấy từ máy. Cả 33 PDF trùng SHA-256 với ngày 2. Có 12 trang HTML đổi byte. Khi so sánh `stripped_strings` của BeautifulSoup và bỏ khoảng nhiệt độ hiển thị trên cổng, cả 17 trang khớp phần chữ. Phép so sánh này chỉ hỗ trợ rà soát. Bản gốc và mã băm giữ nguyên.
+
+Trước khi tách điều khoản, cần bổ sung bản chữ hoặc OCR cho hai Luật 52 và 57 năm 2026, đồng thời kiểm tra hai trang biểu mẫu xoay ngang của Nghị định 145/2020. Xem [giới hạn của nguồn](docs/source_verification_d2.md). Việc khớp mã băm chưa xác nhận chữ ký số hoặc hiệu lực của từng điều khoản.
+
 ### Theo dõi tài nguyên
 
 Dùng `check_planned_run(stage, estimated_cu)` trong `src/utils/compute_logger.py` trước khi bật runtime. Hàm chỉ kiểm tra dự toán theo sổ cục bộ. Số dư tài khoản và việc dừng runtime phải kiểm tra riêng. Gọi `append_run(record)` sau khi chạy với mã duy nhất và `cu_used = cu_before - cu_after`. Với `local_cpu` và `kaggle_free` ghi 0 CU. Với `buffer` ghi lý do trong `status`, ví dụ `success | reason=khôi phục checkpoint`. Không dùng chung nhiều bản sao CSV để quyết định chi tiêu đồng thời.
@@ -78,4 +110,6 @@ Dùng `check_planned_run(stage, estimated_cu)` trong `src/utils/compute_logger.p
 - [configs/legal_manifest.yaml](configs/legal_manifest.yaml) — Danh mục 17 văn bản hiện hành/lịch sử/sắp có hiệu lực & phạm vi thời gian 6 chủ đề
 - [docs/source_verification_d2.md](docs/source_verification_d2.md) — Báo cáo đối chiếu nguồn chính thống (`vanban.chinhphu.vn`)
 - [docs/source_checks_d2.csv](docs/source_checks_d2.csv) — Nguồn, SHA-256 và mức trích xuất chữ của từng PDF
-- [docs/annotation_guideline.md](docs/annotation_guideline.md) — Hướng dẫn gán nhãn Golden Dataset sơ bộ (`v0.1.1-draft`)
+- [docs/annotation_guideline.md](docs/annotation_guideline.md) — Hướng dẫn gán nhãn Golden Dataset sơ bộ (`v0.1.2-draft`)
+- [docs/source_checks_d3.csv](docs/source_checks_d3.csv) — Từng tệp, nguồn nhập và kết quả so sánh với ngày 2
+- [docs/annotation_pilot_d3.md](docs/annotation_pilot_d3.md) — Thống kê gán nhãn, cách tính lại và kế hoạch ngày 4–18
