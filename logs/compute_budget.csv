@@ -6,3 +6,5 @@ run_id,day,stage,model_revision,hardware,started_at,ended_at,gpu_hours,input_tok
 20261220T111803Z-9001e4db71,D5,local_cpu,n/a,CPU,2026-12-20T11:18:03.260362+00:00,2026-12-20T11:18:49.801199+00:00,0,0,0,0,0,0,0,0,data/processed/day5/20261220T111803Z-9001e4db71/report.json,initial_parse
 20261220T112146Z-d27032bfb0,D5,local_cpu,n/a,CPU,2026-12-20T11:21:46.181760+00:00,2026-12-20T11:22:36.368414+00:00,0,0,0,0,0,0,0,0,data/processed/day5/20261220T112146Z-d27032bfb0/report.json,complete_with_review
 20261220T113251Z-a2b9aecde9,D6,local_cpu,n/a,CPU,2026-12-20T11:32:51.299909+00:00,2026-12-20T11:32:52.933353+00:00,0,0,0,0,0,0,0,0,data/processed/day6/20261220T113251Z-a2b9aecde9/completeness.json,complete_with_review
+20261220T114033Z-0d2c37c05d,D7,local_cpu,n/a,CPU,2026-12-20T11:40:33.685137+00:00,2026-12-20T11:40:35.796686+00:00,0,0,0,0,0,0,0,0,data/processed/day7/20261220T114033Z-0d2c37c05d/report.json,initial_chunks
+20261220T114303Z-2abf2a441e,D7,local_cpu,n/a,CPU,2026-12-20T11:43:03.011393+00:00,2026-12-20T11:43:05.565893+00:00,0,0,0,0,0,0,0,0,data/processed/day7/20261220T114303Z-2abf2a441e/report.json,complete_with_review

@@ -1,4 +1,4 @@
-"""Check local D4–D6 drafts against parsed provisions. Emit only counts, never questions."""
+"""Check local D4–D7 drafts against parsed provisions. Emit only counts, never questions."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ import unicodedata
 
 from configs.settings import settings
 from src.ingestion.manifest import load_legal_manifest
+from src.ingestion.chunker import provision_id
 
 
 def _identity(text: str) -> str:
@@ -31,10 +32,7 @@ def _provisions(blocks: list[dict]) -> dict[str, str]:
         if block["kind"] not in {"article", "clause"} or block["needs_review"]:
             continue
         doc = block["doc_number"]
-        prefix = doc.replace("/", "-").replace("Đ", "D")
-        article = next(k.split()[1] for k in block["hierarchy_path"] if k.startswith("Điều "))
-        clause = f"_K{block['number']}" if block["kind"] == "clause" else ""
-        key = f"{prefix}_D{article}{clause}_v1"
+        key = provision_id(doc, block["hierarchy_path"]) + "_v1"
         if key in items:
             raise ValueError("Ambiguous local provision ID")
         items[key] = doc
@@ -95,6 +93,75 @@ def _check_first_year_leave(calc: dict, sets: list) -> None:
         or Decimal(result) * 12 != Decimal(months) * days[category]
     ):
         raise ValueError("Invalid leave inputs or result")
+
+
+def _check_severance(calc: dict, sets: list) -> None:
+    """D7 examples start with established eligibility and months after deductions."""
+    refs = {
+        "45-2019-QH14_D46_K1_v1",
+        "45-2019-QH14_D46_K2_v1",
+        "45-2019-QH14_D46_K3_v1",
+        "145-2020-ND-CP_D8_K3_v1",
+    }
+    if (
+        not isinstance(calc, dict)
+        or calc.get("rule_id") != "eligible_severance_net_months"
+        or calc.get("rule_version") != "draft-1"
+        or calc.get("unit") != "VND"
+        or not all(refs.issubset(group) for group in sets)
+    ):
+        raise ValueError("Missing severance rule or evidence")
+    inputs = calc.get("inputs")
+    if not isinstance(inputs, dict) or inputs.get("eligible") is not True:
+        raise ValueError("Severance eligibility not established")
+    months = inputs.get("net_months")
+    salary = inputs.get("average_salary_6_months")
+    result = calc.get("expected_result")
+    if (
+        not isinstance(months, str)
+        or not re.fullmatch(r"[1-9][0-9]{0,3}", months)
+        or not isinstance(salary, str)
+        or not re.fullmatch(r"[1-9][0-9]{0,11}", salary)
+        or not isinstance(result, str)
+        or not re.fullmatch(r"[0-9]{1,15}(?:\.[0-9]{1,2})?", result)
+    ):
+        raise ValueError("Invalid severance inputs")
+    years, extra = divmod(int(months), 12)
+    half_years = 2 * years + int(extra > 0) + int(extra > 6)
+    if Decimal(salary) * half_years / 4 != Decimal(result):
+        raise ValueError("Incorrect severance result")
+
+
+def check_evidence(rows, chunk_report, report_hash):
+    """Require each cited version to be present in the corresponding D7 run."""
+    info = json.loads(chunk_report.read_bytes())
+    raw = (chunk_report.parent / "chunks.jsonl").read_bytes()
+    if (
+        info["input_sha256"] != report_hash
+        or hashlib.sha256(raw).hexdigest() != info["chunks_sha256"]
+    ):
+        raise ValueError("Chunks do not match parse or report")
+    intervals = {}
+    for line in raw.splitlines():
+        c = json.loads(line)
+        interval = (
+            date.fromisoformat(c["valid_from"]),
+            date.fromisoformat(c["valid_to"]) if c["valid_to"] else None,
+        )
+        if intervals.setdefault(c["version_id"], interval) != interval:
+            raise ValueError("Conflicting chunk dates")
+    refs = set()
+    for row in rows:
+        when = date.fromisoformat(row["applicable_date"])
+        for group in row["required_evidence_sets"]:
+            for vid in group:
+                if vid not in intervals:
+                    raise ValueError("Missing cited version in chunks")
+                start, end = intervals[vid]
+                if when < start or (end and when >= end):
+                    raise ValueError("Cited chunk outside interval")
+                refs.add(vid)
+    return len(refs)
 
 
 def validate(
@@ -185,6 +252,8 @@ def validate(
                     _check_rest_day(row.get("expected_calculation"), sets)
                 elif topic == "leave":
                     _check_first_year_leave(row.get("expected_calculation"), sets)
+                elif topic == "termination":
+                    _check_severance(row.get("expected_calculation"), sets)
                 else:
                     reject("unexpected calculation topic")
         elif action == "clarify":
@@ -222,8 +291,18 @@ def validate(
 
 
 def check(
-    report: Path, labels: Path, pilot: Path, wages: Path | None = None, leave: Path | None = None
+    report: Path,
+    labels: Path,
+    pilot: Path,
+    wages: Path | None = None,
+    leave: Path | None = None,
+    termination: Path | None = None,
+    chunks: Path | None = None,
 ) -> dict:
+    if (termination is not None or chunks is not None) and (
+        termination is None or leave is None or chunks is None
+    ):
+        raise ValueError("D7 requires previous blocks, termination and chunks")
     if leave is not None and wages is None:
         raise ValueError("Checking leave requires both earlier draft blocks")
     info = json.loads(report.read_text("utf8"))
@@ -270,6 +349,16 @@ def check(
             raise ValueError("Expected 25 D6 drafts")
         summary["leave"] = validate(third, prior + drafts + second, blocks, topic="leave")
         summary["total"] += len(third)
+        if termination is not None:
+            fourth = _read(termination)
+            if len(fourth) != 30:
+                raise ValueError("Expected 30 D7 drafts")
+            previous = drafts + second + third
+            summary["termination"] = validate(fourth, prior + previous, blocks, topic="termination")
+            summary["total"] += len(fourth)
+            summary["verified_chunk_versions"] = check_evidence(
+                previous + fourth, chunks, hashlib.sha256(report.read_bytes()).hexdigest()
+            )
     return summary
 
 
@@ -280,5 +369,20 @@ if __name__ == "__main__":
     cli.add_argument("pilot", type=Path)
     cli.add_argument("--wages", type=Path, help="Also check the D5 wage draft")
     cli.add_argument("--leave", type=Path, help="Check D6 leave drafts against all earlier blocks")
+    cli.add_argument("--termination", type=Path)
+    cli.add_argument("--chunks", type=Path, help="D7 chunk report matching the parsed run")
     args = cli.parse_args()
-    print(json.dumps(check(args.report, args.labels, args.pilot, args.wages, args.leave), indent=2))
+    print(
+        json.dumps(
+            check(
+                args.report,
+                args.labels,
+                args.pilot,
+                args.wages,
+                args.leave,
+                args.termination,
+                args.chunks,
+            ),
+            indent=2,
+        )
+    )
