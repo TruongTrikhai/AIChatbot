@@ -1,6 +1,6 @@
 # Temporal and Evidence-Aware Legal RAG — Vietnamese Labor Law QA
 
-> **Ngày 21 / 45** · 21/12/2026. [Đã rà 209 dẫn chiếu, hiệu chỉnh 28 khoảng thời gian và kiểm tra 43 đoạn chuyển tiếp](docs/provision_review_d21.md). [E6a đã lọc theo thời điểm áp dụng](docs/temporal_d20.md) cho BM25, Dense và mở rộng dẫn chiếu. Trên 6 câu thử, 180/180 lượt truy xuất thuộc khoảng hiệu lực trong kho. Giữ kín Blind Test 120 và Release Adversarial 30 đến Ngày 43.
+> **Ngày 22 / 45** · 21/12/2026. [Hội thoại nhiều lượt](docs/conversation_d22.md) cho phép sửa dữ kiện và kiểm tra lại mốc áp dụng theo từng phiên. Đã kiểm tra cả 6 hành động trên 22 câu giả lập và truy xuất theo ngày trên 6 hội thoại. Giữ kín Blind Test 120 và Release Adversarial 30 đến Ngày 43.
 > **Repository:** https://github.com/TruongTrikhai/AIChatbot  
 > **Cảnh báo phạm vi pháp lý:** Đây là **prototype nghiên cứu / hỗ trợ tra cứu thông tin**; nếu chưa có chuyên gia pháp lý thẩm định độc lập, hệ thống **không phải** dịch vụ tư vấn pháp luật được chứng nhận.
 
@@ -139,7 +139,9 @@ Ngày 19 đã [so sánh E0 và Oracle](docs/evaluation_report.md) qua 240 lượ
 
 Ngày 20 đã [tách ngày hỏi, ngày sự kiện và ngày áp dụng](docs/temporal_d20.md), xử lý khoảng nhiều giai đoạn và câu hỏi có phần nằm ngoài phạm vi. Đã kiểm tra đồ thị dẫn chiếu ở 10 mốc thay đổi phiên bản.
 
-Ngày 21 đã [kiểm tra các mốc sửa đổi và dẫn chiếu](docs/reference_review_d20.md). Nguồn bổ sung dùng để đối chiếu riêng. Bản v1 và các tập đánh giá giữ nguyên.
+Ngày 21 đã [rà 209 dẫn chiếu và 43 đoạn chuyển tiếp](docs/provision_review_d21.md), [kiểm tra các mốc sửa đổi và dẫn chiếu](docs/reference_review_d20.md). Nguồn bổ sung dùng để đối chiếu riêng. Bản v1 và các tập đánh giá giữ nguyên.
+
+Ngày 22 đã [tích hợp trạng thái hội thoại vào Baseline](docs/conversation_d22.md). Mỗi lần sửa đều chạy lại bộ định tuyến và bộ lọc thời gian. Phiên được lưu trong RAM và hết hạn sau 30 phút không hoạt động.
 
 ### Theo dõi tài nguyên
 

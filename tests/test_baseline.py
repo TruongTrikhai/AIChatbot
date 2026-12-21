@@ -187,3 +187,35 @@ def test_scope_notice_names_outside_domain(pipeline):
     result = pipeline.run("Cách trả lương và thuế thu nhập cá nhân", DAY)
     assert result.answer and "thuế" in result.scope_note
     assert "thuế" not in pipeline.store.search.call_args.args[0]
+
+
+def test_dialogue_only_current_case_and_current_values_reach_model(pipeline):
+    sessions = pipeline.conversations()
+    a, b = sessions.open("one"), sessions.open("two")
+    run = pipeline.run_turn
+    run(sessions, "one", a, "Hỏi về lương 8 triệu hôm qua", DAY)
+    run(sessions, "two", b, "Hỏi về lương 16 triệu", DAY)
+    result = run(sessions, "one", a, "Nhầm, lương 12 triệu", DAY)
+    assert result.applicable_date == date(2026, 12, 20)
+    messages = pipeline.generate.call_args.args[0]
+    payload = json.loads(messages[1]["content"])
+    search = pipeline.store.search.call_args
+    assert search.args[1] == result.applicable_date
+    for text in (payload["question"], search.kwargs["rewritten"]):
+        assert "12000000" in text and "2026-12-20" in text
+        assert all(v not in text for v in (a, b, "8 triệu", "16 triệu", "8000000", "16000000"))
+    pipeline.store.search.return_value = []
+    assert run(sessions, "one", a, "Xem lại", DAY).action == "abstain"
+    assert not sessions.state("one", a).missing_facts
+
+
+def test_dialogue_clarification_and_pending_calculator_skip_model(pipeline):
+    sessions = pipeline.conversations()
+    key = sessions.open("one")
+    first = pipeline.run_turn(sessions, "one", key, "Tính tiền OT 2 giờ ngày thường ban ngày", DAY)
+    assert first.missing_facts == ("hourly_wage",)
+    assert "đơn giá giờ" in first.clarification and not first.answer
+    full = pipeline.run_turn(sessions, "one", key, "60.000 đồng/giờ", DAY)
+    assert full.reason_code == "calculator_pending" and not full.answer
+    pipeline.generate.assert_not_called()
+    pipeline.store.search.assert_not_called()

@@ -9,6 +9,7 @@ from typing import Callable
 from pydantic import ValidationError
 
 from src.rag import transitions
+from src.rag.conversation import Conversations, clarification
 from src.rag.exact import Lookup
 from src.rag.query_router import Action, Facts, QueryRouter
 from src.rag.query_rewriter import normalize
@@ -52,6 +53,10 @@ class Response(StrictModel):
     reference_date: date | None = None
 
     @property
+    def clarification(self):
+        return clarification(self.missing_facts) if self.action == "clarify" else ""
+
+    @property
     def answer(self):
         if self.action != "answer" or not all(c.verdict == "supported" for c in self.claims):
             return ""
@@ -78,7 +83,26 @@ class Baseline:
         plan = self.router.route(
             question, query_date, facts=facts, change_dates=self.store.change_dates
         )
+        return self._execute(plan, question, mode=mode)
+
+    def conversations(self, **limits):
+        return Conversations(router=self.router, change_dates=self.store.change_dates, **limits)
+
+    def run_turn(self, sessions, owner, key, text, query_date, *, mode="E4", **options):
+        if sessions.router is not self.router or sessions.change_dates != tuple(
+            self.store.change_dates
+        ):
+            raise ValueError("Use sessions created by this pipeline")
+        turn = sessions.turn(owner, key, text, query_date, **options)
+        plan = turn.decision
+        response = self._execute(plan, plan.query.original_query, mode=mode, dialogue=True)
+        sessions.finish(owner, key, turn.state.revision, response.missing_facts)
+        return response
+
+    def _execute(self, plan, question, *, mode, dialogue=False):
         timing = plan.timing
+        query_date = timing.query_date
+        facts = plan.facts
         notes = []
         for name, reason in plan.excluded_topics:
             topic = self.router.manifest.topics.get(name)
@@ -237,7 +261,7 @@ class Baseline:
             if not candidates:
                 break
             payload = dict(
-                question=plan.query.original_query,
+                question=plan.query.rewritten_query if dialogue else plan.query.original_query,
                 applicable_date=when.isoformat(),
                 passages={cid: r["verbatim_text"] for cid, r in candidates.items()},
                 previous_error=attempts[-1] if attempts else None,

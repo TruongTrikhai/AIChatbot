@@ -64,6 +64,8 @@ class Facts:
     event_start: date | None = None
     event_end: date | None = None
     transition: Case | None = None
+    tenure_months: int | None = None
+    salary_vnd: int | None = None
 
     def __post_init__(self):
         if self.transition is not None and not isinstance(self.transition, Case):
@@ -76,7 +78,17 @@ class Facts:
                 not isinstance(value, Decimal) or not value.is_finite() or value <= 0
             ):
                 raise ValueError("Expected a finite positive Decimal")
-        for value in (self.credited_months, self.seniority_days, self.net_months, self.work_region):
+        if self.salary_vnd is not None and (
+            type(self.salary_vnd) is not int or self.salary_vnd <= 0
+        ):
+            raise ValueError("Expected positive whole VND")
+        for value in (
+            self.credited_months,
+            self.seniority_days,
+            self.net_months,
+            self.work_region,
+            self.tenure_months,
+        ):
             if value is not None and (type(value) is not int or value < 0):
                 raise ValueError("Invalid count")
         if self.work_region is not None and self.work_region not in range(1, 5):
@@ -396,7 +408,10 @@ class QueryRouter:
             re.search(r"nghỉ ngang|đơn phương|nghỉ việc", s)
             and "báo trước" in s
             and facts.contract_type is None
-            and not re.search(r"không xác định thời hạn|\d+ (?:tháng|năm)", s)
+            and not re.search(
+                r"không xác định thời hạn|(?:hđlđ|hợp đồng(?: lao động)?)(?: có thời hạn)? \d+ (?:tháng|năm)",
+                s,
+            )
         ):
             return decision("clarify", "unknown_contract", ("contract_type",))
         if (
