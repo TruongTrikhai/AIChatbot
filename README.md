@@ -1,6 +1,6 @@
 # Temporal and Evidence-Aware Legal RAG — Vietnamese Labor Law QA
 
-> **Ngày 16 / 45** · 21/12/2026. Đã [chạy RAG trích nguyên văn với Qwen và kiểm tra căn cứ L1–L2](docs/verifier_d16.md). Bộ kiểm định 56 ca giả lập tách riêng khỏi 300 câu đánh giá. Cả hai bộ đang chờ người duyệt độc lập.
+> **Ngày 17 / 45** · 21/12/2026. Đã [rà trùng và chia 300 câu theo nhóm tình huống](docs/splits_d17.md) thành Dev 120, Blind Test 120 và hai tập thử thách 30/30. Tập phát hành chưa khóa và nhãn chưa được người duyệt độc lập.
 > **Repository:** https://github.com/TruongTrikhai/AIChatbot  
 > **Cảnh báo phạm vi pháp lý:** Đây là **prototype nghiên cứu / hỗ trợ tra cứu thông tin**; nếu chưa có chuyên gia pháp lý thẩm định độc lập, hệ thống **không phải** dịch vụ tư vấn pháp luật được chứng nhận.
 
@@ -130,6 +130,8 @@ Ngày 14 đã [đối chiếu xếp hạng trên RTX 3050 và Kaggle T4](docs/re
 Ngày 15 đã [kiểm tra đủ 194 lượt vượt ngân sách trang đầu và bổ sung 35 câu](docs/router_d15.md). Hai nhóm câu thông thường có thể chia 120/120 theo các chỉ tiêu đã khai báo.
 
 Ngày 16 đã [kiểm tra mã trích dẫn và mốc hiệu lực trên 7.584 đoạn](docs/verifier_d16.md). Bản đầu chỉ hiển thị một đoạn nguyên văn đã kiểm tra. Việc đánh giá diễn giải, điều kiện và ngoại lệ sẽ tiếp tục ở Ngày 24.
+
+Ngày 17 đã [kiểm tra trùng lặp, cách ly và thay 16 câu](docs/splits_d17.md). Hai trăm năm mươi hai nhóm tình huống được giữ nguyên khi phân bổ. Bốn tệp câu hỏi, nhãn và nhật ký xét cặp chỉ lưu tại máy.
 
 ### Theo dõi tài nguyên
 
