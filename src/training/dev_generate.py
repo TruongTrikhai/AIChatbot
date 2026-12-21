@@ -48,17 +48,19 @@ HASHES = (
 )
 
 
-def protocol():
+def protocol(*, context=CONTEXT, batch=BATCH, retrieval="none"):
+    if type(context) is not int or context <= MAX_NEW or type(batch) is not int or batch < 1:
+        raise ValueError("Invalid context window or parallel batch")
     return dict(
         model=MODEL,
         revision=REVISION,
         seed=SEED,
-        context=CONTEXT,
+        context=context,
         max_new_tokens=MAX_NEW,
-        parallel=BATCH,
+        parallel=batch,
         temperature=0,
         system=SYSTEM,
-        retrieval="none",
+        retrieval=retrieval,
         precision="Q4_K_M",
         kv="q8_0",
         gpu_layers=18,
@@ -71,7 +73,9 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def generate(records, folder, model_dir=Path("outputs/day11")):
+def generate(
+    records, folder, model_dir=Path("outputs/day11"), *, context=CONTEXT, batch=BATCH, retrieval="none"
+):
     folder.mkdir(exist_ok=True, parents=True)
     files = [model_dir / f"qwen2.5-7b-instruct-q4_k_m-0000{i}-of-00002.gguf" for i in (1, 2)]
     for path, expected in zip(files, HASHES, strict=True):
@@ -81,7 +85,10 @@ def generate(records, folder, model_dir=Path("outputs/day11")):
                 sha.update(chunk)
         if sha.hexdigest() != expected:
             raise ValueError("Unexpected model weights")
-    spec = dict(protocol=protocol(), payload_sha256=fingerprint(records))
+    spec = dict(
+        protocol=protocol(context=context, batch=batch, retrieval=retrieval),
+        payload_sha256=fingerprint(records),
+    )
     meta = folder / "run.json"
     if meta.exists() and json.loads(meta.read_bytes()) != spec:
         raise ValueError("Protocol or prompts changed. Use a fresh directory")
@@ -121,9 +128,9 @@ def generate(records, folder, model_dir=Path("outputs/day11")):
         "-t",
         "8",
         "-c",
-        str(CONTEXT * BATCH),
+        str(context * batch),
         "-np",
-        str(BATCH),
+        str(batch),
         "-fa",
         "on",
         "-ctk",
@@ -161,7 +168,7 @@ def generate(records, folder, model_dir=Path("outputs/day11")):
         seconds = time.perf_counter() - t
         choice = result["choices"][0]
         usage = result["usage"]
-        if usage["prompt_tokens"] + MAX_NEW > CONTEXT or choice["finish_reason"] not in (
+        if usage["prompt_tokens"] + MAX_NEW > context or choice["finish_reason"] not in (
             "stop",
             "length",
         ):
@@ -195,7 +202,7 @@ def generate(records, folder, model_dir=Path("outputs/day11")):
         else:
             raise TimeoutError("Local startup")
         print("ready", len(jobs), now(), flush=True)
-        with ThreadPoolExecutor(max_workers=BATCH) as pool:
+        with ThreadPoolExecutor(max_workers=batch) as pool:
             for n, task in enumerate(as_completed([pool.submit(one, i) for i in jobs]), 1):
                 task.result()
                 if n % 12 == 0:

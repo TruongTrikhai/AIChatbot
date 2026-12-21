@@ -1,6 +1,6 @@
 # Temporal and Evidence-Aware Legal RAG — Vietnamese Labor Law QA
 
-> **Ngày 24 / 45** · 22/12/2026. [Đã so sánh NLI đa ngôn ngữ với bộ chấm rubric](docs/verifier_d24.md) trên 34 ca giả lập và nối [máy tính theo quy tắc](docs/verifier_d24.md) cho OT, phép năm, trợ cấp thôi việc vào Baseline. Trên 17 ca báo cáo, rubric đúng 16/17 và NLI 15/17; nhãn vẫn `pending_human`, kết quả chỉ tạm thời. Giữ kín Blind Test 120 và Release Adversarial 30 đến Ngày 43.
+> **Ngày 25 / 45** · 22/12/2026. [Chạy E6-best + Qwen base trên 120 câu Dev](docs/gate_decisions.md): **67/120 (55,83%) thành công toàn bộ**, E0 13/120 và Oracle 60/120; chênh E6−Oracle +5,83 điểm % (CI 95% −5,08 đến +16,52). Lỗi còn lại chủ yếu ở mã hành động (10 invalid, nhóm không cần bằng chứng 1/27) và nội dung, không phải truy xuất. [Gate A](docs/gate_decisions.md) không mở Gate B. [Số liệu tổng hợp](docs/gate_decisions.json). Giữ kín Blind Test 120 và Release Adversarial 30 đến Ngày 43.
 > **Repository:** https://github.com/TruongTrikhai/AIChatbot  
 > **Cảnh báo phạm vi pháp lý:** Đây là **prototype nghiên cứu / hỗ trợ tra cứu thông tin**; nếu chưa có chuyên gia pháp lý thẩm định độc lập, hệ thống **không phải** dịch vụ tư vấn pháp luật được chứng nhận.
 
@@ -147,6 +147,8 @@ Ngày 23 đã [chọn cấu hình truy xuất trên Dev](docs/ablation_d23.md) d
 
 Ngày 24 đã [đo NLI đa ngôn ngữ so với bộ chấm rubric](docs/verifier_d24.md) trên cùng 34 ca đến bước ngữ nghĩa, tách 17 ca chọn ngưỡng với 17 ca báo cáo; [số liệu tổng hợp](docs/verifier_d24.json) vẫn mang trạng thái `pending_human`. Đã nối máy tính theo quy tắc (OT, phép năm, trợ cấp thôi việc) vào nhánh `calculator_pending` và thêm cổng điều kiện L4 có giới hạn cạnh/token.
 
+Ngày 25 đã [chạy E6-best + Qwen base trên Dev và lập Gate A](docs/gate_decisions.md): 67/120 thành công toàn bộ, so với 13/120 của E0 và 60/120 của Oracle; Action Accuracy 86/120 so với 77/120 của Oracle. [Số liệu tổng hợp](docs/gate_decisions.json) cho thấy 10 đầu ra thiếu mã hợp lệ và 27 câu không cần bằng chứng chỉ đạt 1; Gate A không mở Gate B hay chi CU cho retriever.
+
 ### Theo dõi tài nguyên
 
 Dùng `check_planned_run(stage, estimated_cu)` trong `src/utils/compute_logger.py` trước khi bật runtime. Hàm chỉ kiểm tra dự toán theo sổ cục bộ. Số dư tài khoản và việc dừng runtime phải kiểm tra riêng. Gọi `append_run(record)` sau khi chạy với mã duy nhất và `cu_used = cu_before - cu_after`. Với `local_cpu`, `local_gpu` và `kaggle_free` ghi 0 CU. Với `buffer` ghi lý do trong `status`, ví dụ `success | reason=khôi phục checkpoint`. Không dùng chung nhiều bản sao CSV để quyết định chi tiêu đồng thời.
@@ -161,3 +163,5 @@ Dùng `check_planned_run(stage, estimated_cu)` trong `src/utils/compute_logger.p
 - [docs/annotation_pilot_d3.md](docs/annotation_pilot_d3.md) — Thống kê gán nhãn, cách tính lại và kế hoạch ngày 4–18
 - [docs/parser_d4.md](docs/parser_d4.md) — Tách chương, mục, điều, khoản, điểm và kiểm tra 25 nhãn dự thảo
 - [docs/parser_checks_d4.csv](docs/parser_checks_d4.csv) — Số lượng, cảnh báo và mã băm của từng văn bản
+- [docs/gate_decisions.md](docs/gate_decisions.md) — Biên bản Gate A Ngày 25, kết quả E6-best so với E0/Oracle và phân tích lỗi Dev
+- [docs/gate_decisions.json](docs/gate_decisions.json) — Số liệu tổng hợp Gate A (không có câu hỏi hay nhãn từng câu)
