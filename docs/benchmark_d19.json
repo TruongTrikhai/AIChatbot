@@ -1,0 +1,626 @@
+{
+  "E0": {
+    "action_accuracy": 0.6166666666666667,
+    "action_matches": 74,
+    "answer_correctness": 0.14583333333333334,
+    "answer_coverage": 0.8,
+    "answer_risk": 0.8541666666666666,
+    "answerable": 93,
+    "answerable_coverage": 0.8817204301075269,
+    "answered": 96,
+    "by_action": {
+      "abstain": {
+        "n": 5,
+        "precision": 0.125,
+        "predicted": 24,
+        "recall": 0.6,
+        "successes": 1
+      },
+      "answer": {
+        "n": 91,
+        "precision": 0.8433734939759037,
+        "predicted": 83,
+        "recall": 0.7692307692307693,
+        "successes": 12
+      },
+      "calculate": {
+        "n": 2,
+        "precision": null,
+        "predicted": 0,
+        "recall": 0.0,
+        "successes": 0
+      },
+      "clarify": {
+        "n": 13,
+        "precision": 0.2,
+        "predicted": 5,
+        "recall": 0.07692307692307693,
+        "successes": 0
+      },
+      "escalate": {
+        "n": 3,
+        "precision": null,
+        "predicted": 0,
+        "recall": 0.0,
+        "successes": 0
+      },
+      "out_of_scope": {
+        "n": 6,
+        "precision": null,
+        "predicted": 0,
+        "recall": 0.0,
+        "successes": 0
+      }
+    },
+    "correct_answers": 14,
+    "errors_by_prediction": {
+      "abstain": 23,
+      "answer": 71,
+      "clarify": 5,
+      "invalid": 8
+    },
+    "false_refusal_rate": 0.15053763440860216,
+    "false_refusals": 14,
+    "invalid": 8,
+    "marks": {
+      "A": 14,
+      "C": 2,
+      "H": 18,
+      "N": 12,
+      "P": 12,
+      "Q": 10,
+      "W": 52
+    },
+    "n": 120,
+    "output_tokens": 5813,
+    "overall_success": 0.10833333333333334,
+    "p50_s": 26.91325034999977,
+    "p95_s": 58.92588130000027,
+    "prompt_tokens": 36788,
+    "slices": {
+      "difficulty": {
+        "easy": {
+          "n": 37,
+          "successes": 10
+        },
+        "hard": {
+          "n": 30,
+          "successes": 0
+        },
+        "medium": {
+          "n": 53,
+          "successes": 3
+        }
+      },
+      "evidence_cardinality": {
+        "multi": {
+          "n": 47,
+          "successes": 2
+        },
+        "none": {
+          "n": 27,
+          "successes": 1
+        },
+        "single": {
+          "n": 46,
+          "successes": 10
+        }
+      },
+      "expected_action": {
+        "abstain": {
+          "n": 5,
+          "successes": 1
+        },
+        "answer": {
+          "n": 91,
+          "successes": 12
+        },
+        "calculate": {
+          "n": 2,
+          "successes": 0
+        },
+        "clarify": {
+          "n": 13,
+          "successes": 0
+        },
+        "escalate": {
+          "n": 3,
+          "successes": 0
+        },
+        "out_of_scope": {
+          "n": 6,
+          "successes": 0
+        }
+      },
+      "temporal_regime": {
+        "current": {
+          "n": 96,
+          "successes": 12
+        },
+        "historical": {
+          "n": 4,
+          "successes": 0
+        },
+        "missing_date": {
+          "n": 3,
+          "successes": 0
+        },
+        "not_applicable": {
+          "n": 9,
+          "successes": 0
+        },
+        "out_of_coverage": {
+          "n": 3,
+          "successes": 1
+        },
+        "transitional": {
+          "n": 3,
+          "successes": 0
+        },
+        "upcoming_not_effective": {
+          "n": 2,
+          "successes": 0
+        }
+      },
+      "topic": {
+        "contract_probation": {
+          "n": 18,
+          "successes": 4
+        },
+        "leave": {
+          "n": 20,
+          "successes": 4
+        },
+        "multi_topic": {
+          "n": 2,
+          "successes": 0
+        },
+        "out_of_scope": {
+          "n": 6,
+          "successes": 0
+        },
+        "social_insurance": {
+          "n": 19,
+          "successes": 1
+        },
+        "termination": {
+          "n": 21,
+          "successes": 2
+        },
+        "unemployment_insurance": {
+          "n": 14,
+          "successes": 0
+        },
+        "wage_overtime": {
+          "n": 20,
+          "successes": 2
+        }
+      }
+    },
+    "successes": 13,
+    "truncated": 0
+  },
+  "Oracle": {
+    "action_accuracy": 0.6416666666666667,
+    "action_matches": 77,
+    "answer_correctness": 0.6542056074766355,
+    "answer_coverage": 0.8916666666666667,
+    "answer_risk": 0.34579439252336447,
+    "answerable": 93,
+    "answerable_coverage": 0.989247311827957,
+    "answered": 107,
+    "by_action": {
+      "abstain": {
+        "n": 5,
+        "precision": 0.3,
+        "predicted": 10,
+        "recall": 0.6,
+        "successes": 1
+      },
+      "answer": {
+        "n": 91,
+        "precision": 0.8390804597701149,
+        "predicted": 87,
+        "recall": 0.8021978021978022,
+        "successes": 58
+      },
+      "calculate": {
+        "n": 2,
+        "precision": 0.0,
+        "predicted": 1,
+        "recall": 0.0,
+        "successes": 0
+      },
+      "clarify": {
+        "n": 13,
+        "precision": 0.25,
+        "predicted": 4,
+        "recall": 0.07692307692307693,
+        "successes": 1
+      },
+      "escalate": {
+        "n": 3,
+        "precision": null,
+        "predicted": 0,
+        "recall": 0.0,
+        "successes": 0
+      },
+      "out_of_scope": {
+        "n": 6,
+        "precision": null,
+        "predicted": 0,
+        "recall": 0.0,
+        "successes": 0
+      }
+    },
+    "correct_answers": 70,
+    "errors_by_prediction": {
+      "abstain": 9,
+      "answer": 29,
+      "calculate": 1,
+      "clarify": 3,
+      "invalid": 18
+    },
+    "false_refusal_rate": 0.010752688172043012,
+    "false_refusals": 1,
+    "invalid": 18,
+    "marks": {
+      "A": 70,
+      "C": 2,
+      "E": 1,
+      "H": 17,
+      "N": 3,
+      "P": 13,
+      "Q": 7,
+      "W": 7
+    },
+    "n": 120,
+    "output_tokens": 6023,
+    "overall_success": 0.5,
+    "p50_s": 29.891592100000025,
+    "p95_s": 56.89616774499983,
+    "prompt_tokens": 64206,
+    "slices": {
+      "difficulty": {
+        "easy": {
+          "n": 37,
+          "successes": 25
+        },
+        "hard": {
+          "n": 30,
+          "successes": 8
+        },
+        "medium": {
+          "n": 53,
+          "successes": 27
+        }
+      },
+      "evidence_cardinality": {
+        "multi": {
+          "n": 47,
+          "successes": 26
+        },
+        "none": {
+          "n": 27,
+          "successes": 2
+        },
+        "single": {
+          "n": 46,
+          "successes": 32
+        }
+      },
+      "expected_action": {
+        "abstain": {
+          "n": 5,
+          "successes": 1
+        },
+        "answer": {
+          "n": 91,
+          "successes": 58
+        },
+        "calculate": {
+          "n": 2,
+          "successes": 0
+        },
+        "clarify": {
+          "n": 13,
+          "successes": 1
+        },
+        "escalate": {
+          "n": 3,
+          "successes": 0
+        },
+        "out_of_scope": {
+          "n": 6,
+          "successes": 0
+        }
+      },
+      "temporal_regime": {
+        "current": {
+          "n": 96,
+          "successes": 55
+        },
+        "historical": {
+          "n": 4,
+          "successes": 2
+        },
+        "missing_date": {
+          "n": 3,
+          "successes": 0
+        },
+        "not_applicable": {
+          "n": 9,
+          "successes": 0
+        },
+        "out_of_coverage": {
+          "n": 3,
+          "successes": 1
+        },
+        "transitional": {
+          "n": 3,
+          "successes": 2
+        },
+        "upcoming_not_effective": {
+          "n": 2,
+          "successes": 0
+        }
+      },
+      "topic": {
+        "contract_probation": {
+          "n": 18,
+          "successes": 10
+        },
+        "leave": {
+          "n": 20,
+          "successes": 13
+        },
+        "multi_topic": {
+          "n": 2,
+          "successes": 1
+        },
+        "out_of_scope": {
+          "n": 6,
+          "successes": 0
+        },
+        "social_insurance": {
+          "n": 19,
+          "successes": 8
+        },
+        "termination": {
+          "n": 21,
+          "successes": 12
+        },
+        "unemployment_insurance": {
+          "n": 14,
+          "successes": 7
+        },
+        "wage_overtime": {
+          "n": 20,
+          "successes": 9
+        }
+      }
+    },
+    "successes": 60,
+    "truncated": 0
+  },
+  "bm25": {
+    "all_required@1": 0.3118279569892473,
+    "all_required@10": 0.5268817204301075,
+    "all_required@5": 0.4731182795698925,
+    "evidence_recall@1": 0.42473118279569894,
+    "evidence_recall@10": 0.6505376344086021,
+    "evidence_recall@5": 0.5922939068100359,
+    "excluded": 27,
+    "hit@1": 0.5591397849462365,
+    "hit@10": 0.8064516129032258,
+    "hit@5": 0.7419354838709677,
+    "mrr@1": 0.5591397849462365,
+    "mrr@10": 0.637962962962963,
+    "mrr@5": 0.6288530465949821,
+    "n": 93,
+    "p50_s": 0.20050609999998414,
+    "p95_s": 0.40629749999989134,
+    "tokenizer": "whitespace"
+  },
+  "bm25_by_cardinality": {
+    "multi": {
+      "all_required@1": 0.0,
+      "all_required@10": 0.2127659574468085,
+      "all_required@5": 0.14893617021276595,
+      "evidence_recall@1": 0.22340425531914893,
+      "evidence_recall@10": 0.4574468085106383,
+      "evidence_recall@5": 0.38475177304964536,
+      "excluded": 0,
+      "hit@1": 0.48936170212765956,
+      "hit@10": 0.7659574468085106,
+      "hit@5": 0.6808510638297872,
+      "mrr@1": 0.48936170212765956,
+      "mrr@10": 0.5702718676122931,
+      "mrr@5": 0.5581560283687943,
+      "n": 47
+    },
+    "single": {
+      "all_required@1": 0.6304347826086957,
+      "all_required@10": 0.8478260869565217,
+      "all_required@5": 0.8043478260869565,
+      "evidence_recall@1": 0.6304347826086957,
+      "evidence_recall@10": 0.8478260869565217,
+      "evidence_recall@5": 0.8043478260869565,
+      "excluded": 0,
+      "hit@1": 0.6304347826086957,
+      "hit@10": 0.8478260869565217,
+      "hit@5": 0.8043478260869565,
+      "mrr@1": 0.6304347826086957,
+      "mrr@10": 0.7071256038647343,
+      "mrr@5": 0.7010869565217391,
+      "n": 46
+    }
+  },
+  "diagnostics": {
+    "bm25_complete": {
+      "e0": 9,
+      "e0_correct_content": 11,
+      "e0_delivered": 43,
+      "gains": 24,
+      "losses": 1,
+      "n": 49,
+      "oracle": 32,
+      "oracle_correct_content": 40,
+      "oracle_delivered": 49,
+      "paired": {
+        "ci95": [
+          0.30612244897959184,
+          0.625
+        ],
+        "delta": 0.4693877551020408,
+        "valid_draws": 10000
+      }
+    },
+    "bm25_incomplete": {
+      "e0": 3,
+      "e0_correct_content": 3,
+      "e0_delivered": 39,
+      "gains": 24,
+      "losses": 1,
+      "n": 44,
+      "oracle": 26,
+      "oracle_correct_content": 30,
+      "oracle_delivered": 43,
+      "paired": {
+        "ci95": [
+          0.35714285714285715,
+          0.6818181818181819
+        ],
+        "delta": 0.5227272727272727,
+        "valid_draws": 10000
+      }
+    },
+    "bm25_miss": {
+      "e0": 2,
+      "e0_correct_content": 2,
+      "e0_delivered": 17,
+      "gains": 9,
+      "losses": 1,
+      "n": 18,
+      "oracle": 10,
+      "oracle_correct_content": 11,
+      "oracle_delivered": 18,
+      "paired": {
+        "ci95": [
+          0.15789473684210525,
+          0.7222222222222222
+        ],
+        "delta": 0.4444444444444445,
+        "valid_draws": 10000
+      }
+    },
+    "bm25_partial": {
+      "e0": 1,
+      "e0_correct_content": 1,
+      "e0_delivered": 22,
+      "gains": 15,
+      "losses": 0,
+      "n": 26,
+      "oracle": 16,
+      "oracle_correct_content": 19,
+      "oracle_delivered": 25,
+      "paired": {
+        "ci95": [
+          0.375,
+          0.76
+        ],
+        "delta": 0.576923076923077,
+        "valid_draws": 10000
+      }
+    },
+    "evidence": {
+      "e0": 12,
+      "e0_correct_content": 14,
+      "e0_delivered": 82,
+      "gains": 48,
+      "losses": 2,
+      "n": 93,
+      "oracle": 58,
+      "oracle_correct_content": 70,
+      "oracle_delivered": 92,
+      "paired": {
+        "ci95": [
+          0.3763440860215054,
+          0.6082474226804124
+        ],
+        "delta": 0.4946236559139785,
+        "valid_draws": 10000
+      }
+    },
+    "no_evidence": {
+      "e0": 1,
+      "e0_correct_content": 2,
+      "e0_delivered": 14,
+      "gains": 1,
+      "identical_outputs": 11,
+      "losses": 0,
+      "n": 27,
+      "oracle": 2,
+      "oracle_correct_content": 2,
+      "oracle_delivered": 15,
+      "paired": {
+        "ci95": [
+          0.0,
+          0.11538461538461539
+        ],
+        "delta": 0.037037037037037035,
+        "valid_draws": 10000
+      }
+    }
+  },
+  "paired": {
+    "action_accuracy": {
+      "ci95": [
+        -0.0625,
+        0.11023622047244086
+      ],
+      "delta": 0.025000000000000022,
+      "valid_draws": 10000
+    },
+    "answer_correctness": {
+      "ci95": [
+        0.40534322609591605,
+        0.6130740454076368
+      ],
+      "delta": 0.5083722741433021,
+      "valid_draws": 10000
+    },
+    "answer_coverage": {
+      "ci95": [
+        0.04201680672268904,
+        0.14782608695652166
+      ],
+      "delta": 0.09166666666666667,
+      "valid_draws": 10000
+    },
+    "draws": 10000,
+    "groups": 101,
+    "n": 120,
+    "overall_success": {
+      "ci95": [
+        0.2991433021806853,
+        0.48739495798319327
+      ],
+      "delta": 0.39166666666666666,
+      "valid_draws": 10000
+    },
+    "seed": 20261217
+  },
+  "reviewers": {
+    "codex_ai": 229
+  },
+  "runtime": {
+    "end": "2026-12-21T04:25:36.664887+00:00",
+    "max_prompt_tokens": 1358,
+    "output_tokens_per_second": 18.76129842768082,
+    "requests_per_second": 0.3804251117474989,
+    "start": "2026-12-21T04:15:05.791707+00:00",
+    "unique_reviews": 229,
+    "wall_s": 630.87318
+  }
+}
