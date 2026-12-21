@@ -150,3 +150,37 @@ def test_question_without_decisive_date():
             temporal_regime="not_applicable",
         )
     )
+
+
+def test_window_and_topic_filters_precede_both_top_one_rankings(tmp_path):
+    # Larger lexical and semantic scores, but expired, late or out of scope.
+    rows = [
+        row(1, "2025-01-01", "2026-01-05", "lương " * 20),
+        row(2, "2026-01-02", None, "lương " * 20),
+        row(3, "2025-01-01", None, "lương " * 20),
+        row(4, "2026-01-01", "2026-01-06", "lương tháng"),
+    ]
+    rows[2]["topic_tags"] = ["other"]
+    day = date(2026, 1, 1)
+    end = date(2026, 1, 5)
+    bm25.build(rows, "whitespace", "test", tmp_path)
+    lexical = bm25.search(
+        "lương",
+        day,
+        "whitespace",
+        1,
+        "test",
+        tmp_path,
+        through=end,
+        eligible={r["chunk_id"] for r in rows if "leave" in r["topic_tags"]},
+    )
+    vectors = np.eye(4, dense.DIM, dtype=np.float32)
+    query = vectors[0] + vectors[1] + vectors[2] + 0.1 * vectors[3]
+    with closing(QdrantClient(":memory:")) as client:
+        dense.build(client, "test", rows, vectors)
+        semantic = dense.search(client, "test", query, day, 1, through=end, topics=("leave",))
+    assert lexical[0][0] == semantic[0][0] == rows[-1]["chunk_id"]
+    with pytest.raises(ValueError):
+        bm25.search("lương", end, "whitespace", through=day)
+    with pytest.raises(ValueError):
+        dense.search(None, "test", query, end, 1, through=day)

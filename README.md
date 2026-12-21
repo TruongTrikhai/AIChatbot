@@ -1,6 +1,6 @@
 # Temporal and Evidence-Aware Legal RAG — Vietnamese Labor Law QA
 
-> **Ngày 19 / 45** · 21/12/2026. [Đánh giá 120 câu Dev](docs/evaluation_report.md) với Qwen 7B. Thành công 13/120 khi không cấp nguồn và 60/120 khi cấp căn cứ chuẩn. AI chấm theo nhãn nội bộ, chưa có người duyệt độc lập. Giữ kín Blind Test 120 và Release Adversarial 30 đến Ngày 43.
+> **Ngày 20 / 45** · 21/12/2026. [E6a đã lọc theo thời điểm áp dụng](docs/temporal_d20.md) cho BM25, Dense và mở rộng dẫn chiếu. Trên 6 câu thử, 180/180 lượt truy xuất thuộc khoảng hiệu lực trong kho. Giữ kín Blind Test 120 và Release Adversarial 30 đến Ngày 43.
 > **Repository:** https://github.com/TruongTrikhai/AIChatbot  
 > **Cảnh báo phạm vi pháp lý:** Đây là **prototype nghiên cứu / hỗ trợ tra cứu thông tin**; nếu chưa có chuyên gia pháp lý thẩm định độc lập, hệ thống **không phải** dịch vụ tư vấn pháp luật được chứng nhận.
 
@@ -136,6 +136,8 @@ Ngày 17 đã [kiểm tra trùng lặp, cách ly và thay 16 câu](docs/splits_d
 Ngày 18 đã [đối chiếu và khóa bốn tệp](configs/split_manifest.json) với seed `20261217`. Từ Ngày 19, dùng `src.training.eval_data.load_dev()` để đọc tập phát triển. Xem [kiểm tra SHA-256 và quy tắc sử dụng](docs/freeze_d18.md).
 
 Ngày 19 đã [so sánh E0 và Oracle](docs/evaluation_report.md) qua 240 lượt sinh cục bộ. BM25 top 10 tìm đủ căn cứ cho 49/93 câu cần nguồn. Xem [kết quả tổng hợp theo nhóm và khoảng tin cậy](docs/benchmark_d19.json).
+
+Ngày 20 đã [tách ngày hỏi, ngày sự kiện và ngày áp dụng](docs/temporal_d20.md), xử lý khoảng nhiều giai đoạn và câu hỏi có phần nằm ngoài phạm vi. Đã kiểm tra đồ thị dẫn chiếu ở 10 mốc thay đổi phiên bản.
 
 ### Theo dõi tài nguyên
 

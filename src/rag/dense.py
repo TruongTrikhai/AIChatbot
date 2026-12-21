@@ -13,7 +13,7 @@ from qdrant_client import QdrantClient, models
 from configs.settings import make_qdrant_point_id, settings
 from src.ingestion.corpus import CORPUS, TOKENIZERS, checked, freeze, serialize
 from src.ingestion.publish_corpus import DIGEST
-from src.rag.bm25 import interval
+from src.rag.bm25 import bounds, interval
 
 WORK = Path("outputs/day12")
 COLLECTION = "vn_labor_corpus_v1_bge_m3"
@@ -138,16 +138,20 @@ def build(client, name, rows, vectors):
     verify(client, name, rows, vectors)
 
 
-def search(client, name, vector, when: date, limit=10):
+def search(client, name, vector, when: date, limit=10, *, through=None, topics=()):
     if limit < 1:
         raise ValueError("Positive limit required")
-    day = when.toordinal()
+    first, last = bounds(when, through)
     temporal = models.Filter(
         must=[
-            models.FieldCondition(key="start_day", range=models.Range(lte=day)),
-            models.FieldCondition(key="stop_day", range=models.Range(gt=day)),
+            models.FieldCondition(key="start_day", range=models.Range(lte=first)),
+            models.FieldCondition(key="stop_day", range=models.Range(gt=last)),
         ]
     )
+    if topics:
+        temporal.must.append(
+            models.FieldCondition(key="topic_tags", match=models.MatchAny(any=list(topics)))
+        )
     points = client.query_points(
         name, query=vector.tolist(), query_filter=temporal, with_payload=True, limit=limit
     ).points

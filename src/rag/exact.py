@@ -6,7 +6,7 @@ import re
 import unicodedata
 
 from src.ingestion.chunker import provision_id
-from src.rag.bm25 import DOCUMENT, interval, normalize
+from src.rag.bm25 import DOCUMENT, bounds, interval, normalize
 
 
 @dataclass(frozen=True)
@@ -79,7 +79,7 @@ def _path(text):
     return labels
 
 
-def lookup(rows, text: str, when: date) -> Lookup:
+def lookup(rows, text: str, when: date, *, through=None) -> Lookup:
     """Return the entire matching subtree in source order, without a relevance cutoff."""
     validate_request(text, when)
     text = unicodedata.normalize("NFC", text).casefold()
@@ -90,7 +90,7 @@ def lookup(rows, text: str, when: date) -> Lookup:
         return Lookup("clarify", reason=str(error))
     if not documents and not labels:
         return Lookup("clarify", reason="missing_reference")
-    day = when.toordinal()
+    first, last = bounds(when, through)
     matches = {}
     numbers = {}
     for row in rows:
@@ -100,7 +100,7 @@ def lookup(rows, text: str, when: date) -> Lookup:
         if documents and numbers[number] not in documents:
             continue
         start, stop = interval(row)
-        if start <= day < stop:
+        if start <= first and last < stop:
             matches.setdefault(number, []).append(row)
 
     if not documents or len(matches) > 1:

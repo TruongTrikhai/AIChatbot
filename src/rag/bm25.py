@@ -144,6 +144,15 @@ def build(rows, variant, digest=DIGEST, root=ROOT):
     return path
 
 
+def bounds(when, through=None):
+    """Inclusive candidate window, expressed as ordinals for both indexes."""
+    if type(when) is not date or (through is not None and type(through) is not date):
+        raise ValueError("Expected calendar dates")
+    if through and through < when:
+        raise ValueError("Reversed candidate window")
+    return when.toordinal(), (through or when).toordinal()
+
+
 def interval(row):
     start = date.fromisoformat(row["valid_from"]).toordinal()
     stop = (
@@ -156,17 +165,19 @@ def interval(row):
     return start, stop
 
 
-def search(text, when: date, variant, limit=10, digest=DIGEST, root=ROOT):
+def search(
+    text, when: date, variant, limit=10, digest=DIGEST, root=ROOT, *, through=None, eligible=None
+):
     """Global BM25 statistics. Only eligible postings are scored before ranking."""
     if limit < 1:
         raise ValueError("Positive limit required")
+    first, last = bounds(when, through)
     terms = set(tokenize(text, variant))
     path = index_path(variant, digest, root)
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         config, n, avg = db.execute("SELECT * FROM meta").fetchone()
         if config != configuration(variant, digest):
             raise ValueError("Incompatible index")
-        day = when.toordinal()
         scores = Counter()
         for term in sorted(terms):
             freq = db.execute("SELECT df FROM frequencies WHERE term=?", (term,)).fetchone()
@@ -178,8 +189,10 @@ def search(text, when: date, variant, limit=10, digest=DIGEST, root=ROOT):
                 SELECT d.chunk,d.version,d.length,p.tf FROM postings p JOIN docs d ON p.doc=d.id
                 WHERE p.term=? AND d.start<=? AND d.stop>?
             """,
-                (term, day, day),
+                (term, first, last),
             ):
+                if eligible is not None and chunk not in eligible:
+                    continue
                 scores[chunk, version] += idf * tf * (K1 + 1) / (tf + K1 * (1 - B + B * dl / avg))
     return [(chunk, version, score) for (chunk, version), score in scores.most_common(limit)]
 

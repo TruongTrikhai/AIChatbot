@@ -41,6 +41,7 @@ class Addition:
     depth: int
     when: date
     rule: str | None = None
+    rule_date: date | None = None
 
 
 @dataclass(frozen=True)
@@ -86,6 +87,12 @@ class Expander:
     def __init__(self, graph, rows, count):
         self.graph = graph
         self.count = count
+        self.change_dates = frozenset(
+            date.fromisoformat(d)
+            for node in graph.nodes.values()
+            for d in (node["valid_from"], node["valid_to"])
+            if d
+        )
         self.parts = defaultdict(list)
         self.chunks = {}
         for row in rows:
@@ -134,7 +141,22 @@ class Expander:
                 depth,
                 date.fromisoformat(edge["target_date"]),
                 edge["transition_rule_id"],
+                when if edge["transition_rule_id"] else None,
             )
+
+    def _render(self, item, parts, suffix=""):
+        """Keep the confirmed rule with its historical target, including on review pages."""
+        text = render(item, parts, suffix)
+        if not item.rule:
+            return text
+        if (
+            item.rule_date is None
+            or not self.graph.nodes.get(item.rule, {}).get("transition")
+            or not self.graph.effective(item.rule, item.rule_date)
+        ):
+            raise ValueError("Missing transition basis")
+        rule = Addition(item.source, item.rule, "transitional", item.depth, item.rule_date)
+        return render(rule, self.parts[item.rule]) + "\n\n" + text
 
     def _cost(self, context):
         cost = self.count(context)
@@ -151,7 +173,7 @@ class Expander:
                 raise ValueError("Unknown or inactive continuation")
             parts = self.parts[item.target]
             total = len(parts)
-            text = render(item, parts)
+            text = self._render(item, parts)
             cost = self._cost(text)
             if cost <= budget:
                 yield EvidencePage(item, tuple(parts), text, cost, 1, total)
@@ -163,7 +185,7 @@ class Expander:
                 page = None
                 for end in range(start + 1, total + 1):
                     subset = tuple(parts[start:end])
-                    text = render(item, subset, f" | partial {start+1}-{end}/{total}")
+                    text = self._render(item, subset, f" | partial {start+1}-{end}/{total}")
                     cost = self._cost(text)
                     if cost > budget:
                         break
@@ -182,12 +204,19 @@ class Expander:
         parents=True,
         references=True,
         transitions=(),
+        through=None,
+        topics=(),
         budget=settings.retrieval.expansion_token_budget,
         max_hops=settings.retrieval.expansion_max_hops,
     ):
         """Breadth first, then legal priority, then E4 order. Never cut a target version."""
         if type(when) is not date or any(type(n) is not int or n < 0 for n in (budget, max_hops)):
             raise ValueError("Expected date and nonnegative integer limits")
+        if through is not None:
+            if type(through) is not date or through < when:
+                raise ValueError("Invalid expansion interval")
+            if any(when < day <= through for day in self.change_dates):
+                raise ValueError("Split the interval before expansion")
         transitions = tuple(transitions)
         visited = set()
         frontier = []
@@ -196,8 +225,8 @@ class Expander:
             vid = row["version_id"]
             if self.chunks.get(row["chunk_id"]) != row or not self.graph.effective(vid, when):
                 raise ValueError("Unknown or inactive seed")
-            if vid not in visited:
-                visited.add(vid)
+            if (vid, when, None) not in visited:
+                visited.add((vid, when, None))
                 frontier.append((vid, when))
 
         additions, chunks, skipped, deferred = [], [], [], []
@@ -214,11 +243,15 @@ class Expander:
             ]
             frontier = []
             for item in sorted(pending, key=lambda item: PRIORITY[item.relation]):
-                if item.target in visited:
+                key = (item.target, item.when, item.rule)
+                if key in visited:
                     continue
-                visited.add(item.target)
+                visited.add(key)
                 parts = self.parts[item.target]
-                block = render(item, parts)
+                if topics and set(topics).isdisjoint(parts[0]["topic_tags"]):
+                    skipped.append((item.target, "outside_topic_scope"))
+                    continue
+                block = self._render(item, parts)
                 proposed = context + ("\n\n" if context else "") + block
                 cost = self._cost(proposed)
                 if cost > budget:
@@ -227,6 +260,8 @@ class Expander:
                     continue
                 context, used = proposed, cost
                 additions.append(item)
+                if item.rule:
+                    chunks.extend(self.parts[item.rule])
                 chunks.extend(parts)
                 frontier.append((item.target, item.when))
         return Expansion(

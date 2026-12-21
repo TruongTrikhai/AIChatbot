@@ -73,10 +73,17 @@ class VectorStore(ExitStack):
                 raise ValueError("Duplicate chunk")
             self.chunks[row["chunk_id"]] = row
 
-    def lookup(self, text: str, when: date) -> exact.Lookup:
-        return exact.lookup(self.chunks.values(), text, when)
+        self.change_dates = frozenset(
+            date.fromisoformat(day)
+            for r in self.chunks.values()
+            for day in (r["valid_from"], r["valid_to"])
+            if day
+        )
 
-    def _dense(self, text, when, limit):
+    def lookup(self, text: str, when: date, *, through=None) -> exact.Lookup:
+        return exact.lookup(self.chunks.values(), text, when, through=through)
+
+    def _dense(self, text, when, limit, **filters):
         if self.encoder is None:
             raise ValueError("E2/E3 require a BGE-M3 query encoder")
         vector = np.asarray(self.encoder(text), dtype=np.float32)
@@ -85,11 +92,24 @@ class VectorStore(ExitStack):
         if self.client is None:
             client = QdrantClient(path=str(settings.paths.qdrant_local_path))
             self.client = self.enter_context(closing(client))
-        return dense.search(self.client, self.config.collection_name, vector, when, limit)
+        return dense.search(
+            self.client, self.config.collection_name, vector, when, limit, **filters
+        )
 
-    def search(self, text: str, when: date, mode="E3", *, limit=None, rewritten=None) -> list[Hit]:
+    def search(
+        self,
+        text: str,
+        when: date,
+        mode="E3",
+        *,
+        limit=None,
+        rewritten=None,
+        through=None,
+        topics=(),
+    ) -> list[Hit]:
         """Keep original and optional rewrite as separate rankings with shared date."""
         exact.validate_request(text, when)
+        first, last = bm25.bounds(when, through)
         queries = {"original": text}
         if rewritten is not None:
             exact.validate_request(rewritten, when)
@@ -101,20 +121,33 @@ class VectorStore(ExitStack):
             if self.reranker is None:
                 raise ValueError("E4 requires a reranker")
             depth = _positive(cfg.top_k_rerank if limit is None else limit)
-            candidates = self.search(text, when, "E3", rewritten=rewritten)
+            candidates = self.search(
+                text, when, "E3", rewritten=rewritten, through=through, topics=topics
+            )
             return rerank(text, candidates, self.reranker, depth)
         sizes = {"E1": cfg.top_k_bm25, "E2": cfg.top_k_dense, "E3": cfg.top_k_fused}
         if mode not in sizes:
             raise ValueError("Unknown retrieval mode")
         limit = _positive(sizes[mode] if limit is None else limit)
+        lexical, semantic = {}, {}
+        if through:
+            lexical["through"] = semantic["through"] = through
+        if topics:
+            semantic["topics"] = topics
+            requested = set(topics)
+            lexical["eligible"] = {
+                cid for cid, r in self.chunks.items() if not requested.isdisjoint(r["topic_tags"])
+            }
         lists = {}
         for source, query in queries.items():
             if mode != "E2":
                 depth = _positive(cfg.top_k_bm25) if mode == "E3" else limit
-                lists[source + ".bm25"] = bm25.search(query, when, cfg.bm25_tokenizer, depth)
+                lists[source + ".bm25"] = bm25.search(
+                    query, when, cfg.bm25_tokenizer, depth, **lexical
+                )
             if mode != "E1":
                 depth = _positive(cfg.top_k_dense) if mode == "E3" else limit
-                lists[source + ".dense"] = self._dense(query, when, depth)
+                lists[source + ".dense"] = self._dense(query, when, depth, **semantic)
 
         hits = []
         for cid, vid, score, ranks, scores in rank(lists, hybrid=mode == "E3", k=cfg.rrf_k):
@@ -122,7 +155,9 @@ class VectorStore(ExitStack):
             if row is None or row["version_id"] != vid:
                 raise ValueError("Index does not match corpus")
             start, stop = bm25.interval(row)
-            if not start <= when.toordinal() < stop:
+            if topics and cid not in lexical["eligible"]:
+                raise ValueError("Index returned an excluded topic")
+            if not start <= first <= last < stop:
                 raise ValueError("Index returned an inactive chunk")
             hits.append(Hit(row, score, ranks, scores))
         return hits[:limit]

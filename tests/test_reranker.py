@@ -209,3 +209,26 @@ def test_paged_overflow_recovers_exact_chunks_without_changing_budget():
         list(exp.followups(extra, budget=10))
     with pytest.raises(ValueError):
         list(exp.followups(extra, budget=0))
+
+
+def test_saving_rule_and_old_target_travel_together():
+    nodes = {
+        "a": node("a"),
+        "old": node("b", stop=DAY.isoformat()),
+        "new": node("b", start=DAY.isoformat()),
+        "rule": node("r", start=DAY.isoformat(), transition=True),
+    }
+    exp, h = build(
+        nodes, [edge("a", "b")], {"rule": ["saving clause"], "old": ["historical passage"]}
+    )
+    rule = Transition("a", "b", "rule", OLD)
+    with pytest.raises(ValueError, match="Split"):
+        exp.expand([h["a"]], OLD, through=DAY)
+    full = exp.expand([h["a"]], DAY, transitions=[rule])
+    assert full.additions[0].rule_date == DAY and full.additions[0].when == OLD
+    assert [r["version_id"] for r in full.chunks] == ["rule", "old"]
+    assert "saving clause" in full.context and "historical passage" in full.context
+    short = exp.expand([h["a"]], DAY, transitions=[rule], budget=full.tokens - 1)
+    assert short.deferred and not short.chunks and not short.context
+    assert list(exp.followups(short, budget=full.tokens))[0].context == full.context
+    assert targets(exp.expand([h["a"]], DAY)) == ["new"]

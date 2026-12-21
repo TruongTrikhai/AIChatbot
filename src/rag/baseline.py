@@ -13,6 +13,16 @@ from src.rag.vector_store import Hit
 from src.rag.verifier import CheckedClaim, Citation, Claim, Identifier, StrictModel, Verifier
 
 
+DOMAIN_NAMES = {
+    "tax": "thuế",
+    "family": "hôn nhân và gia đình",
+    "land": "đất đai và nhà ở",
+    "criminal": "hình sự",
+    "procedure": "tố tụng",
+    "immigration": "xuất nhập cảnh",
+}
+
+
 class Selection(StrictModel):
     chunk_id: Identifier
 
@@ -21,6 +31,13 @@ class Response(StrictModel):
     action: Action
     reason_code: str
     applicable_date: date | None
+    query_date: date
+    event_date: date | None = None
+    event_start: date | None = None
+    event_end: date | None = None
+    periods: tuple[tuple[date, date], ...] = ()
+    excluded_topics: tuple[tuple[str, str], ...] = ()
+    scope_note: str = ""
     missing_facts: tuple[str, ...] = ()
     excluded_domains: tuple[str, ...] = ()
     attempts: tuple[str, ...] = ()
@@ -32,7 +49,8 @@ class Response(StrictModel):
     def answer(self):
         if self.action != "answer" or not all(c.verdict == "supported" for c in self.claims):
             return ""
-        return "\n".join(c.claim_text for c in self.claims)
+        text = "\n".join(c.claim_text for c in self.claims)
+        return text + "\n" + self.scope_note if self.scope_note else text
 
 
 SYSTEM = (
@@ -51,7 +69,23 @@ class Baseline:
         self.verifier = Verifier(store.chunks)
 
     def run(self, question, query_date, *, facts=Facts(), mode="E4"):
-        plan = self.router.route(question, query_date, facts=facts)
+        plan = self.router.route(
+            question, query_date, facts=facts, change_dates=self.store.change_dates
+        )
+        timing = plan.timing
+        notes = []
+        for name, reason in plan.excluded_topics:
+            topic = self.router.manifest.topics.get(name)
+            if topic and reason == "out_of_temporal_coverage":
+                end = f" đến {topic.supported_to:%d/%m/%Y}" if topic.supported_to else ""
+                notes.append(
+                    f"Chưa thể kết luận về {topic.label}. Dữ liệu hỗ trợ từ {topic.supported_from:%d/%m/%Y}{end}."
+                )
+            else:
+                notes.append(f"Chưa hỗ trợ chủ đề {topic.label if topic else name}.")
+        if plan.excluded_domains:
+            names = ", ".join(DOMAIN_NAMES[k] for k in plan.excluded_domains)
+            notes.append(f"Phần về {names} nằm ngoài phạm vi hỗ trợ.")
         when = plan.applicable_date
         attempts = []
 
@@ -60,6 +94,13 @@ class Baseline:
                 action=action,
                 reason_code=reason,
                 applicable_date=when,
+                query_date=query_date,
+                event_date=timing.event_date,
+                event_start=timing.event_start,
+                event_end=timing.event_end,
+                periods=tuple((p.start, p.end) for p in timing.periods),
+                excluded_topics=plan.excluded_topics,
+                scope_note=" ".join(notes),
                 missing_facts=plan.missing_facts,
                 excluded_domains=plan.excluded_domains,
                 attempts=tuple(attempts),
@@ -92,6 +133,11 @@ class Baseline:
             if self.store.chunks.get(row["chunk_id"]) != row:
                 return finish("abstain", "source_mismatch")
             doc = docs.get(row["doc_number"])
+            if plan.excluded_topics and doc and set(plan.topics).isdisjoint(doc.topics):
+                continue
+            if doc and len(plan.topics) > 1 and not set(plan.topics).issubset(doc.topics):
+                reason = "incomplete_topic_coverage"
+                continue
             if not doc or doc.official_source_url != row["source_url"]:
                 reason = "source_mismatch"
                 continue
@@ -107,7 +153,7 @@ class Baseline:
             if not candidates:
                 break
             payload = dict(
-                question=question,
+                question=plan.query.original_query,
                 applicable_date=when.isoformat(),
                 passages={cid: r["verbatim_text"] for cid, r in candidates.items()},
                 previous_error=attempts[-1] if attempts else None,
@@ -166,7 +212,9 @@ class Baseline:
         if result.verdict != "supported":
             return result
         # A single extract cannot cover an external exception or a required parent.
-        extra = self.expander.expand([Hit(row, 1.0, {}, {})], when, max_hops=1, budget=1200)
+        extra = self.expander.expand(
+            [Hit(row, 1.0, {}, {})], when, max_hops=1, budget=1200, **plan.filters
+        )
         if (
             extra.skipped
             or extra.deferred

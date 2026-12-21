@@ -1,14 +1,15 @@
 """Conservative six-action routing before retrieval and after evidence checks."""
 
 from dataclasses import dataclass, replace
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 import re
 from typing import Literal
 
 from src.ingestion.manifest import load_legal_manifest
-from src.rag.bm25 import DOCUMENT
-from src.rag.query_rewriter import FULL_DATE, QueryPair, normalize, rewrite
+from src.rag import temporal
+from src.rag.bm25 import DOCUMENT, normalize as normalize_number
+from src.rag.query_rewriter import QueryPair, normalize, rewrite
 
 Action = Literal["answer", "calculate", "clarify", "out_of_scope", "escalate", "abstain"]
 TOPICS = {
@@ -30,9 +31,6 @@ OUTSIDE = {
 DISPUTE = re.compile(
     r"giả mạo|giả chữ ký|giám định chữ ký|chứng cứ mâu thuẫn|chứng cứ trái ngược|"
     r"ai thắng kiện|tòa sẽ|bản nào (?:là )?thật|phán quyết|hồ sơ mâu thuẫn"
-)
-PAST = re.compile(
-    r"hồi trước|trước đây|cách đây|năm trước|ngày trước|ngày xưa|tháng trước|năm ngoái"
 )
 RULES = {
     "overtime": ("hourly_wage", "hours", "day_type", "night"),
@@ -61,9 +59,14 @@ class Facts:
     net_months: int | None = None
     average_salary_6_months: Decimal | None = None
 
+    event_date: date | None = None
+    event_start: date | None = None
+    event_end: date | None = None
+
     def __post_init__(self):
-        if self.applicable_date is not None and type(self.applicable_date) is not date:
-            raise ValueError("Expected a calendar date")
+        temporal.validate_dates(
+            self.event_date, self.event_start, self.event_end, self.applicable_date
+        )
         for value in (self.hourly_wage, self.hours, self.average_salary_6_months):
             if value is not None and (
                 not isinstance(value, Decimal) or not value.is_finite() or value <= 0
@@ -95,12 +98,26 @@ class Decision:
     reason: str
     topics: tuple[str, ...]
     excluded_domains: tuple[str, ...]
-    applicable_date: date | None
+    timing: temporal.Resolution
     missing_facts: tuple[str, ...] = ()
     calculation: str | None = None
     needs_evidence: bool = False
     facts: Facts = Facts()
     exact_lookup: bool = False
+    excluded_topics: tuple[tuple[str, str], ...] = ()
+
+    @property
+    def applicable_date(self):
+        return self.timing.applicable_date
+
+    @property
+    def filters(self):
+        window = {}
+        if self.timing.event_end:
+            window["through"] = self.timing.event_end
+        if self.excluded_topics:
+            window["topics"] = self.topics
+        return window
 
     @property
     def can_calculate(self):
@@ -110,13 +127,14 @@ class Decision:
         if not self.needs_evidence or self.applicable_date is None:
             raise ValueError("No pending retrieval")
         if self.exact_lookup:
-            return store.lookup(self.query.original_query, self.applicable_date)
+            return store.lookup(self.query.original_query, self.applicable_date, **self.filters)
         return store.search(
             self.query.original_query,
             self.applicable_date,
             mode,
             rewritten=self.query.rewritten_query,
             limit=limit,
+            **self.filters,
         )
 
 
@@ -124,30 +142,32 @@ def _matches(text, patterns):
     return tuple(k for k, p in patterns.items() if re.search(rf"\b(?:{p})\b", text))
 
 
-def _date(text, today):
-    text = DOCUMENT.sub(" ", text)
-    dates = set()
-    for token in FULL_DATE.findall(text):
-        parts = [int(x) for x in re.findall(r"\d+", token)]
-        if not re.match(r"\d{4}-", token):
-            parts.reverse()
-        try:
-            dates.add(date(*parts))
-        except ValueError:
-            return None
-    if "hôm nay" in text:
-        dates.add(today)
-    if "hôm qua" in text:
-        dates.add(today - timedelta(days=1))
-    if dates:
-        return next(iter(dates)) if len(dates) == 1 else None
-    # Do not treat a document number as a date or pick a day within a month.
-    if PAST.search(text) or re.search(
-        r"\b(?:năm \d{4}|tháng \d{1,2}(?![\d.,]|\s*(?:triệu|nghìn|đồng|vnd))|\d{1,2}/\d{4}|ngày \d+/\d+)\b",
-        text,
-    ):
+def _scope(text):
+    return text.replace("lương hưu", "hưu trí bhxh").replace("nghỉ việc riêng", "phép năm")
+
+
+def _supported_part(text, accepted, excluded):
+    """Only isolate independent requests. Never drop a condition from a combined question."""
+    if excluded and re.search(r"\b(?:nếu|trừ khi|với điều kiện|phụ thuộc|do đó|để tính)\b", text):
         return None
-    return today
+    parts = re.split(r"\s*(?:[;?]|\bvà\b|\bcòn\b)\s*", text)
+    kept = []
+    for part in parts:
+        if not part:
+            continue
+        topics = set(_matches(_scope(part), TOPICS))
+        if not topics and not _matches(part, OUTSIDE):
+            return None
+        if _matches(part, OUTSIDE) and re.search(r"\b(?:nếu|trừ khi|phụ thuộc|để tính)\b", part):
+            return None
+        if topics.intersection(excluded):
+            continue
+        if topics.intersection(accepted) and not _matches(part, OUTSIDE):
+            kept.append(part)
+    scoped = " và ".join(kept)
+    if set(_matches(_scope(scoped), TOPICS)) != set(accepted):
+        return None
+    return scoped
 
 
 def _overtime_facts(text, facts):
@@ -223,6 +243,7 @@ class QueryRouter:
         query_date: date,
         *,
         facts=Facts(),
+        change_dates=(),
         evidence: Literal[
             "pending",
             "verified",
@@ -242,7 +263,7 @@ class QueryRouter:
             raise ValueError("Invalid query date or evidence verdict")
         pair = rewrite(text)
         s = normalize(text)
-        scope = s.replace("lương hưu", "hưu trí bhxh").replace("nghỉ việc riêng", "phép năm")
+        scope = _scope(s)
         topics = _matches(scope, TOPICS)
         domains = _matches(s, OUTSIDE)
         if domains and (
@@ -255,7 +276,8 @@ class QueryRouter:
             )
         ):
             topics = ()
-        when = None
+        timing = temporal.Resolution(query_date, reason="not_requested")
+        excluded = ()
         exact = False
 
         def decision(action, reason, missing=(), rule=None):
@@ -265,12 +287,13 @@ class QueryRouter:
                 reason,
                 topics,
                 domains,
-                when,
+                timing,
                 tuple(missing),
                 rule,
                 action in {"answer", "calculate"} and evidence == "pending",
                 facts,
                 exact,
+                excluded,
             )
 
         article = bool(re.search(r"\bđiều\s*\d+", s))
@@ -291,13 +314,52 @@ class QueryRouter:
             return decision("clarify", "unclear_request", ("topic",))
         if DISPUTE.search(s):
             return decision("escalate", "case_specific_evidence")
-        when = facts.applicable_date or _date(s, query_date)
+        changes = {
+            day for doc in self.manifest.documents for day in (doc.valid_from, doc.valid_to) if day
+        }
+        changes.update(change_dates)
+        timing = temporal.resolve(
+            s,
+            query_date,
+            event_date=facts.event_date,
+            event_start=facts.event_start,
+            event_end=facts.event_end,
+            applicable_date=facts.applicable_date,
+            changes=changes,
+        )
+        when = timing.applicable_date
         if when is None:
-            return decision("clarify", "missing_or_ambiguous_date", ("event_date",))
-        for topic in topics:
-            covered, reason = self.manifest.check_topic_coverage(topic, when)
-            if not covered:
-                return decision("abstain", reason)
+            if timing.reason == "multiple_effective_periods":
+                if facts.event_start:
+                    return decision("abstain", timing.reason)
+                return decision("clarify", timing.reason, ("applicable_period",))
+            if timing.reason == "incomplete_event_interval":
+                missing = "event_start" if facts.event_end else "event_end"
+                return decision("clarify", timing.reason, (missing,))
+            return decision("clarify", timing.reason, ("event_date",))
+        if exact and not topics:
+            numbers = {normalize_number(m[0]) for m in DOCUMENT.finditer(s)}
+            documents = [
+                d for d in self.manifest.documents if normalize_number(d.doc_number) in numbers
+            ]
+            if len(documents) == 1:
+                doc = documents[0]
+                if len(doc.topics) == 1:
+                    topics = doc.topics
+                elif normalize(doc.doc_title).startswith("luật bảo hiểm xã hội"):
+                    # The act also carries secondary leave and termination tags.
+                    topics = ("social_insurance",)
+                elif not all(self.manifest.check_topic_coverage(t, when)[0] for t in doc.topics):
+                    return decision("clarify", "ambiguous_document_topic", ("topic",))
+        topics, excluded = temporal.coverage(self.manifest, topics, timing)
+        if excluded or (domains and topics):
+            if not topics:
+                return decision("abstain", excluded[0][1])
+            part = _supported_part(s, topics, {k for k, _ in excluded})
+            if not part or exact:
+                return decision("clarify", "separate_topics", ("topic",))
+            pair = rewrite(part)
+            s = part
         if evidence not in {"pending", "verified"}:
             return decision("abstain", evidence)
         if exact:
@@ -342,4 +404,4 @@ class QueryRouter:
             )
         ):
             return decision("clarify", "unknown_job", ("worker_group",))
-        return decision("answer", "in_scope")
+        return decision("answer", "partial_coverage" if excluded or domains else "in_scope")

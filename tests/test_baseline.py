@@ -141,3 +141,48 @@ def test_decline_and_outage_fail_closed(pipeline):
     assert pipeline.run(QUERY, DAY).reason_code == "insufficient_evidence"
     pipeline.generate.side_effect = TimeoutError()
     assert pipeline.run(QUERY, DAY).reason_code == "generator_unavailable"
+
+
+def test_expose_supported_window_and_keep_excluded_clause_out_of_prompt(pipeline):
+    from dataclasses import replace
+
+    manifest = pipeline.router.manifest
+    topics = dict(manifest.topics)
+    topics["social_insurance"] = replace(topics["social_insurance"], enabled=False)
+    pipeline.router.manifest = replace(manifest, topics=topics)
+    start = date(2026, 2, 1)
+    end = date(2026, 2, 4)
+    result = pipeline.run(
+        "Tôi hỏi về lương và BHXH", DAY, facts=Facts(event_start=start, event_end=end)
+    )
+    assert result.periods == ((start, end),) and result.query_date == DAY
+    assert result.applicable_date == result.event_start == start and result.event_end == end
+    assert result.excluded_topics == (("social_insurance", "topic_disabled"),)
+    assert "Chưa hỗ trợ" in result.answer
+    assert "bhxh" not in pipeline.store.search.call_args.args[0].casefold()
+    assert "bhxh" not in pipeline.generate.call_args.args[0][1]["content"].casefold()
+    assert pipeline.expander.expand.call_args.kwargs["through"] == end
+    assert Response.model_validate_json(result.model_dump_json()) == result
+
+
+def test_block_multi_period_and_out_of_history_before_generation(pipeline):
+    result = pipeline.run(
+        "BHTN", DAY, facts=Facts(event_start=date(2025, 12, 31), event_end=date(2026, 1, 2))
+    )
+    assert result.action == "abstain" and len(result.periods) == 2 and not result.answer
+    result = pipeline.run("BHXH 30/06/2025", DAY)
+    assert result.action == "abstain" and "01/07/2025" in result.scope_note
+    pipeline.generate.assert_not_called()
+    pipeline.store.search.assert_not_called()
+
+
+def test_do_not_generalize_one_document_to_two_distinct_topics(pipeline):
+    result = pipeline.run("Tôi muốn hỏi về lương và BHXH", DAY)
+    assert result.action == "abstain" and result.reason_code == "incomplete_topic_coverage"
+    pipeline.generate.assert_not_called()
+
+
+def test_scope_notice_names_outside_domain(pipeline):
+    result = pipeline.run("Cách trả lương và thuế thu nhập cá nhân", DAY)
+    assert result.answer and "thuế" in result.scope_note
+    assert "thuế" not in pipeline.store.search.call_args.args[0]
