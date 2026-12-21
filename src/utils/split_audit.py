@@ -51,6 +51,10 @@ def public():
 
 
 def inputs():
+    from src.training.eval_data import MANIFEST, PIN, PUBLIC, ROOT
+
+    if (ROOT / MANIFEST).exists() or (PUBLIC / PIN).exists():
+        raise RuntimeError("D17 replay closed. Use src.utils.freeze_splits to verify v1")
     return _read(INPUT), _read(PILOT), public()
 
 

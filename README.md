@@ -1,6 +1,6 @@
 # Temporal and Evidence-Aware Legal RAG — Vietnamese Labor Law QA
 
-> **Ngày 17 / 45** · 21/12/2026. Đã [rà trùng và chia 300 câu theo nhóm tình huống](docs/splits_d17.md) thành Dev 120, Blind Test 120 và hai tập thử thách 30/30. Tập phát hành chưa khóa và nhãn chưa được người duyệt độc lập.
+> **Ngày 18 / 45** · 21/12/2026. Đã [khóa bộ đánh giá v1](docs/freeze_d18.md). Dùng Dev 120 và Dev Adversarial 30 để phát triển. Giữ kín Blind Test 120 và Release Adversarial 30 đến Ngày 43. Chưa có người duyệt nhãn độc lập.
 > **Repository:** https://github.com/TruongTrikhai/AIChatbot  
 > **Cảnh báo phạm vi pháp lý:** Đây là **prototype nghiên cứu / hỗ trợ tra cứu thông tin**; nếu chưa có chuyên gia pháp lý thẩm định độc lập, hệ thống **không phải** dịch vụ tư vấn pháp luật được chứng nhận.
 
@@ -132,6 +132,8 @@ Ngày 15 đã [kiểm tra đủ 194 lượt vượt ngân sách trang đầu và
 Ngày 16 đã [kiểm tra mã trích dẫn và mốc hiệu lực trên 7.584 đoạn](docs/verifier_d16.md). Bản đầu chỉ hiển thị một đoạn nguyên văn đã kiểm tra. Việc đánh giá diễn giải, điều kiện và ngoại lệ sẽ tiếp tục ở Ngày 24.
 
 Ngày 17 đã [kiểm tra trùng lặp, cách ly và thay 16 câu](docs/splits_d17.md). Hai trăm năm mươi hai nhóm tình huống được giữ nguyên khi phân bổ. Bốn tệp câu hỏi, nhãn và nhật ký xét cặp chỉ lưu tại máy.
+
+Ngày 18 đã [đối chiếu và khóa bốn tệp](configs/split_manifest.json) với seed `20261217`. Từ Ngày 19, dùng `src.training.eval_data.load_dev()` để đọc tập phát triển. Xem [kiểm tra SHA-256 và quy tắc sử dụng](docs/freeze_d18.md).
 
 ### Theo dõi tài nguyên
 

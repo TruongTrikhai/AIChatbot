@@ -1,0 +1,136 @@
+{
+  "dataset_version": "v1",
+  "frozen_at": "2026-12-21T04:09:17.530514+00:00",
+  "groups": {
+    "blind_only": 24,
+    "families": 290,
+    "scenarios": 252
+  },
+  "restrictions": [
+    "AI labels lack independent human review",
+    "Similarity screening cannot rule out semantic overlap",
+    "Development splits only for tuning. No evaluation labels for training or mining",
+    "Release splits reserved for the single final evaluation after system freeze"
+  ],
+  "review": {
+    "annotator": "codex_ai",
+    "flagged_with_disposition_without_inline_recheck": 43,
+    "human_approved": 0,
+    "initial_review_counts": {
+      "claude-sonnet-5-5-medium": 194,
+      "codex_ai": 106,
+      "gemini-4-neon-medium": 194,
+      "qwen2.5-7b-instruct-q4_k_m-local": 90,
+      "qwen2.5-7b-q4": 16
+    },
+    "initially_flagged": 155,
+    "review_status": "ai_reviewed",
+    "reviewer": "codex_ai",
+    "temporal_followup_flags_retained": 21,
+    "temporal_followups": 30,
+    "total": 300,
+    "with_recheck": 114
+  },
+  "schema_version": 1,
+  "seed": 20261217,
+  "source": {
+    "allocation_audit_sha256": "60dd260417bd8308c5ebe939039dc8687496e0092901680a0fbe9fd4986df7da",
+    "corpus_sha256": "354c2160abf0d3d9d5f687b7e1c42b1b006adb137f5673baf3094d52fefeb3c1",
+    "holdout_config_sha256": "f44b1134ad06a803367cbfd0617ae1d97a0024bed899543e93bfc3b6cb893706",
+    "temporal_review_sha256": "c843a20cb3d635b90b6327497c5f8f712dcbcd97ad09975598fe6c6edf3e7fa8"
+  },
+  "splits": {
+    "blind_test": {
+      "bytes": 251770,
+      "file": "release/blind_test.jsonl",
+      "purpose": "final_only",
+      "review": {
+        "annotator": "codex_ai",
+        "flagged_with_disposition_without_inline_recheck": 1,
+        "human_approved": 0,
+        "initial_review_counts": {
+          "claude-sonnet-5-5-medium": 98,
+          "codex_ai": 22,
+          "gemini-4-neon-medium": 98,
+          "qwen2.5-7b-instruct-q4_k_m-local": 17,
+          "qwen2.5-7b-q4": 5
+        },
+        "initially_flagged": 51,
+        "review_status": "ai_reviewed",
+        "reviewer": "codex_ai",
+        "with_recheck": 51
+      },
+      "rows": 120,
+      "scenario_groups": 91,
+      "sha256": "7083ce5f7d1040f185405a3090f36fc45600eebe404ae5e0a684ccf60e624819"
+    },
+    "dev": {
+      "bytes": 253056,
+      "file": "development/dev.jsonl",
+      "purpose": "development",
+      "review": {
+        "annotator": "codex_ai",
+        "flagged_with_disposition_without_inline_recheck": 0,
+        "human_approved": 0,
+        "initial_review_counts": {
+          "claude-sonnet-5-5-medium": 96,
+          "codex_ai": 24,
+          "gemini-4-neon-medium": 96,
+          "qwen2.5-7b-instruct-q4_k_m-local": 18,
+          "qwen2.5-7b-q4": 6
+        },
+        "initially_flagged": 56,
+        "review_status": "ai_reviewed",
+        "reviewer": "codex_ai",
+        "with_recheck": 57
+      },
+      "rows": 120,
+      "scenario_groups": 101,
+      "sha256": "dcb57def6eb6948b60103c5cfc6daeeec8a0ec29447c3a2a14f3c5b6eb0cb5f4"
+    },
+    "dev_adversarial": {
+      "bytes": 66681,
+      "file": "development/dev_adversarial.jsonl",
+      "purpose": "development",
+      "review": {
+        "annotator": "codex_ai",
+        "flagged_with_disposition_without_inline_recheck": 19,
+        "human_approved": 0,
+        "initial_review_counts": {
+          "codex_ai": 30,
+          "qwen2.5-7b-instruct-q4_k_m-local": 27,
+          "qwen2.5-7b-q4": 3
+        },
+        "initially_flagged": 22,
+        "review_status": "ai_reviewed",
+        "reviewer": "codex_ai",
+        "with_recheck": 3
+      },
+      "rows": 30,
+      "scenario_groups": 30,
+      "sha256": "698d2666df9851e26329da1d953235b41c615f74acf8428d436a5d644b0b0c6e"
+    },
+    "release_adversarial": {
+      "bytes": 67749,
+      "file": "release/release_adversarial.jsonl",
+      "purpose": "final_only",
+      "review": {
+        "annotator": "codex_ai",
+        "flagged_with_disposition_without_inline_recheck": 23,
+        "human_approved": 0,
+        "initial_review_counts": {
+          "codex_ai": 30,
+          "qwen2.5-7b-instruct-q4_k_m-local": 28,
+          "qwen2.5-7b-q4": 2
+        },
+        "initially_flagged": 26,
+        "review_status": "ai_reviewed",
+        "reviewer": "codex_ai",
+        "with_recheck": 3
+      },
+      "rows": 30,
+      "scenario_groups": 30,
+      "sha256": "597a833a6e5661e0d0837f908a76cf180ea14dc88afd08461b3bf8d4d4c8b4dd"
+    }
+  }
+}

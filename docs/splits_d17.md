@@ -48,6 +48,8 @@ Mỗi ô liệt kê số câu theo thứ tự ở cột đầu. Kết quả ki�
 
 ## Chạy lại trước khi khóa
 
+**Cập nhật Ngày 18.** Bản v1 đã khóa. Các lệnh tái tạo dữ liệu bên dưới chỉ áp dụng cho giai đoạn trước khi khóa. Hiện dùng [lệnh kiểm tra bản v1](freeze_d18.md) để đối chiếu mà không cần mở nhãn phát hành.
+
 Dùng seed `20261217`. Với các nhóm thông thường, thuật toán thử 12.000 thứ tự bằng bộ sinh số cục bộ, loại phương án thiếu chỉ tiêu và chọn phương án có tổng bình phương chênh lệch giữa hai tập chia cho tổng số câu của từng hạng mục thấp nhất trong các phương án đã thử.
 
 ```powershell
