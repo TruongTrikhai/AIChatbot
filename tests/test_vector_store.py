@@ -142,10 +142,10 @@ def test_modes_and_rewrite(store, monkeypatch):
     assert len(hits) == 1 and hits[0].chunk["chunk_id"] == "b"
     assert len(hits[0].ranks) == 4
     assert calls[2:] == [
-        ("b", "q", DAY, "whitespace", 20),
-        ("d", DAY, 20),
-        ("b", "r", DAY, "whitespace", 20),
-        ("d", DAY, 20),
+        ("b", "q", DAY, "whitespace", 40),
+        ("d", DAY, 40),
+        ("b", "r", DAY, "whitespace", 40),
+        ("d", DAY, 40),
     ]
     assert len(store.search("q", DAY, rewritten="q")[0].ranks) == 2
 

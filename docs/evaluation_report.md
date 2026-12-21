@@ -68,6 +68,8 @@ Codex đối chiếu câu hỏi, hành động mong đợi và đáp án tham ch
 
 ### Phép đo truy xuất độc lập
 
+[Ngày 23 đã so sánh E1–E6a](ablation_d23.md) với cả truy vấn gốc và truy vấn viết lại. [Bảng số liệu](ablation_d23.json) lưu cấu hình chỉ mục và các phép đo trên cùng 93 câu cần căn cứ. Phần dưới giữ nguyên phép đo đối chứng Ngày 19.
+
 E1 dùng BM25 `whitespace` trên chỉ mục Ngày 12, câu gốc và **ngày áp dụng lấy từ nhãn**. Không viết lại truy vấn, xếp hạng lại hay sinh câu trả lời từ kết quả E1. Phép đo này chưa bao gồm lỗi suy ra ngày. Độ trễ P50/P95 của truy vấn BM25 là 201/406 ms khi máy cũng chạy mô hình.
 
 | k | Hit@k | Evidence Recall@k | All-Required-Evidence@k | MRR@k |

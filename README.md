@@ -1,6 +1,6 @@
 # Temporal and Evidence-Aware Legal RAG — Vietnamese Labor Law QA
 
-> **Ngày 22 / 45** · 21/12/2026. [Hội thoại nhiều lượt](docs/conversation_d22.md) cho phép sửa dữ kiện và kiểm tra lại mốc áp dụng theo từng phiên. Đã kiểm tra cả 6 hành động trên 22 câu giả lập và truy xuất theo ngày trên 6 hội thoại. Giữ kín Blind Test 120 và Release Adversarial 30 đến Ngày 43.
+> **Ngày 23 / 45** · 21/12/2026. [Đã so sánh E1–E6a trên Dev](docs/ablation_d23.md). Mở rộng điều khoản cha và dẫn chiếu tìm đủ căn cứ trong top 10 cho 65/93 câu. Với toàn bộ ngữ cảnh 2.400 token, kết quả là 69/93. Giữ kín Blind Test 120 và Release Adversarial 30 đến Ngày 43.
 > **Repository:** https://github.com/TruongTrikhai/AIChatbot  
 > **Cảnh báo phạm vi pháp lý:** Đây là **prototype nghiên cứu / hỗ trợ tra cứu thông tin**; nếu chưa có chuyên gia pháp lý thẩm định độc lập, hệ thống **không phải** dịch vụ tư vấn pháp luật được chứng nhận.
 
@@ -142,6 +142,8 @@ Ngày 20 đã [tách ngày hỏi, ngày sự kiện và ngày áp dụng](docs/t
 Ngày 21 đã [rà 209 dẫn chiếu và 43 đoạn chuyển tiếp](docs/provision_review_d21.md), [kiểm tra các mốc sửa đổi và dẫn chiếu](docs/reference_review_d20.md). Nguồn bổ sung dùng để đối chiếu riêng. Bản v1 và các tập đánh giá giữ nguyên.
 
 Ngày 22 đã [tích hợp trạng thái hội thoại vào Baseline](docs/conversation_d22.md). Mỗi lần sửa đều chạy lại bộ định tuyến và bộ lọc thời gian. Phiên được lưu trong RAM và hết hạn sau 30 phút không hoạt động.
+
+Ngày 23 đã [chọn cấu hình truy xuất trên Dev](docs/ablation_d23.md) dùng BM25 whitespace, 40 ứng viên mỗi nguồn, RRF 20, xếp hạng lại 25 đoạn. [Số liệu đầy đủ](docs/ablation_d23.json) gồm đối chứng cùng ngân sách và kiểm tra chéo theo nhóm.
 
 ### Theo dõi tài nguyên
 

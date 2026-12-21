@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 import subprocess
 
+from configs.settings import D13_RETRIEVAL
 from src.rag import dense, reranker
 from src.rag.expansion import Expander
 from src.rag.vector_store import Hit, VectorStore
@@ -109,7 +110,7 @@ def sweep(expander, budget):
 
 
 def run(python=None, prepare=False, cloud=None, full=False):
-    with VectorStore() as store:
+    with VectorStore(config=D13_RETRIEVAL) as store:
         _, _, probes = dense.load(list(store.chunks.values()), dense.WORK / "local")
         store.encoder = probes.__getitem__
         hits = {q: store.search(q, DAY) for q in probes}

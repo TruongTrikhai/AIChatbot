@@ -91,12 +91,13 @@ class RetrievalConfig:
     collection_name: str = os.getenv("QDRANT_COLLECTION", "vn_labor_corpus_v1_bge_m3")
     qdrant_url: str = os.getenv("QDRANT_URL", "")
     qdrant_api_key: str = field(default_factory=lambda: os.getenv("QDRANT_API_KEY", ""), repr=False)
-    bm25_tokenizer: str = "whitespace"  # Benchmark lại ở D12-D23 (V21-06)
-    top_k_dense: int = 20
-    top_k_bm25: int = 20
+    # D23 Dev selection, bound to the v1 analyzer in docs/ablation_d23.json.
+    bm25_tokenizer: str = "whitespace"
+    top_k_dense: int = 40
+    top_k_bm25: int = 40
     top_k_fused: int = 25
     top_k_rerank: int = 5
-    rrf_k: int = 60
+    rrf_k: int = 20
     expansion_token_budget: int = 1200
     expansion_max_hops: int = 1
 
@@ -126,3 +127,6 @@ class Settings:
 
 
 settings = Settings()
+
+# Historical D14 logits were computed over these exact E3 candidate lists.
+D13_RETRIEVAL = RetrievalConfig(top_k_dense=20, top_k_bm25=20, rrf_k=60)

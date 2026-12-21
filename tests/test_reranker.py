@@ -4,6 +4,7 @@ import math
 import numpy as np
 import pytest
 
+from configs.settings import D13_RETRIEVAL, settings
 from src.ingestion.reference_graph import ReferenceGraph, Transition
 from src.rag import bm25, dense
 from src.rag.expansion import Expander
@@ -57,7 +58,10 @@ def targets(extra):
     return [a.target for a in extra.additions]
 
 
-def test_e4_uses_full_fusion_list_and_original_query(monkeypatch):
+@pytest.mark.parametrize(
+    ("cfg", "expected"), [(D13_RETRIEVAL, 2 / 62), (settings.retrieval, 2 / 22)]
+)
+def test_e4_uses_full_fusion_list_and_original_query(monkeypatch, cfg, expected):
     exp, hits = build({"a": node("a"), "b": node("b"), "c": node("c")}, [])
     monkeypatch.setattr(bm25, "search", lambda *a: [("a-0", "a", 9), ("b-0", "b", 5)])
     monkeypatch.setattr(dense, "search", lambda *a: [("a-0", "a", 0.91), ("c-0", "c", 0.88)])
@@ -67,6 +71,7 @@ def test_e4_uses_full_fusion_list_and_original_query(monkeypatch):
         return [-1, 2, 2]
 
     with VectorStore(
+        config=cfg,
         rows=exp.chunks.values(),
         client=object(),
         encoder=lambda q: np.ones(1024) / 32,
@@ -74,7 +79,7 @@ def test_e4_uses_full_fusion_list_and_original_query(monkeypatch):
     ) as store:
         result = store.search("query", DAY, "E4", limit=2, rewritten="alternate")
         assert [h.chunk["version_id"] for h in result] == ["b", "c"]
-        assert result[0].score == 2 and result[0].scores["E3"] == pytest.approx(2 / 62)
+        assert result[0].score == 2 and result[0].scores["E3"] == pytest.approx(expected)
         assert result[0].ranks["E3"] == 2 and result[0].ranks["rewritten.bm25"] == 2
         assert hits["b"].scores == {}
 
