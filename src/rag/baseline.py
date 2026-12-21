@@ -8,7 +8,10 @@ from typing import Callable
 
 from pydantic import ValidationError
 
+from src.ingestion.dated_references import DatedGraph
 from src.rag import transitions
+from src.rag.calculator import Calculator, CalculatorRefusal, CalculationResult
+from src.rag.l4 import L4Gate
 from src.rag.conversation import Conversations, clarification
 from src.rag.exact import Lookup
 from src.rag.query_router import Action, Facts, QueryRouter
@@ -46,6 +49,7 @@ class Response(StrictModel):
     excluded_domains: tuple[str, ...] = ()
     attempts: tuple[str, ...] = ()
     claims: tuple[CheckedClaim, ...] = ()
+    calculation: CalculationResult | None = None
     source_url: str | None = None
     temporal_scope: str | None = None
     review_urls: tuple[str, ...] = ()
@@ -58,6 +62,9 @@ class Response(StrictModel):
 
     @property
     def answer(self):
+        if self.action == "calculate" and self.calculation is not None:
+            text = self.calculation.explanation
+            return text + "\n" + self.scope_note if self.scope_note else text
         if self.action != "answer" or not all(c.verdict == "supported" for c in self.claims):
             return ""
         text = "\n".join(c.claim_text for c in self.claims)
@@ -72,12 +79,21 @@ SYSTEM = (
 
 
 class Baseline:
-    def __init__(self, store, expander, generate: Callable[[list, dict], str], *, router=None):
+    def __init__(
+        self, store, expander, generate: Callable[[list, dict], str], *, router=None, calculator=None
+    ):
         self.store = store
         self.expander = expander
         self.generate = generate
         self.router = router or QueryRouter()
         self.verifier = Verifier(store.chunks)
+        gate = None
+        graph = getattr(expander, "graph", None)
+        if isinstance(graph, DatedGraph):
+            gate = L4Gate(graph, getattr(expander, "count", None))
+        self.calculator = calculator or Calculator(
+            store.chunks, manifest=self.router.manifest, gate=gate
+        )
 
     def run(self, question, query_date, *, facts=Facts(), mode="E4"):
         plan = self.router.route(
@@ -200,7 +216,35 @@ class Baseline:
                 )
             return finish("abstain", "transition_requires_review")
         if plan.action == "calculate":
-            return finish("abstain", "calculator_pending")
+            try:
+                result = self.calculator.calculate(
+                    plan.calculation, plan.facts, when, query_date=query_date
+                )
+            except CalculatorRefusal as exc:
+                attempts.append(exc.reason_code)
+                return finish("abstain", exc.reason_code)
+            claims = tuple(
+                CheckedClaim(
+                    claim_id=f"calc-b{i}",
+                    claim_text=b.quote,
+                    evidence_version_ids=(b.version_id,),
+                    citations=(
+                        Citation(chunk_id=b.chunk_id, doc_number=b.doc_number, quote=b.quote),
+                    ),
+                    verdict="supported",
+                    reason_code="calculator_legal_basis",
+                    level="L4",
+                )
+                for i, b in enumerate(result.basis, 1)
+            )
+            attempts.append("calculated_" + result.rule_id)
+            return finish(
+                "calculate",
+                "calculated_" + result.rule_id,
+                calculation=result,
+                claims=claims,
+                source_url=result.basis[0].source_url if result.basis else None,
+            )
         hits = plan.retrieve(self.store, mode, limit=5)
         if isinstance(hits, Lookup):
             if hits.status != "found":

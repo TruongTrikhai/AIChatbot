@@ -56,6 +56,7 @@ class Facts:
     credited_months: int | None = None
     category: str | None = None
     seniority_days: int | None = None
+    completed_years: int | None = None
     eligible: bool | None = None
     net_months: int | None = None
     average_salary_6_months: Decimal | None = None
@@ -85,6 +86,7 @@ class Facts:
         for value in (
             self.credited_months,
             self.seniority_days,
+            self.completed_years,
             self.net_months,
             self.work_region,
             self.tenure_months,
@@ -394,6 +396,8 @@ class QueryRouter:
             if rule == "severance" and facts.eligible is False:
                 return decision("answer", "ineligible_for_calculation")
             missing = [k for k in RULES[rule] if getattr(facts, k) is None]
+            if rule == "annual_leave" and facts.completed_years is not None:
+                missing = [k for k in missing if k != "seniority_days"]
             if missing:
                 return decision("clarify", "missing_calculation_inputs", missing, rule)
             return decision("calculate", "calculator_inputs_present", rule=rule)

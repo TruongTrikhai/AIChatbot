@@ -1,6 +1,6 @@
 # Temporal and Evidence-Aware Legal RAG — Vietnamese Labor Law QA
 
-> **Ngày 23 / 45** · 21/12/2026. [Đã so sánh E1–E6a trên Dev](docs/ablation_d23.md). Mở rộng điều khoản cha và dẫn chiếu tìm đủ căn cứ trong top 10 cho 65/93 câu. Với toàn bộ ngữ cảnh 2.400 token, kết quả là 69/93. Giữ kín Blind Test 120 và Release Adversarial 30 đến Ngày 43.
+> **Ngày 24 / 45** · 22/12/2026. [Đã so sánh NLI đa ngôn ngữ với bộ chấm rubric](docs/verifier_d24.md) trên 34 ca giả lập và nối [máy tính theo quy tắc](docs/verifier_d24.md) cho OT, phép năm, trợ cấp thôi việc vào Baseline. Trên 17 ca báo cáo, rubric đúng 16/17 và NLI 15/17; nhãn vẫn `pending_human`, kết quả chỉ tạm thời. Giữ kín Blind Test 120 và Release Adversarial 30 đến Ngày 43.
 > **Repository:** https://github.com/TruongTrikhai/AIChatbot  
 > **Cảnh báo phạm vi pháp lý:** Đây là **prototype nghiên cứu / hỗ trợ tra cứu thông tin**; nếu chưa có chuyên gia pháp lý thẩm định độc lập, hệ thống **không phải** dịch vụ tư vấn pháp luật được chứng nhận.
 
@@ -144,6 +144,8 @@ Ngày 21 đã [rà 209 dẫn chiếu và 43 đoạn chuyển tiếp](docs/provis
 Ngày 22 đã [tích hợp trạng thái hội thoại vào Baseline](docs/conversation_d22.md). Mỗi lần sửa đều chạy lại bộ định tuyến và bộ lọc thời gian. Phiên được lưu trong RAM và hết hạn sau 30 phút không hoạt động.
 
 Ngày 23 đã [chọn cấu hình truy xuất trên Dev](docs/ablation_d23.md) dùng BM25 whitespace, 40 ứng viên mỗi nguồn, RRF 20, xếp hạng lại 25 đoạn. [Số liệu đầy đủ](docs/ablation_d23.json) gồm đối chứng cùng ngân sách và kiểm tra chéo theo nhóm.
+
+Ngày 24 đã [đo NLI đa ngôn ngữ so với bộ chấm rubric](docs/verifier_d24.md) trên cùng 34 ca đến bước ngữ nghĩa, tách 17 ca chọn ngưỡng với 17 ca báo cáo; [số liệu tổng hợp](docs/verifier_d24.json) vẫn mang trạng thái `pending_human`. Đã nối máy tính theo quy tắc (OT, phép năm, trợ cấp thôi việc) vào nhánh `calculator_pending` và thêm cổng điều kiện L4 có giới hạn cạnh/token.
 
 ### Theo dõi tài nguyên
 

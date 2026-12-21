@@ -1,0 +1,439 @@
+"""D24 deterministic calculator: metadata, arithmetic, boundaries and fail-closed evidence."""
+
+from datetime import date, timedelta
+from decimal import Decimal
+from hashlib import sha256
+from unittest.mock import Mock
+
+import pytest
+
+from src.ingestion.manifest import load_legal_manifest
+from src.rag.baseline import Baseline
+from src.rag.calculator import (
+    RULE_SPECS,
+    Calculator,
+    CalculatorRefusal,
+)
+from src.rag.query_router import Facts
+from src.rag.vector_store import VectorStore
+
+DAY = date(2026, 12, 21)
+MANIFEST = load_legal_manifest()
+
+
+def _doc_number(version_id):
+    if version_id.startswith("45-2019-QH14_"):
+        return "45/2019/QH14"
+    if version_id.startswith("145-2020-ND-CP_"):
+        return "145/2020/NĐ-CP"
+    raise AssertionError(version_id)
+
+
+def basis_chunks():
+    docs = {d.doc_number: d for d in MANIFEST.documents}
+    chunks = {}
+    for spec in RULE_SPECS.values():
+        for vid in spec.legal_basis_ids:
+            doc = docs[_doc_number(vid)]
+            text = f"Văn bản giả lập cho mã phiên bản {vid}."
+            chunk_id = vid + "_c01"
+            chunks[chunk_id] = {
+                "chunk_id": chunk_id,
+                "version_id": vid,
+                "provision_id": vid[:-3],
+                "doc_number": doc.doc_number,
+                "doc_title": doc.doc_title,
+                "hierarchy_path": ["Điều giả lập"],
+                "verbatim_text": text,
+                "content_hash": sha256(text.encode()).hexdigest(),
+                "valid_from": "2021-01-01",
+                "valid_to": None,
+                "source_url": doc.official_source_url,
+                "last_verified_at": doc.last_verified_at.isoformat(),
+                "transitional_rules": [],
+                "topic_tags": list(doc.topics),
+            }
+    return chunks
+
+
+@pytest.fixture()
+def chunks():
+    return basis_chunks()
+
+
+@pytest.fixture()
+def calc(chunks):
+    return Calculator(chunks)
+
+
+def overtime(calc, **kw):
+    facts = Facts(
+        hourly_wage=kw.get("hourly_wage", Decimal("80000")),
+        hours=kw.get("hours", Decimal("2.5")),
+        day_type=kw.get("day_type", "ordinary"),
+        night=kw.get("night", False),
+    )
+    return calc.calculate("overtime", facts, kw.get("when", DAY), query_date=DAY)
+
+
+def test_rule_dossiers_are_complete_and_allowlisted():
+    assert set(RULE_SPECS) == {"overtime", "annual_leave", "severance"}
+    for spec in RULE_SPECS.values():
+        assert spec.rule_version and spec.valid_from <= DAY
+        assert spec.legal_basis_ids and len(set(spec.legal_basis_ids)) == len(spec.legal_basis_ids)
+        assert spec.required_inputs and spec.units["result"]
+        assert spec.rounding_rule and spec.formula
+        for name in spec.required_inputs:
+            assert name in spec.units
+    assert RULE_SPECS["overtime"].valid_from == date(2024, 7, 1)
+    assert RULE_SPECS["annual_leave"].valid_from == date(2021, 2, 1)
+    assert RULE_SPECS["severance"].valid_from == date(2021, 2, 1)
+
+
+def test_unknown_rule_never_executes(calc):
+    with pytest.raises(CalculatorRefusal) as caught:
+        calc.calculate("eval", Facts(), DAY)
+    assert caught.value.reason_code == "unknown_calculation_rule"
+
+
+@pytest.mark.parametrize(
+    ("day_type", "night", "expected"),
+    [
+        ("ordinary", False, "300000"),
+        ("weekly_rest", False, "400000"),
+        ("holiday", False, "600000"),
+        ("ordinary", True, "400000"),
+        ("weekly_rest", True, "540000"),
+        ("holiday", True, "780000"),
+    ],
+)
+def test_overtime_rates(calc, day_type, night, expected):
+    result = overtime(calc, day_type=day_type, night=night)
+    assert result.rule_id == "overtime"
+    assert result.unit == "VND" and Decimal(result.result) == Decimal(expected)
+    assert "80000" in result.inputs["hourly_wage"]
+    assert set(result.legal_basis_ids).issubset(RULE_SPECS["overtime"].legal_basis_ids)
+    assert len(result.basis) == len(result.legal_basis_ids)
+    assert all(b.quote and b.chunk_id for b in result.basis)
+
+
+def test_overtime_decimal_rounding_has_no_float_drift(calc):
+    result = overtime(calc, hourly_wage=Decimal("33333"), hours=Decimal("1.333"))
+    assert result.result == "66649.33"
+    assert result.rounding_rule.startswith("Không làm tròn trung gian")
+    assert "66.649,33" in result.explanation
+
+
+def test_overtime_invalid_inputs_are_refused(calc):
+    facts = Facts(
+        hourly_wage=Decimal("80000"),
+        hours=Decimal("24.5"),
+        day_type="ordinary",
+        night=False,
+    )
+    with pytest.raises(CalculatorRefusal) as caught:
+        calc.calculate("overtime", facts, DAY, query_date=DAY)
+    assert caught.value.reason_code == "invalid_calculation_inputs"
+    with pytest.raises(CalculatorRefusal) as caught:
+        calc.calculate("overtime", Facts(hourly_wage=Decimal("80000")), DAY, query_date=DAY)
+    assert caught.value.reason_code == "missing_calculation_inputs"
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"hourly_wage": Decimal("NaN")},
+        {"hourly_wage": Decimal("0")},
+        {"hours": Decimal("-1")},
+        {"day_type": "weekday"},
+    ],
+)
+def test_facts_rejects_bad_overtime_values(kwargs):
+    with pytest.raises(ValueError):
+        Facts(**kwargs)
+
+
+def test_overtime_missing_field_is_refused(calc):
+    with pytest.raises(CalculatorRefusal) as caught:
+        calc.calculate("overtime", Facts(hours=Decimal("2")), DAY, query_date=DAY)
+    assert caught.value.reason_code == "missing_calculation_inputs"
+
+
+def test_overtime_date_boundary(calc):
+    assert overtime(calc, when=date(2024, 7, 1)).result == "300000"
+    with pytest.raises(CalculatorRefusal) as caught:
+        overtime(calc, when=date(2024, 6, 30))
+    assert caught.value.reason_code == "rule_not_valid_for_date"
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "expected"),
+    [
+        ({"credited_months": 12, "category": "normal", "completed_years": 0}, "12"),
+        ({"credited_months": 12, "category": "hazardous", "completed_years": 0}, "14"),
+        ({"credited_months": 12, "category": "especially_hazardous", "completed_years": 0}, "16"),
+        ({"credited_months": 12, "category": "hazardous", "completed_years": 6}, "15"),
+        ({"credited_months": 12, "category": "hazardous", "completed_years": 11}, "16"),
+        ({"credited_months": 12, "category": "normal", "completed_years": 5}, "13"),
+        ({"credited_months": 8, "category": "normal", "seniority_days": 0}, "8"),
+        ({"credited_months": 8, "category": "normal", "completed_years": 0}, "8"),
+        ({"credited_months": 6, "category": "hazardous", "completed_years": 0}, "7"),
+        ({"credited_months": 4, "category": "normal", "completed_years": 0}, "4"),
+        ({"credited_months": 1, "category": "hazardous", "completed_years": 0}, "1.17"),
+        ({"credited_months": 12, "category": "normal", "completed_years": 5}, "13"),
+    ],
+)
+def test_annual_leave_values_and_boundaries(calc, kwargs, expected):
+    facts = Facts(**kwargs)
+    result = calc.calculate("annual_leave", facts, DAY, query_date=DAY)
+    assert result.unit == "day"
+    assert Decimal(result.result) == Decimal(expected)
+
+
+def test_annual_leave_requires_seniority_input_and_rejects_conflicts(calc):
+    with pytest.raises(CalculatorRefusal) as caught:
+        calc.calculate(
+            "annual_leave", Facts(credited_months=12, category="normal"), DAY, query_date=DAY
+        )
+    assert caught.value.reason_code == "missing_calculation_inputs"
+    with pytest.raises(CalculatorRefusal) as caught:
+        calc.calculate(
+            "annual_leave",
+            Facts(credited_months=12, category="normal", completed_years=6, seniority_days=0),
+            DAY,
+            query_date=DAY,
+        )
+    assert caught.value.reason_code == "invalid_calculation_inputs"
+
+
+@pytest.mark.parametrize("months", [0, 13])
+def test_annual_leave_bad_month_count(calc, months):
+    with pytest.raises(CalculatorRefusal) as caught:
+        calc.calculate(
+            "annual_leave",
+            Facts(credited_months=months, category="normal", seniority_days=0),
+            DAY,
+            query_date=DAY,
+        )
+    assert caught.value.reason_code == "invalid_calculation_inputs"
+
+
+@pytest.mark.parametrize(
+    ("months", "result_vnd"),
+    [
+        (0, "0"),
+        (6, "1750000"),
+        (7, "3500000"),
+        (12, "3500000"),
+        (20, "7000000"),
+        (19, "7000000"),
+        (32, "10500000"),
+    ],
+)
+def test_severance_thresholds(calc, months, result_vnd):
+    facts = Facts(
+        eligible=True, net_months=months, average_salary_6_months=Decimal("7000000")
+    )
+    result = calc.calculate("severance", facts, DAY, query_date=DAY)
+    assert result.unit == "VND" and Decimal(result.result) == Decimal(result_vnd)
+
+
+def test_severance_requires_confirmed_eligibility(calc):
+    facts = Facts(
+        eligible=False, net_months=20, average_salary_6_months=Decimal("7000000")
+    )
+    with pytest.raises(CalculatorRefusal) as caught:
+        calc.calculate("severance", facts, DAY, query_date=DAY)
+    assert caught.value.reason_code == "eligibility_not_established"
+    with pytest.raises(CalculatorRefusal) as caught:
+        calc.calculate("severance", Facts(eligible=True, net_months=20), DAY, query_date=DAY)
+    assert caught.value.reason_code == "missing_calculation_inputs"
+
+
+def test_severance_rounds_only_at_the_end(calc):
+    facts = Facts(
+        eligible=True, net_months=6, average_salary_6_months=Decimal("7000001")
+    )
+    result = calc.calculate("severance", facts, DAY, query_date=DAY)
+    assert result.result == "1750000.25"
+
+
+def test_missing_basis_blocks_calculation(chunks):
+    chunks.pop("45-2019-QH14_D98_K1_da_v1_c01")
+    calc = Calculator(chunks)
+    with pytest.raises(CalculatorRefusal) as caught:
+        overtime(calc)
+    assert caught.value.reason_code == "legal_basis_unavailable"
+
+
+def test_changed_hash_blocks_calculation(chunks):
+    chunks["45-2019-QH14_D98_K1_da_v1_c01"]["content_hash"] = "0" * 64
+    with pytest.raises(CalculatorRefusal) as caught:
+        overtime(Calculator(chunks))
+    assert caught.value.reason_code == "legal_basis_hash_mismatch"
+
+
+def test_wrong_source_url_blocks_calculation(chunks):
+    chunks["45-2019-QH14_D98_K1_da_v1_c01"]["source_url"] = "https://example.invalid/fake"
+    with pytest.raises(CalculatorRefusal) as caught:
+        overtime(Calculator(chunks))
+    assert caught.value.reason_code == "legal_basis_source_mismatch"
+
+
+def test_outdated_verification_blocks_calculation(calc):
+    with pytest.raises(CalculatorRefusal) as caught:
+        calc.calculate(
+            "overtime",
+            Facts(
+                hourly_wage=Decimal("80000"),
+                hours=Decimal("1"),
+                day_type="ordinary",
+                night=False,
+            ),
+            DAY,
+            query_date=DAY + timedelta(days=31),
+        )
+    assert caught.value.reason_code == "legal_basis_stale"
+
+
+def test_inactive_basis_version_blocks_calculation(chunks):
+    chunks["45-2019-QH14_D98_K1_da_v1_c01"]["valid_to"] = "2025-01-01"
+    with pytest.raises(CalculatorRefusal) as caught:
+        overtime(Calculator(chunks))
+    assert caught.value.reason_code == "legal_basis_inactive"
+
+
+def _pipeline(chunks):
+    store = VectorStore(rows=list(chunks.values()))
+    expander = Mock()
+    generate = Mock(side_effect=AssertionError("calculator must not call the model"))
+    return Baseline(store, expander, generate)
+
+
+def test_baseline_natural_question_runs_calculator_without_llm(chunks):
+    pipeline = _pipeline(chunks)
+    result = pipeline.run(
+        "Tính tiền tăng ca 2,5 giờ ban ngày ngày thường với lương 48.000 đồng/giờ", DAY
+    )
+    assert result.action == "calculate" and result.reason_code == "calculated_overtime"
+    assert result.calculation.result == "180000"
+    assert "180.000" in result.answer and "Căn cứ" in result.answer
+    assert result.attempts == ("calculated_overtime",)
+    assert result.claims and all(c.verdict == "supported" for c in result.claims)
+    pipeline.generate.assert_not_called()
+    assert result.model_validate_json(result.model_dump_json()) == result
+
+
+def test_baseline_blocks_calculation_when_basis_is_absent(chunks):
+    chunks.pop("45-2019-QH14_D98_K1_da_v1_c01")
+    pipeline = _pipeline(chunks)
+    result = pipeline.run(
+        "Tính tiền tăng ca 2,5 giờ ban ngày ngày thường với lương 48.000 đồng/giờ", DAY
+    )
+    assert result.action == "abstain" and result.reason_code == "legal_basis_unavailable"
+    assert not result.answer and result.calculation is None
+    pipeline.generate.assert_not_called()
+
+
+def test_dialogue_session_isolation_and_correction(chunks):
+    pipeline = _pipeline(chunks)
+    sessions = pipeline.conversations()
+    one, two = sessions.open("one"), sessions.open("two")
+    common = dict(
+        hours=Decimal("2"), day_type="ordinary", night=False
+    )
+    first = pipeline.run_turn(
+        sessions, "one", one, "Tính tiền tăng ca 2 giờ ngày thường ban ngày", DAY,
+        updates={"hourly_wage": Decimal("50000"), **common},
+        expected_revision=0,
+    )
+    other = pipeline.run_turn(
+        sessions, "two", two, "Tính tiền tăng ca 2 giờ ngày thường ban ngày", DAY,
+        updates={"hourly_wage": Decimal("70000"), **common},
+        expected_revision=0,
+    )
+    assert first.calculation.result == "150000"
+    assert other.calculation.result == "210000"
+    corrected = pipeline.run_turn(
+        sessions, "one", one, "Nhầm, đơn giá giờ là 60000 đồng/giờ", DAY,
+        expected_revision=sessions.state("one", one).revision,
+    )
+    assert corrected.action == "calculate"
+    assert corrected.calculation.result == "180000"
+
+
+class _Graph:
+    def __init__(self, edges):
+        self.edges = edges
+
+    def resolve(self, version_id, when):
+        return self.edges.get(version_id, ())
+
+
+def _edge(kind="condition", target="B", status="resolved", start=0):
+    return {
+        "reference_type": kind,
+        "target_version_id": target,
+        "resolve_status": status,
+        "normalized_start": start,
+    }
+
+
+def test_l4_gate_requires_condition_target_to_be_covered():
+    from src.rag.l4 import L4Gate
+
+    gate = L4Gate(_Graph({"A": [_edge()]}), count=lambda text: 1, max_steps=5, token_budget=100)
+    assert gate.review_versions(("A", "B"), {"A": "a", "B": "b"}, DAY).ok
+    report = gate.review_versions(("A",), {"A": "a"}, DAY)
+    assert not report.ok and report.reason_code == "missing_exception_basis"
+
+
+def test_l4_gate_detects_lexical_condition_and_ignores_plain_edges():
+    from src.rag.l4 import L4Gate
+
+    text = "Nếu người lao động đủ điều kiện thì phải có giấy xác nhận."
+    start = text.index("giấy")
+    edges = {
+        "A": [_edge(kind="internal_clause", start=start)],
+        "C": [_edge(kind="internal_clause", start=0)],
+    }
+    gate = L4Gate(_Graph(edges), count=lambda text: 1, max_steps=5, token_budget=100)
+    report = gate.review_versions(("A",), {"A": text}, DAY)
+    assert report.reason_code == "missing_exception_basis"
+    assert gate.review_versions(("C",), {"C": "không điều kiện"}, DAY).ok
+
+
+def test_l4_gate_fails_closed_on_unresolved_and_budgets():
+    from src.rag.l4 import L4Gate
+
+    unresolved = L4Gate(
+        _Graph({"A": [_edge(target=None, status="located")]}), count=lambda text: 1
+    )
+    assert unresolved.review_versions(("A",), {"A": "a"}, DAY).reason_code == "missing_exception_basis"
+    repeated = L4Gate(
+        _Graph({"A": [_edge(), _edge(), _edge()]}), count=lambda text: 1, max_steps=2
+    )
+    assert repeated.review_versions(("A", "B"), {"A": "a", "B": "b"}, DAY).reason_code == "l4_step_budget"
+    cheap = L4Gate(_Graph({"A": []}), count=lambda text: 99, token_budget=4)
+    assert cheap.review_versions(("A",), {"A": "a"}, DAY).reason_code == "l4_token_budget"
+
+
+def test_calculator_gate_blocks_uncovered_condition_and_passes_covered(chunks):
+    from src.rag.l4 import L4Gate
+
+    missing = L4Gate(
+        _Graph({"45-2019-QH14_D98_K1_v1": [_edge(target="REF-NOT-INCLUDED")]}),
+        count=lambda text: 1,
+        max_steps=100,
+        token_budget=10000,
+    )
+    with pytest.raises(CalculatorRefusal) as caught:
+        overtime(Calculator(chunks, gate=missing))
+    assert caught.value.reason_code == "missing_exception_basis"
+    covered = L4Gate(
+        _Graph({"45-2019-QH14_D98_K1_v1": [_edge(target="45-2019-QH14_D98_K1_da_v1")]}),
+        count=lambda text: 1,
+        max_steps=100,
+        token_budget=10000,
+    )
+    assert overtime(Calculator(chunks, gate=covered)).result == "300000"

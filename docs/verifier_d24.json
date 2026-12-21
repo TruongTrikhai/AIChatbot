@@ -1,0 +1,335 @@
+{
+  "status": "provisional_pending_human_review",
+  "generated_at": "2026-12-21T17:35:05.265792+00:00",
+  "dataset": {
+    "cases": 56,
+    "judge_reachable_after_L1_L2": 34,
+    "calibration": {
+      "ids": [
+        "V24",
+        "V26",
+        "V28",
+        "V30",
+        "V32",
+        "V34",
+        "V36",
+        "V38",
+        "V40",
+        "V42",
+        "V44",
+        "V46",
+        "V48",
+        "V50",
+        "V52",
+        "V54",
+        "V56"
+      ],
+      "n": 17
+    },
+    "reporting": {
+      "ids": [
+        "V23",
+        "V25",
+        "V27",
+        "V29",
+        "V31",
+        "V33",
+        "V35",
+        "V37",
+        "V39",
+        "V41",
+        "V43",
+        "V45",
+        "V47",
+        "V49",
+        "V51",
+        "V53",
+        "V55"
+      ],
+      "n": 17
+    },
+    "split_rule": "claim id so chan = calibration; so le = reporting (co dinh truoc khi xem ket qua)",
+    "review_status": "pending_human (human_approved=0)",
+    "warning": "Nhan la nhan du thao; khong duoc dung de tuyen bo kiem dinh hay loc du lieu huan luyen."
+  },
+  "nli": {
+    "model": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli",
+    "revision": "8adb042d524ecd5c26d3e3ba0e3fbcf7e2d0864c",
+    "aggregation": "max cua moi lop tren tung doan va tren van ban ghep",
+    "thresholds": {
+      "supported": 0.998168,
+      "contradicted": 0.105501
+    },
+    "threshold_search": {
+      "candidates_tried": 1369,
+      "objective": "macro_f1 tren calibration, tie-break giam false_support roi false_rejection"
+    },
+    "usage": {
+      "model": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli",
+      "revision": "8adb042d524ecd5c26d3e3ba0e3fbcf7e2d0864c",
+      "cases": 34,
+      "sequence_pairs": 73,
+      "input_tokens": 2844,
+      "seconds": 8.954,
+      "peak_vram_mb": 1089,
+      "started_at": "2026-12-21T17:24:21.434888+00:00",
+      "ended_at": "2026-12-21T17:24:30.389483+00:00"
+    },
+    "calibration": {
+      "matrix": {
+        "supported": {
+          "supported": 3,
+          "contradicted": 0,
+          "insufficient": 1
+        },
+        "contradicted": {
+          "supported": 0,
+          "contradicted": 9,
+          "insufficient": 0
+        },
+        "insufficient": {
+          "supported": 0,
+          "contradicted": 0,
+          "insufficient": 4
+        }
+      },
+      "rates": {
+        "total": 17,
+        "false_support_rate": 0.0,
+        "false_rejection_rate": 0.25,
+        "accuracy": 0.9411764705882353
+      },
+      "macro_f1": 0.9153439153439153
+    },
+    "reporting": {
+      "matrix": {
+        "supported": {
+          "supported": 4,
+          "contradicted": 0,
+          "insufficient": 0
+        },
+        "contradicted": {
+          "supported": 0,
+          "contradicted": 7,
+          "insufficient": 2
+        },
+        "insufficient": {
+          "supported": 0,
+          "contradicted": 0,
+          "insufficient": 4
+        }
+      },
+      "rates": {
+        "total": 17,
+        "false_support_rate": 0.0,
+        "false_rejection_rate": 0.0,
+        "accuracy": 0.8823529411764706
+      },
+      "macro_f1": 0.8916666666666667
+    },
+    "all_34": {
+      "matrix": {
+        "supported": {
+          "supported": 7,
+          "contradicted": 0,
+          "insufficient": 1
+        },
+        "contradicted": {
+          "supported": 0,
+          "contradicted": 16,
+          "insufficient": 2
+        },
+        "insufficient": {
+          "supported": 0,
+          "contradicted": 0,
+          "insufficient": 8
+        }
+      },
+      "rates": {
+        "total": 34,
+        "false_support_rate": 0.0,
+        "false_rejection_rate": 0.125,
+        "accuracy": 0.9117647058823529
+      },
+      "macro_f1": 0.9055383556931544
+    }
+  },
+  "rubric": {
+    "model": "Qwen2.5-7B-Instruct GGUF Q4_K_M (local llama-server, Vulkan1, 18 layers)",
+    "prompt_version": "d24-rubric-1",
+    "prompt_sha256": "890f24d3271e8f2d2d4fd64113fd98ff423c5155ab7243a9b5ad07d63d7bc8d7",
+    "usage": {
+      "model": "Qwen2.5-7B-Instruct GGUF Q4_K_M (local llama-server, Vulkan1, 18 layers)",
+      "prompt_version": "d24-rubric-1",
+      "prompt_sha256": "890f24d3271e8f2d2d4fd64113fd98ff423c5155ab7243a9b5ad07d63d7bc8d7",
+      "cases": 34,
+      "calls": 34,
+      "prompt_tokens": 14363,
+      "completion_tokens": 637,
+      "repairs": 0,
+      "seconds": 98.688,
+      "peak_vram_mb_sampled": 3096,
+      "started_at": "2026-12-21T17:33:00.398056+00:00",
+      "ended_at": "2026-12-21T17:34:39.086841+00:00"
+    },
+    "calibration": {
+      "matrix": {
+        "supported": {
+          "supported": 4,
+          "contradicted": 0,
+          "insufficient": 0
+        },
+        "contradicted": {
+          "supported": 0,
+          "contradicted": 9,
+          "insufficient": 0
+        },
+        "insufficient": {
+          "supported": 0,
+          "contradicted": 1,
+          "insufficient": 3
+        }
+      },
+      "rates": {
+        "total": 17,
+        "false_support_rate": 0.0,
+        "false_rejection_rate": 0.0,
+        "accuracy": 0.9411764705882353
+      },
+      "macro_f1": 0.9348370927318296
+    },
+    "reporting": {
+      "matrix": {
+        "supported": {
+          "supported": 4,
+          "contradicted": 0,
+          "insufficient": 0
+        },
+        "contradicted": {
+          "supported": 0,
+          "contradicted": 8,
+          "insufficient": 1
+        },
+        "insufficient": {
+          "supported": 0,
+          "contradicted": 0,
+          "insufficient": 4
+        }
+      },
+      "rates": {
+        "total": 17,
+        "false_support_rate": 0.0,
+        "false_rejection_rate": 0.0,
+        "accuracy": 0.9411764705882353
+      },
+      "macro_f1": 0.9433551198257081
+    },
+    "all_34": {
+      "matrix": {
+        "supported": {
+          "supported": 8,
+          "contradicted": 0,
+          "insufficient": 0
+        },
+        "contradicted": {
+          "supported": 0,
+          "contradicted": 17,
+          "insufficient": 1
+        },
+        "insufficient": {
+          "supported": 0,
+          "contradicted": 1,
+          "insufficient": 7
+        }
+      },
+      "rates": {
+        "total": 34,
+        "false_support_rate": 0.0,
+        "false_rejection_rate": 0.0,
+        "accuracy": 0.9411764705882353
+      },
+      "macro_f1": 0.9398148148148149
+    }
+  },
+  "nli_vs_rubric_l3_direct_30": {
+    "note": "Chi 30 ca khong phai missing_condition; truoc cong L4 (required)",
+    "nli": {
+      "matrix": {
+        "supported": {
+          "supported": 7,
+          "contradicted": 0,
+          "insufficient": 1
+        },
+        "contradicted": {
+          "supported": 0,
+          "contradicted": 16,
+          "insufficient": 2
+        },
+        "insufficient": {
+          "supported": 0,
+          "contradicted": 0,
+          "insufficient": 4
+        }
+      },
+      "rates": {
+        "total": 30,
+        "false_support_rate": 0.0,
+        "false_rejection_rate": 0.125,
+        "accuracy": 0.9
+      },
+      "macro_f1": 0.8672608437314319
+    },
+    "rubric": {
+      "matrix": {
+        "supported": {
+          "supported": 8,
+          "contradicted": 0,
+          "insufficient": 0
+        },
+        "contradicted": {
+          "supported": 0,
+          "contradicted": 17,
+          "insufficient": 1
+        },
+        "insufficient": {
+          "supported": 0,
+          "contradicted": 1,
+          "insufficient": 3
+        }
+      },
+      "rates": {
+        "total": 30,
+        "false_support_rate": 0.0,
+        "false_rejection_rate": 0.0,
+        "accuracy": 0.9333333333333333
+      },
+      "macro_f1": 0.8981481481481483
+    }
+  },
+  "extractive_control_34": {
+    "matrix": {
+      "supported": {
+        "supported": 6,
+        "contradicted": 0,
+        "insufficient": 2
+      },
+      "contradicted": {
+        "supported": 0,
+        "contradicted": 0,
+        "insufficient": 18
+      },
+      "insufficient": {
+        "supported": 0,
+        "contradicted": 0,
+        "insufficient": 8
+      }
+    },
+    "rates": {
+      "total": 34,
+      "false_support_rate": 0.0,
+      "false_rejection_rate": 0.25,
+      "accuracy": 0.4117647058823529
+    },
+    "macro_f1": 0.4338624338624339
+  }
+}

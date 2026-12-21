@@ -53,6 +53,7 @@ LABELS = {
     "credited_months": "số tháng được tính",
     "category": "nhóm công việc",
     "seniority_days": "số ngày tăng thêm",
+    "completed_years": "số năm làm việc tròn",
     "eligible": "đủ điều kiện",
     "net_months": "số tháng tính trợ cấp",
     "average_salary_6_months": "lương bình quân 6 tháng",
@@ -126,6 +127,7 @@ def _merge(facts, patch):
     ):
         for name in RULES["annual_leave"] + RULES["severance"]:
             patch.setdefault(name, None)
+        patch.setdefault("completed_years", None)
     if "salary_vnd" in changed:
         patch.setdefault("average_salary_6_months", None)
         patch.setdefault("hourly_wage", None)

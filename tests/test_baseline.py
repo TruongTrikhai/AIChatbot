@@ -209,13 +209,14 @@ def test_dialogue_only_current_case_and_current_values_reach_model(pipeline):
     assert not sessions.state("one", a).missing_facts
 
 
-def test_dialogue_clarification_and_pending_calculator_skip_model(pipeline):
+def test_dialogue_calculator_stays_blocked_without_valid_basis(pipeline):
     sessions = pipeline.conversations()
     key = sessions.open("one")
     first = pipeline.run_turn(sessions, "one", key, "Tính tiền OT 2 giờ ngày thường ban ngày", DAY)
     assert first.missing_facts == ("hourly_wage",)
     assert "đơn giá giờ" in first.clarification and not first.answer
     full = pipeline.run_turn(sessions, "one", key, "60.000 đồng/giờ", DAY)
-    assert full.reason_code == "calculator_pending" and not full.answer
+    assert full.reason_code == "legal_basis_unavailable" and not full.answer
+    assert full.calculation is None and not full.claims
     pipeline.generate.assert_not_called()
     pipeline.store.search.assert_not_called()
