@@ -23,7 +23,7 @@ Ngày 22/12/2026 · Việt Nam · Dữ liệu: Dev v1 đã khóa (120 câu, `spl
 | Đúng mã hành động | 74 (61,67%) | 77 (64,17%) | **86 (71,67%)** |
 | Thành công toàn bộ (mã đúng + nội dung đúng + không cắt) | 13 (10,83%) | 60 (50,00%) | **67 (55,83%)** |
 | Từ chối nhầm bằng mã `abstain` / 93 câu cần căn cứ | 14 (15,05%) | 1 (1,08%) | 2 (2,15%) |
-| Có căn cứ cần thiết trong ngữ cảnh | — | — | 92/93 (98,92%) |
+| Đã trả lời / số câu cần trả lời (Answerable Coverage) | 82/93 (88,17%) | 92/93 (98,92%) | 92/93 (98,92%) |
 | Mã không hợp lệ | 8 | 18 | 10 |
 | Bị cắt | 0 | 0 | 0 |
 | P50 / P95 cho một yêu cầu (chạy song song) | 26,91 / 58,93 giây | 29,89 / 56,90 giây | 33,10 / 56,01 giây |
@@ -67,7 +67,7 @@ Bảng nhầm lẫn theo `expected_action` → hành động dự đoán (120 c�
 | Mã không hợp lệ | 10 | trong đó 5 câu nội dung đã đúng |
 | **Tổng** | **53** | **67/120 thành công** |
 
-Có **8 câu nội dung đúng nhưng chỉ thất bại vì mã hành động** (5 invalid + 3 sai mã). Nếu chữa riêng lỗi định dạng, trần lý thuyết là 75/120 (62,5%) — chưa kể sửa hành động. Đây là bằng chứng rằng kỷ luật đầu ra đang là một nút cổ chai quan trọng.
+Có **8 câu nội dung đúng nhưng chỉ thất bại vì mã hành động** (5 invalid + 3 sai mã). Chữa riêng 5 câu thiếu mã đưa lên 72/120 (60,0%); nếu sửa được cả 8 câu mã hành động thì trần là 75/120 (62,5%). Đây là bằng chứng rằng kỷ luật đầu ra đang là một nút cổ chai quan trọng.
 - Theo độ khó: easy 26/37 (70,3%), medium 28/53 (52,8%), hard 13/30 (43,3%).
 - Theo dạng: câu một căn cứ 38/46 (82,6%), nhiều căn cứ 28/47 (59,6%), không cần căn cứ 1/27 (3,7%).
 - Theo nhóm: wage_overtime 14/20, leave 12/20, social_insurance 11/19, termination 11/21, contract_probation 10/18, unemployment_insurance 7/14, multi_topic 2/2, out_of_scope 0/6.
@@ -96,7 +96,7 @@ Cho `QueryRouter` D15 chạy trên cùng 120 câu và ngày hỏi: **68/120 (56,
 2. **Không mở Gate B, không chi CU cho embedding/reranker lúc này.** Đo lại Gate B sau D26–D27 khi pilot và audit dữ liệu cho thấy rõ bottleneck ở dense/reranker, và khi có tập multi-positive + hard-negative đạt audit. Kết quả D25 chỉ là đầu vào chẩn đoán, không tự động mở Gate B hay Gate C.
 3. **Ưu tiên trước khi mở Gate C (D30–D31):** (a) bắt buộc đúng dòng mã hành động — thử prompt v2 hoặc grammar/constrained decoding, đo bằng arm mới, không ghi đè E6; (b) sửa hiệu chuẩn `clarify`/`abstain`/`out_of_scope`/`escalate` (1/27) và ngưỡng gọi bộ kiểm chứng; (c) nối `calculate` vào máy tính D24 theo structured tool calling thay vì để LLM tự tính (0/2); (d) chữa 16 câu `answer` sai/thiếu nội dung bằng dữ liệu và lời nhắc có kiểm chứng ở D31–D32, không bằng cách tăng ngữ cảnh tràn lan.
 4. **Khả thi SFT/calculator trước D26.** SFT là khả thi về kỹ thuật (Qwen 7B + QLoRA local/Kaggle đã có kế hoạch nhưng chưa mở) và nhắm trúng các lỗi hành vi/nội dung; chưa chi CU và chưa mở gate nào vì phải giữ điều kiện Gate C (so sánh Base Generator trên Best Retriever, D30). Máy tính D24 có 3 quy tắc và 52 test nhưng hồ sơ quy tắc vẫn chờ chuyên gia thẩm định; không dùng làm đáp án vàng SFT cho tới khi được duyệt. 0/2 câu `calculate` là tín hiệu rõ cần tích hợp công cụ ở D39.
-5. **Không thêm bước sửa corpus/rewrite nào trong D25.** Các điều kiện truy xuất đã đo (thứ hạng, mở rộng, thời gian) đều phản ánh đúng như D23; sửa mà không có thí nghiệm đối chứng sẽ làm bẩn phép đo. Các thử nghiệm prompt/format nếu có phải ở arm riêng (ví dụ `prompt_v2`) và báo cáo kèm n≥ cần thiết.
+5. **Không thêm bước sửa corpus/rewrite nào trong D25.** Các điều kiện truy xuất đã đo (thứ hạng, mở rộng, thời gian) đều phản ánh đúng như D23; sửa mà không có thí nghiệm đối chứng sẽ làm bẩn phép đo. Các thử nghiệm prompt/format nếu có phải ở arm riêng (ví dụ `prompt_v2`) và báo cáo kèm cỡ mẫu cần thiết.
 
 ## 5. Giới hạn
 
