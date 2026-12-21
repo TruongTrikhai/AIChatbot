@@ -1,6 +1,6 @@
 # Temporal and Evidence-Aware Legal RAG — Vietnamese Labor Law QA
 
-> **Ngày 15 / 45** · 21/12/2026. Đã [phân tuyến sáu hành động, giữ truy vấn gốc và kiểm tra phần căn cứ đọc tiếp](docs/router_d15.md). Bộ đánh giá có 300 câu đã qua rà soát bằng AI, chưa khóa tập và chưa có người duyệt độc lập.
+> **Ngày 16 / 45** · 21/12/2026. Đã [chạy RAG trích nguyên văn với Qwen và kiểm tra căn cứ L1–L2](docs/verifier_d16.md). Bộ kiểm định 56 ca giả lập tách riêng khỏi 300 câu đánh giá. Cả hai bộ đang chờ người duyệt độc lập.
 > **Repository:** https://github.com/TruongTrikhai/AIChatbot  
 > **Cảnh báo phạm vi pháp lý:** Đây là **prototype nghiên cứu / hỗ trợ tra cứu thông tin**; nếu chưa có chuyên gia pháp lý thẩm định độc lập, hệ thống **không phải** dịch vụ tư vấn pháp luật được chứng nhận.
 
@@ -128,6 +128,8 @@ Ngày 13 đã [nối ba chế độ truy xuất và tra cứu Điều, Khoản, 
 Ngày 14 đã [đối chiếu xếp hạng trên RTX 3050 và Kaggle T4](docs/reranker_d14.md), kiểm tra mở rộng trên 7.540 phiên bản và bổ sung 30 câu về thời điểm áp dụng.
 
 Ngày 15 đã [kiểm tra đủ 194 lượt vượt ngân sách trang đầu và bổ sung 35 câu](docs/router_d15.md). Hai nhóm câu thông thường có thể chia 120/120 theo các chỉ tiêu đã khai báo.
+
+Ngày 16 đã [kiểm tra mã trích dẫn và mốc hiệu lực trên 7.584 đoạn](docs/verifier_d16.md). Bản đầu chỉ hiển thị một đoạn nguyên văn đã kiểm tra. Việc đánh giá diễn giải, điều kiện và ngoại lệ sẽ tiếp tục ở Ngày 24.
 
 ### Theo dõi tài nguyên
 
