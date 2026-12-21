@@ -13,6 +13,7 @@ from configs.settings import settings
 from src.ingestion.corpus import CORPUS, checked
 from src.ingestion.publish_corpus import DIGEST
 from src.rag import bm25, dense, exact
+from src.rag.reranker import rerank
 
 
 @dataclass(frozen=True)
@@ -56,11 +57,14 @@ def rank(lists, *, hybrid, k=60):
 class VectorStore(ExitStack):
     """Use as a context manager. A supplied client remains owned by the caller."""
 
-    def __init__(self, *, config=settings.retrieval, rows=None, client=None, encoder=None):
+    def __init__(
+        self, *, config=settings.retrieval, rows=None, client=None, encoder=None, reranker=None
+    ):
         super().__init__()
         self.config = config
         self.client = client
         self.encoder = encoder
+        self.reranker = reranker
         if rows is None:
             rows = (json.loads(line) for line in checked(CORPUS, DIGEST).splitlines())
         self.chunks = {}
@@ -93,6 +97,12 @@ class VectorStore(ExitStack):
                 queries["rewritten"] = rewritten
 
         cfg = self.config
+        if mode == "E4":
+            if self.reranker is None:
+                raise ValueError("E4 requires a reranker")
+            depth = _positive(cfg.top_k_rerank if limit is None else limit)
+            candidates = self.search(text, when, "E3", rewritten=rewritten)
+            return rerank(text, candidates, self.reranker, depth)
         sizes = {"E1": cfg.top_k_bm25, "E2": cfg.top_k_dense, "E3": cfg.top_k_fused}
         if mode not in sizes:
             raise ValueError("Unknown retrieval mode")
