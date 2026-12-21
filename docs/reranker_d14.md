@@ -2,6 +2,8 @@
 
 Ngày 21/12/2026, [E4](../src/rag/reranker.py) xếp hạng lại danh sách E3 của [Ngày 13](retrieval_d13.md). [E5b và E5c](../src/rag/expansion.py) có hai công tắc độc lập để thêm điều khoản cha và lần theo dẫn chiếu.
 
+[Bổ sung Ngày 15](router_d15.md) đã kiểm tra đủ 194 lượt vượt ngân sách trang đầu bằng các trang đọc tiếp độc lập và rà lại 30 câu của khối 10.
+
 ## Chạy trên hai GPU
 
 Ba truy vấn kiểm tra công khai của Ngày 12, mỗi truy vấn lấy 25 đoạn từ E3 ở ngày 21/12/2026. Đầu vào gồm 75 cặp, 10.223 token trước khi đệm, cùng SHA-256 `8fda2ede36f63a539aea1c5c7b3111f9fb8d31ae4052aba35410611a1c8f7247`. Chỉ câu thử và nội dung các đoạn công khai được đưa vào script Kaggle riêng tư.

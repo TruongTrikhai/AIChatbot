@@ -54,7 +54,8 @@ def validate(report, pairs):
 def sweep(expander, budget):
     """Compare a one-hop expansion against eligible relationships for every version."""
     graph = expander.graph
-    added = skipped = peak = 0
+    added = skipped = peak = pages = partial = followup_peak = 0
+    recovered = set()
     for vid, node in graph.nodes.items():
         day = date.fromisoformat(node["valid_from"])
         seed = Hit(expander.parts[vid][0], 0.0, {}, {})
@@ -79,10 +80,32 @@ def sweep(expander, budget):
             or any(not graph.effective(v, day) for v in found)
         ):
             raise ValueError("Inconsistent single-hop expansion")
+        restored = {}
+        for page in expander.followups(result, budget=budget):
+            if page.tokens > budget or page.tokens != expander.count(page.context):
+                raise ValueError("Incorrect continuation token accounting")
+            restored.setdefault(page.addition.target, []).extend(page.chunks)
+            pages += 1
+            partial += int(not page.complete)
+            followup_peak = max(followup_peak, page.tokens)
+        if restored.keys() != excluded or any(
+            parts != expander.parts[target] for target, parts in restored.items()
+        ):
+            raise ValueError("Continuation drift or missing fragment")
+        recovered.update(restored)
         added += len(found)
         skipped += len(excluded)
         peak = max(peak, result.tokens)
-    return dict(versions=len(graph.nodes), added=added, over_budget=skipped, peak=peak)
+    return dict(
+        versions=len(graph.nodes),
+        added=added,
+        over_budget=skipped,
+        peak=peak,
+        recovered_targets=len(recovered),
+        followup_pages=pages,
+        partial_pages=partial,
+        followup_peak=followup_peak,
+    )
 
 
 def run(python=None, prepare=False, cloud=None, full=False):

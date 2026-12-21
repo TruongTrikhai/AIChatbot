@@ -189,3 +189,23 @@ def test_reject_stale_metadata_and_bad_limits():
         Expander(exp.graph, [dict(h["a"].chunk, valid_to="2025-01-01")], len)
     with pytest.raises(ValueError):
         Expander(exp.graph, [], len)
+
+
+def test_paged_overflow_recovers_exact_chunks_without_changing_budget():
+    exp, h = build(
+        {v: node(v) for v in "abc"},
+        [edge("a", "b"), edge("a", "c")],
+        {"b": ["x" * 40, "y" * 40, "z" * 40], "c": ["k" * 60]},
+    )
+    extra = exp.expand([h["a"]], DAY, budget=50)
+    assert not extra.context and extra.tokens == 0
+    pages = list(exp.followups(extra, budget=90))
+    assert [p.complete for p in pages] == [False, False, False, True]
+    assert [p.first_piece for p in pages] == [1, 2, 3, 1]
+    assert [row for p in pages for row in p.chunks] == exp.parts["b"] + exp.parts["c"]
+    assert all(p.tokens == len(p.context) <= 90 for p in pages)
+    assert all("partial" in p.context for p in pages[:3])
+    with pytest.raises(ValueError):
+        list(exp.followups(extra, budget=10))
+    with pytest.raises(ValueError):
+        list(exp.followups(extra, budget=0))

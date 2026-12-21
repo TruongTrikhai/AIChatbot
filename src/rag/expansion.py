@@ -50,6 +50,28 @@ class Expansion:
     context: str
     tokens: int
     skipped: tuple[tuple[str, str], ...]
+    deferred: tuple[Addition, ...] = ()
+
+
+@dataclass(frozen=True)
+class EvidencePage:
+    addition: Addition
+    chunks: tuple[dict, ...]
+    context: str
+    tokens: int
+    first_piece: int
+    total_pieces: int
+
+    @property
+    def complete(self):
+        return len(self.chunks) == self.total_pieces
+
+
+def render(item, parts, suffix=""):
+    header = f"[{item.target} | {item.when.isoformat()}"
+    if item.rule:
+        header += f" | {item.rule}"
+    return header + suffix + "]\n" + "".join(p["verbatim_text"] for p in parts)
 
 
 class Expander:
@@ -114,6 +136,44 @@ class Expander:
                 edge["transition_rule_id"],
             )
 
+    def _cost(self, context):
+        cost = self.count(context)
+        if type(cost) is not int or cost <= 0:
+            raise ValueError("Invalid token count")
+        return cost
+
+    def followups(self, result, *, budget=settings.retrieval.expansion_token_budget):
+        """Yield separate review pages. Never append them to the original context."""
+        if type(budget) is not int or budget <= 0:
+            raise ValueError("Expected positive follow-up budget")
+        for item in result.deferred:
+            if item.target not in self.parts or not self.graph.effective(item.target, item.when):
+                raise ValueError("Unknown or inactive continuation")
+            parts = self.parts[item.target]
+            total = len(parts)
+            text = render(item, parts)
+            cost = self._cost(text)
+            if cost <= budget:
+                yield EvidencePage(item, tuple(parts), text, cost, 1, total)
+                continue
+            # Split only between immutable corpus chunks. Build the full plan before yielding.
+            pages = []
+            start = 0
+            while start < total:
+                page = None
+                for end in range(start + 1, total + 1):
+                    subset = tuple(parts[start:end])
+                    text = render(item, subset, f" | partial {start+1}-{end}/{total}")
+                    cost = self._cost(text)
+                    if cost > budget:
+                        break
+                    page = EvidencePage(item, subset, text, cost, start + 1, total)
+                if page is None:
+                    raise ValueError("Budget cannot hold one source chunk with its header")
+                pages.append(page)
+                start += len(page.chunks)
+            yield from pages
+
     def expand(
         self,
         hits,
@@ -140,7 +200,7 @@ class Expander:
                 visited.add(vid)
                 frontier.append((vid, when))
 
-        additions, chunks, skipped = [], [], []
+        additions, chunks, skipped, deferred = [], [], [], []
         context, used = "", 0
         for depth in range(1, max_hops + 1):
             if not frontier or used >= budget:
@@ -158,19 +218,17 @@ class Expander:
                     continue
                 visited.add(item.target)
                 parts = self.parts[item.target]
-                header = f"[{item.target} | {item.when.isoformat()}"
-                if item.rule:
-                    header += f" | {item.rule}"
-                block = header + "]\n" + "".join(p["verbatim_text"] for p in parts)
+                block = render(item, parts)
                 proposed = context + ("\n\n" if context else "") + block
-                cost = self.count(proposed)
-                if type(cost) is not int or cost <= 0:
-                    raise ValueError("Invalid token count")
+                cost = self._cost(proposed)
                 if cost > budget:
+                    deferred.append(item)
                     skipped.append((item.target, "over_budget"))
                     continue
                 context, used = proposed, cost
                 additions.append(item)
                 chunks.extend(parts)
                 frontier.append((item.target, item.when))
-        return Expansion(tuple(additions), tuple(chunks), context, used, tuple(skipped))
+        return Expansion(
+            tuple(additions), tuple(chunks), context, used, tuple(skipped), tuple(deferred)
+        )
