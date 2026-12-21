@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 
 from configs.settings import settings
+from src.ingestion.amendments import BOUNDARIES
+from src.ingestion.reference_reader import Reader
 from src.ingestion.corpus import CORPUS, GRAPH_HASH, TOKENIZERS, checked
 from src.ingestion.dated_references import DatedGraph, ReadingLink, portals, reading
 
@@ -91,7 +93,7 @@ class Expander:
     def __init__(self, graph, rows, count):
         self.graph = graph
         self.count = count
-        self.change_dates = frozenset(
+        self.change_dates = BOUNDARIES | frozenset(
             date.fromisoformat(d)
             for node in graph.nodes.values()
             for d in (node["valid_from"], node["valid_to"])
@@ -113,6 +115,16 @@ class Expander:
             raise ValueError("Incomplete graph coverage")
         for parts in self.parts.values():
             parts.sort(key=lambda r: r["start"])
+
+    def review_sources(self, result):
+        """Resolve only current, reproducible links from this graph, outside model context."""
+        reader = Reader(self.parts)
+        for link in result.reading_links:
+            if not any(
+                e.get("reading_link") == link for e in self.graph.resolve(link.source, link.when)
+            ):
+                raise ValueError("Foreign or outdated link")
+            yield link, reader.previews(link)
 
     def _neighbors(
         self, source, when, depth, parents, references, transitions, skipped, links, through

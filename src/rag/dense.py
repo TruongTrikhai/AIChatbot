@@ -13,7 +13,7 @@ from qdrant_client import QdrantClient, models
 from configs.settings import make_qdrant_point_id, settings
 from src.ingestion.corpus import CORPUS, TOKENIZERS, checked, freeze, serialize
 from src.ingestion.publish_corpus import DIGEST
-from src.ingestion.amendments import excluded_versions
+from src.ingestion.amendments import OCR_CHANGE, excluded_versions, held
 from src.rag.bm25 import bounds, interval
 
 WORK = Path("outputs/day12")
@@ -143,11 +143,25 @@ def search(client, name, vector, when: date, limit=10, *, through=None, topics=(
     if limit < 1:
         raise ValueError("Positive limit required")
     first, last = bounds(when, through)
+    excluded = set(excluded_versions(last, first))
+    if last >= OCR_CHANGE.toordinal():
+        # v1 has no article field. Enumerate IDs only when a future OCR hold applies.
+        offset = None
+        while True:
+            points, offset = client.scroll(
+                name, limit=1024, offset=offset, with_payload=["version_id"], with_vectors=False
+            )
+            excluded.update(
+                p.payload["version_id"] for p in points if held(p.payload["version_id"])
+            )
+            if offset is None:
+                break
     temporal = models.Filter(
         must_not=[
-            models.FieldCondition(key="version_id", match=models.MatchValue(value=vid))
-            for vid in excluded_versions(last)
-        ],
+            models.FieldCondition(key="version_id", match=models.MatchAny(any=sorted(excluded)))
+        ]
+        if excluded
+        else [],
         must=[
             models.FieldCondition(key="start_day", range=models.Range(lte=first)),
             models.FieldCondition(key="stop_day", range=models.Range(gt=last)),

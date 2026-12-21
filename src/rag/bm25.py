@@ -11,7 +11,7 @@ import re
 import sqlite3
 import unicodedata
 
-from src.ingestion.amendments import excluded_versions
+from src.ingestion.amendments import OCR_CHANGE, excluded_versions, held
 from src.ingestion.corpus import CORPUS, checked
 from src.ingestion.publish_corpus import DIGEST
 
@@ -173,7 +173,8 @@ def search(
     if limit < 1:
         raise ValueError("Positive limit required")
     first, last = bounds(when, through)
-    excluded = excluded_versions(last)
+    excluded = excluded_versions(last, first)
+    future = last >= OCR_CHANGE.toordinal()
     terms = set(tokenize(text, variant))
     path = index_path(variant, digest, root)
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
@@ -193,7 +194,11 @@ def search(
             """,
                 (term, first, last),
             ):
-                if version in excluded or (eligible is not None and chunk not in eligible):
+                if (
+                    version in excluded
+                    or (future and held(version))
+                    or (eligible is not None and chunk not in eligible)
+                ):
                     continue
                 scores[chunk, version] += idf * tf * (K1 + 1) / (tf + K1 * (1 - B + B * dl / avg))
     return [(chunk, version, score) for (chunk, version), score in scores.most_common(limit)]

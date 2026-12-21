@@ -8,6 +8,7 @@ from typing import Literal
 
 from src.ingestion.manifest import load_legal_manifest
 from src.rag import temporal
+from src.rag.transitions import Case
 from src.rag.bm25 import DOCUMENT, normalize as normalize_number
 from src.rag.query_rewriter import QueryPair, normalize, rewrite
 
@@ -62,8 +63,11 @@ class Facts:
     event_date: date | None = None
     event_start: date | None = None
     event_end: date | None = None
+    transition: Case | None = None
 
     def __post_init__(self):
+        if self.transition is not None and not isinstance(self.transition, Case):
+            raise ValueError("Expected a confirmed transition case")
         temporal.validate_dates(
             self.event_date, self.event_start, self.event_end, self.applicable_date
         )

@@ -123,6 +123,14 @@ def run():
                         counts["review_" + link.status] += 1
                         counts["review_edges"] += 1
                         counts["blocked_edges"] += 1
+                    elif edge["resolve_status"] == "withheld":
+                        if target is not None or edge["reason"] not in {
+                            "delayed_or_mixed_effect",
+                            "pending_ocr_amendment",
+                        }:
+                            raise ValueError("Unsafe withholding decision")
+                        counts["blocked_edges"] += 1
+                        counts[edge["reason"]] += 1
                     elif edge["resolve_status"] != "resolved":
                         if target is not None:
                             raise ValueError("Unresolved reference has a target")

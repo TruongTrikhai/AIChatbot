@@ -10,7 +10,7 @@ import numpy as np
 from qdrant_client import QdrantClient
 
 from configs.settings import settings
-from src.ingestion.amendments import corrected_interval
+from src.ingestion.amendments import BOUNDARIES, corrected_interval
 from src.ingestion.corpus import CORPUS, checked
 from src.ingestion.publish_corpus import DIGEST
 from src.rag import bm25, dense, exact
@@ -74,7 +74,7 @@ class VectorStore(ExitStack):
                 raise ValueError("Duplicate chunk")
             self.chunks[row["chunk_id"]] = row
 
-        self.change_dates = frozenset(
+        self.change_dates = BOUNDARIES | frozenset(
             date.fromisoformat(day)
             for r in self.chunks.values()
             for day in (r["valid_from"], r["valid_to"])

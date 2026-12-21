@@ -28,6 +28,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-lock.txt
 
+      - name: Check supplementary catalogues and pending edition reviews
+        run: python -m src.ingestion.reference_reviews --warn
+
       - name: Validate manifest and report overdue reviews
         env:
           PYTHONPATH: .

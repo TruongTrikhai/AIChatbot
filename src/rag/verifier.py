@@ -115,6 +115,37 @@ class Verifier:
         if row["transitional_rules"]:
             return "transition_requires_review"
 
+    def transition_quote(self, row, when, index):
+        """Only a transcription of a complete, registered transition. Never a case judgment."""
+        from src.rag.transitions import registry
+
+        vid, cid = row["version_id"], row["chunk_id"]
+        rec = registry().get(vid)
+        cite = Citation(
+            chunk_id=cid, doc_number=row["doc_number"], quote=row["verbatim_text"].strip()
+        )
+        if (
+            not rec
+            or rec["topic"] == "heading"
+            or rec["sha256"] != row["content_hash"]
+            or rec["valid_from"] != row["valid_from"]
+            or rec["valid_to"] != (row["valid_to"] or "")
+            or self._source(vid, cite, {cid: row})
+            or self._temporal(row, when) != "transition_requires_review"
+            or self.parts[vid] != {cid}
+            or self.children.get(row["provision_id"])
+        ):
+            return None
+        return CheckedClaim(
+            claim_id=f"t{index}",
+            claim_text=cite.quote,
+            evidence_version_ids=(vid,),
+            citations=(cite,),
+            verdict="supported",
+            reason_code="verified_transition_text",
+            level="L4",
+        )
+
     def check(
         self,
         claim: Claim,

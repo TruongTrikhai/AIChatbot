@@ -5,8 +5,19 @@ from datetime import date
 import re
 import unicodedata
 
-from src.ingestion.amendments import AMENDMENT, CHANGE, END, ORIGINAL
+from src.ingestion.amendments import (
+    CHANGE,
+    CONSOLIDATED,
+    END,
+    OCR_CHANGE,
+    REPLACEMENTS,
+    STARTS,
+    VBHN,
+    VBHN_URL,
+    held,
+)
 from src.ingestion.chunker import provision_id
+from src.ingestion.reference_reviews import through as review_through
 from src.rag.bm25 import DOCUMENT, bounds, interval, normalize
 
 
@@ -16,6 +27,7 @@ class Lookup:
     chunks: tuple[dict, ...] = ()
     documents: tuple[str, ...] = ()
     reason: str = ""
+    review_url: str = ""
 
 
 _NAMES = {
@@ -92,14 +104,20 @@ def lookup(rows, text: str, when: date, *, through=None) -> Lookup:
     if not documents and not labels:
         return Lookup("clarify", reason="missing_reference")
     first, last = bounds(when, through)
+
+    def consolidated():
+        if last > review_through(VBHN).toordinal():
+            return Lookup("review", reason="outside_review")
+        return Lookup("review", reason="consolidated_only", review_url=VBHN_URL)
+
     # Keep the amending text under its true citation, including for subtree lookup.
-    amended = when < END and last >= CHANGE.toordinal()
-    replacement = []
+    amended = last >= CHANGE.toordinal()
+    replacement = {}
     matches = {}
     numbers = {}
     for row in rows:
-        if amended and row.get("version_id") == AMENDMENT:
-            replacement.append(row)
+        if amended and row.get("version_id") in REPLACEMENTS.values():
+            replacement.setdefault(row["version_id"], []).append(row)
         number = row["doc_number"]
         if number not in numbers:
             numbers[number] = normalize(number)
@@ -124,6 +142,8 @@ def lookup(rows, text: str, when: date, *, through=None) -> Lookup:
     number, group = next(iter(matches.items()))
     if labels:
         target = provision_id(number, labels)
+        if target == "45-2019-QH14_D154_K8a" and when >= END:
+            return consolidated()
         selected = [
             r
             for r in group
@@ -135,13 +155,33 @@ def lookup(rows, text: str, when: date, *, through=None) -> Lookup:
             return Lookup("not_found", reason="missing_provision")
         group = selected
     group.sort(key=lambda r: (r["start"], r["chunk_id"]))
-    if amended and any(r.get("version_id") == ORIGINAL for r in group):
-        if when < CHANGE or last >= END.toordinal():
-            return Lookup("clarify", reason="split_amendment_interval")
-        if len(replacement) != 1 or not (
-            interval(replacement[0])[0] <= first <= last < interval(replacement[0])[1]
-        ):
-            return Lookup("not_found", reason="missing_amendment")
-        group = [replacement[0] if r["version_id"] == ORIGINAL else r for r in group]
-        return Lookup("found", tuple(group), (number, replacement[0]["doc_number"]), "amended_by")
-    return Lookup("found", tuple(group), (number,))
+    result = []
+    sources = [number]
+    for row in group:
+        vid = row.get("version_id", "")
+        if last >= OCR_CHANGE.toordinal() and held(vid):
+            return Lookup("review", reason="pending_ocr_amendment")
+        if vid in STARTS and when < STARTS[vid]:
+            if last >= STARTS[vid].toordinal():
+                return Lookup("clarify", reason="split_amendment_interval")
+            return Lookup("review", reason="delayed_or_mixed_effect")
+        if vid in REPLACEMENTS and amended:
+            if when < CHANGE:
+                return Lookup("clarify", reason="split_amendment_interval")
+            parts = replacement.get(REPLACEMENTS[vid], [])
+            if len(parts) != 1 or not (
+                interval(parts[0])[0] <= first <= last < interval(parts[0])[1]
+            ):
+                return Lookup("not_found", reason="missing_amendment")
+            row = parts[0]
+            if row["doc_number"] not in sources:
+                sources.append(row["doc_number"])
+        pid = row["provision_id"]
+        if pid == "45-2019-QH14_D154":
+            pid += "_K8a"
+        if pid in CONSOLIDATED and last >= CONSOLIDATED[pid][0].toordinal():
+            if when < CONSOLIDATED[pid][0]:
+                return Lookup("clarify", reason="split_amendment_interval")
+            return consolidated()
+        result.append(row)
+    return Lookup("found", tuple(result), tuple(sources), "amended_by" if len(sources) > 1 else "")

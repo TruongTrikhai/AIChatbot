@@ -13,6 +13,7 @@ from src.ingestion.amendments import AMENDMENT, CHANGE, END, ORIGINAL, POINT
 from src.ingestion.corpus import CORPUS, GRAPH_HASH, checked
 from src.ingestion.dated_references import (
     EDITION_OFFSETS,
+    cutoff,
     DatedGraph,
     REVIEWED_THROUGH,
     portals,
@@ -20,6 +21,7 @@ from src.ingestion.dated_references import (
 )
 from src.ingestion.publish_corpus import DIGEST
 from src.ingestion.review_references import table, verify_anchor
+from src.ingestion.reference_reader import EDITIONS
 from src.rag.expansion import Expander
 from src.rag.vector_store import Hit, VectorStore
 
@@ -28,19 +30,8 @@ DAY = timedelta(days=1)
 
 
 def check_editions(folder, versions):
-    files = {
-        "20-VBHN-2022": (
-            "l15c",
-            "08e8479d0bf16c7537cc6826df0433bafc84aca5614604f43210d417db2968c8",
-        ),
-        "171-VBHN-2026": (
-            "l15",
-            "c938f21c7d0f92f4b3264560c6c3f45508675623115c138cdaf0f98c6feda168",
-        ),
-        "08-BNV-2026": ("n112", "b43fe664821121037d31fcbef9ed74d20020be11ef50926ae135fc1fcd065420"),
-    }
     texts = {}
-    for key, (stem, digest) in files.items():
+    for key, (stem, digest) in EDITIONS.items():
         text = (folder / (stem + ".txt")).read_text("utf8")
         if sha256(text.encode()).hexdigest() != digest:
             raise ValueError("Changed consolidated text")
@@ -57,6 +48,13 @@ def check_files(folder):
     """Validate by digest, including split PDFs. No dependence on local filenames."""
     with Path("docs/reference_sources_d20.csv").open(encoding="utf8") as f:
         expected = {r["file_sha256"] for r in csv.DictReader(f) if r["file_sha256"]}
+    # Additional Gazette text for 104/2022 and Part 1 of 142/2025 (Article 7).
+    expected.update(
+        {
+            "2341ba2b4bfd87e386489940595575a3d0bafd392b7c475a61261c077ccfc729",
+            "15b057dabc31b8f3379b32be352ea3abde4306c4e52c51c38ace9d9f2e9681a0",
+        }
+    )
     observed = {sha256(p.read_bytes()).hexdigest() for p in folder.glob("*.pdf")}
     if expected - observed:
         raise ValueError(f"Missing or changed PDF hashes: {expected - observed}")
@@ -178,7 +176,7 @@ def audit(folder=None):
                     for w in choices
                     if w.start <= day.isoformat()
                     and (not w.stop or day.isoformat() < w.stop)
-                    and (not w.start or day <= REVIEWED_THROUGH)
+                    and (not w.start or day <= cutoff(w.edition, pid))
                 ]
                 if [w.edition for w in candidates] != ([link.edition] if link.edition else []):
                     raise ValueError("Incorrect dated edition")

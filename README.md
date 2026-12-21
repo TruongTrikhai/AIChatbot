@@ -1,6 +1,6 @@
 # Temporal and Evidence-Aware Legal RAG — Vietnamese Labor Law QA
 
-> **Ngày 21 / 45** · 21/12/2026. [Đã rà 209 dẫn chiếu và chạy kiểm thử tình huống biên](docs/reference_review_d20.md). [E6a đã lọc theo thời điểm áp dụng](docs/temporal_d20.md) cho BM25, Dense và mở rộng dẫn chiếu. Trên 6 câu thử, 180/180 lượt truy xuất thuộc khoảng hiệu lực trong kho. Giữ kín Blind Test 120 và Release Adversarial 30 đến Ngày 43.
+> **Ngày 21 / 45** · 21/12/2026. [Đã rà 209 dẫn chiếu, hiệu chỉnh 28 khoảng thời gian và kiểm tra 43 đoạn chuyển tiếp](docs/provision_review_d21.md). [E6a đã lọc theo thời điểm áp dụng](docs/temporal_d20.md) cho BM25, Dense và mở rộng dẫn chiếu. Trên 6 câu thử, 180/180 lượt truy xuất thuộc khoảng hiệu lực trong kho. Giữ kín Blind Test 120 và Release Adversarial 30 đến Ngày 43.
 > **Repository:** https://github.com/TruongTrikhai/AIChatbot  
 > **Cảnh báo phạm vi pháp lý:** Đây là **prototype nghiên cứu / hỗ trợ tra cứu thông tin**; nếu chưa có chuyên gia pháp lý thẩm định độc lập, hệ thống **không phải** dịch vụ tư vấn pháp luật được chứng nhận.
 

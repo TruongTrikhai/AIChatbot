@@ -6,11 +6,24 @@ from datetime import date
 from hashlib import sha256
 from pathlib import Path
 
-from src.ingestion.amendments import AMENDMENT, CHANGE, END, ORIGINAL, POINT
+from src.ingestion.amendments import (
+    CHANGE,
+    END,
+    POINT,
+    CONSOLIDATED,
+    REPLACEMENTS,
+    STARTS,
+    STOPS,
+    OCR_CHANGE,
+    held,
+    VBHN,
+    VBHN_URL,
+)
 from src.ingestion.reference_graph import ReferenceGraph
+from src.ingestion.reference_reviews import BASELINE, through
 from src.ingestion.review_references import table, unique
 
-REVIEWED_THROUGH = date(2026, 12, 21)
+REVIEWED_THROUGH = BASELINE
 BH_END = "2025-07-01"
 # Character offsets in the selected edition, never carried over from an older PDF.
 EDITION_OFFSETS = {
@@ -150,16 +163,45 @@ def portals(rows):
     return urls
 
 
+def related_editions(edition, pid):
+    if edition not in {"104-2022-ND-CP", "142-2025-ND-CP"}:
+        return ()
+    if edition == "142-2025-ND-CP" and pid.endswith("_D8"):
+        return ("105-2020-ND-CP", "104-2022-ND-CP")
+    return ("105-2020-ND-CP",)
+
+
+def cutoff(edition, pid):
+    return min(through(key) for key in (edition, *related_editions(edition, pid)))
+
+
 def reading(edge, when, urls):
     """A gap, expired link or unreviewed future must not select the nearest edition."""
     src, pid = edge["source_version_id"], edge["target_provision_id"]
-    if src == AMENDMENT and pid == POINT:
+    if pid in CONSOLIDATED and when >= CONSOLIDATED[pid][0] and "locator" not in edge:
+        start, offset, basis = CONSOLIDATED[pid]
+        selected = when <= through(VBHN)
+        return ReadingLink(
+            src,
+            pid,
+            edge["normalized_start"],
+            when,
+            "reference",
+            "dated" if selected else "outside_review",
+            VBHN if selected else "",
+            VBHN_URL if selected else "",
+            start,
+            None,
+            basis,
+            offset if selected else None,
+        )
+    if REPLACEMENTS.get(pid + "_v1") == src:
         choices = (
             Window(
-                AMENDMENT,
-                "41/2024 Đ139-140 + 74/2025 Đ54-55",
+                src,
+                "41/2024 Đ139-140 + 74/2025 Đ54-55" if pid == POINT else "41/2024 Đ139 K1 + Đ140",
                 CHANGE.isoformat(),
-                END.isoformat(),
+                END.isoformat() if pid == POINT else "",
                 "amendment",
             ),
         )
@@ -172,7 +214,7 @@ def reading(edge, when, urls):
     if hits:
         w = hits[0]
         status = "dated" if w.role == "reference" else w.role
-        if w.start and when > REVIEWED_THROUGH:
+        if w.role == "reference" and when > cutoff(w.edition, pid):
             status = "outside_review"
     elif key < choices[0].start:
         w, status = choices[0], "not_yet_effective"
@@ -183,16 +225,7 @@ def reading(edge, when, urls):
     locator = edge.get("locator", {})
     selected = status not in {"expired", "not_yet_effective", "outside_review"}
     edition = w.edition if selected else ""
-    related = []
-    if (
-        selected
-        and w.role == "reference"
-        and edition != locator.get("source")
-        and edition in {"104-2022-ND-CP", "142-2025-ND-CP"}
-    ):
-        related.append(urls[locator["source"]])
-        if edition == "142-2025-ND-CP" and pid.endswith("_D8"):
-            related.append(urls["104-2022-ND-CP"])
+    related = [urls[k] for k in related_editions(edition, pid)]
     return ReadingLink(
         src,
         pid,
@@ -220,7 +253,11 @@ class DatedGraph(ReferenceGraph):
         self.urls = {}
 
     def effective(self, vid, when):
-        if vid == ORIGINAL and when >= CHANGE:
+        if vid in STARTS and when < STARTS[vid]:
+            return False
+        if vid in STOPS and when >= STOPS[vid]:
+            return False
+        if when >= OCR_CHANGE and held(vid):
             return False
         return super().effective(vid, when)
 
@@ -228,7 +265,20 @@ class DatedGraph(ReferenceGraph):
         transitions = tuple(transitions)
         result = super().resolve(source_version_id, applicable_date, transitions=transitions)
         for edge in result:
-            special = source_version_id == AMENDMENT and edge["target_provision_id"] == POINT
+            pid = edge["target_provision_id"]
+            old = pid + "_v1"
+            if edge["reason"] == "no_effective_version":
+                if old in STARTS and applicable_date < STARTS[old]:
+                    edge.update(resolve_status="withheld", reason="delayed_or_mixed_effect")
+                    continue
+                if applicable_date >= OCR_CHANGE and held(old):
+                    edge.update(resolve_status="withheld", reason="pending_ocr_amendment")
+                    continue
+            special = REPLACEMENTS.get(old) == source_version_id or (
+                pid in CONSOLIDATED
+                and applicable_date >= CONSOLIDATED[pid][0]
+                and edge["reason"] == "no_effective_version"
+            )
             if not special and edge["resolve_status"] != "located":
                 continue
             if edge["reason"] == "source_outside_interval":

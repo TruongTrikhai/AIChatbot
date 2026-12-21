@@ -1,0 +1,36 @@
+{
+  "baseline": "2026-12-21",
+  "catalogues": {
+    "docs/reference_sources_d8.csv": "8b56f64e2b09b77387f903e4a54feeff7c072254d31abb30341e807bb9456ede",
+    "docs/reference_sources_d20.csv": "5eb2f7e3883856d3ab088475a43ba53d49e01957dd746c7ab577db2add933b49",
+    "docs/reference_anchors_d8.csv": "c1e019e8bfeda6a04caeb6d17ea13cae6c7c092af5896a09e2d053163bb493ab",
+    "docs/transition_rules_d21.csv": "6cae22c01adc2c289b76ef94219889bc401ba7b848bc41e2170c11c97e5e24bc"
+  },
+  "editions": [
+    "08-BNV-2026",
+    "101-2015-QH13",
+    "104-2022-ND-CP",
+    "105-2020-ND-CP",
+    "112-2021-ND-CP",
+    "118-2021-ND-CP",
+    "142-2025-ND-CP",
+    "15-2012-QH13",
+    "171-VBHN-2026",
+    "18-VBHN-2026",
+    "20-VBHN-2022",
+    "219-2025-ND-CP",
+    "233-2025-ND-CP",
+    "43-2019-QH14",
+    "45-2019-QH14_D219_K1_da_v1",
+    "45-2019-QH14_D219_K1_db_v1",
+    "50-2024-QH15",
+    "51-2024-QH15",
+    "52-2014-QH13",
+    "58-2010-QH12",
+    "58-2014-QH13",
+    "58-2020-ND-CP",
+    "69-2020-QH14",
+    "88-2025-QH15"
+  ],
+  "reviews": []
+}

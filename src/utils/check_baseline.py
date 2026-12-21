@@ -141,14 +141,15 @@ def audit_corpus(store):
             citations=(Citation(chunk_id=cid, doc_number=row["doc_number"], quote=text),),
         )
         retrieved = {cid: row}
-        start = date.fromisoformat(row["valid_from"])
+        first, last = corrected_interval(row, interval(row))
+        start = date.fromordinal(first)
         before = verifier.check(claim, retrieved, start - timedelta(days=1))
         if before.reason_code != "inactive_version":
             raise ValueError("Accepted before valid_from")
         counts["before_start"] += 1
         dates = [start]
-        if row["valid_to"]:
-            stop = date.fromordinal(corrected_interval(row, interval(row))[1])
+        if last <= date.max.toordinal():
+            stop = date.fromordinal(last)
             dates.append(stop - timedelta(days=1))
             if verifier.check(claim, retrieved, stop).reason_code != "inactive_version":
                 raise ValueError("Accepted at valid_to")

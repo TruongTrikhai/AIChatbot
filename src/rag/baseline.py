@@ -2,10 +2,13 @@
 
 from datetime import date
 import json
+import re
+
 from typing import Callable
 
 from pydantic import ValidationError
 
+from src.rag import transitions
 from src.rag.exact import Lookup
 from src.rag.query_router import Action, Facts, QueryRouter
 from src.rag.query_rewriter import normalize
@@ -44,6 +47,9 @@ class Response(StrictModel):
     claims: tuple[CheckedClaim, ...] = ()
     source_url: str | None = None
     temporal_scope: str | None = None
+    review_urls: tuple[str, ...] = ()
+    transition_citations: tuple[Citation, ...] = ()
+    reference_date: date | None = None
 
     @property
     def answer(self):
@@ -88,6 +94,7 @@ class Baseline:
             notes.append(f"Phần về {names} nằm ngoài phạm vi hỗ trợ.")
         when = plan.applicable_date
         attempts = []
+        review_urls = []
 
         def finish(action, reason, **extra):
             return Response(
@@ -101,22 +108,83 @@ class Baseline:
                 periods=tuple((p.start, p.end) for p in timing.periods),
                 excluded_topics=plan.excluded_topics,
                 scope_note=" ".join(notes),
-                missing_facts=plan.missing_facts,
+                missing_facts=extra.pop("missing_facts", plan.missing_facts),
                 excluded_domains=plan.excluded_domains,
                 attempts=tuple(attempts),
+                review_urls=extra.pop("review_urls", tuple(dict.fromkeys(review_urls))),
                 **extra,
             )
 
         if not plan.needs_evidence:
             return finish(plan.action, plan.reason)
-        if "chuyển tiếp" in normalize(question):
+        text = normalize(question)
+        if facts.transition is not None:
+            if (
+                plan.excluded_domains
+                or plan.excluded_topics
+                or timing.event_start
+                or not transitions.relevant(facts.transition, text)
+                or when > query_date
+                or plan.exact_lookup
+                or plan.action != "answer"
+            ):
+                return finish("abstain", "transition_requires_review")
+            guidance = transitions.decide(facts.transition, when)
+            if guidance.missing:
+                return finish("clarify", guidance.reason, missing_facts=guidance.missing)
+            if not guidance.rules:
+                return finish("abstain", guidance.reason)
+            rules = transitions.rule_rows(
+                self.store, self.router.manifest, guidance, when, query_date
+            )
+            if not rules:
+                return finish("abstain", "transition_source_unavailable")
+            claims = tuple(
+                self.verifier.transition_quote(row, when, i) for i, row in enumerate(rules, 1)
+            )
+            if not all(claims):
+                return finish("abstain", "transition_source_unavailable")
+            citations = tuple(claim.citations[0] for claim in claims)
+            metadata = dict(
+                transition_citations=citations,
+                reference_date=guidance.reference_date,
+                review_urls=tuple(r["source_url"] for r in rules),
+            )
+            # Exact text is available for an explicit reading request. A personal verdict
+            # or calculation needs additional evidence beyond these transition clauses.
+            if not re.match(
+                r"^(?:trích|cho xem|đọc) (?:nguyên văn )?(?:điều khoản|quy định) chuyển tiếp\b",
+                text,
+            ):
+                return finish("abstain", guidance.reason, **metadata)
+            notes.append(
+                "Trích quy định chuyển tiếp để đối chiếu. Cần xem riêng điều kiện của hồ sơ."
+            )
+            return finish("answer", guidance.reason, claims=claims, **metadata)
+        explicit_quote = plan.exact_lookup and bool(re.match(r"^(?:trích|cho xem|đọc)\b", text))
+        if not explicit_quote and "chuyển tiếp" in text:
+            return finish("abstain", "transition_requires_review")
+        if not explicit_quote and re.search(
+            r"(?:nộp|gửi) hồ sơ.*(?:chưa có quyết định|chưa được giải quyết|đang chờ quyết định)",
+            text,
+        ):
+            if plan.topics == ("unemployment_insurance",):
+                return finish(
+                    "clarify",
+                    "missing_transition_facts",
+                    missing_facts=("transition.kind", "occurred_on", "pending_at_change"),
+                )
             return finish("abstain", "transition_requires_review")
         if plan.action == "calculate":
             return finish("abstain", "calculator_pending")
         hits = plan.retrieve(self.store, mode, limit=5)
         if isinstance(hits, Lookup):
             if hits.status != "found":
-                return finish("clarify" if hits.status == "clarify" else "abstain", hits.reason)
+                return finish(
+                    "clarify" if hits.status == "clarify" else "abstain",
+                    hits.reason,
+                    review_urls=(hits.review_url,) if hits.review_url else (),
+                )
             if len(hits.chunks) != 1:
                 return finish("abstain", "multi_passage_lookup")
             rows = hits.chunks
@@ -149,6 +217,22 @@ class Baseline:
                 continue
             candidates[row["chunk_id"]] = row
 
+        if explicit_quote and len(candidates) == 1:
+            row = next(iter(candidates.values()))
+            if row.get("transitional_rules"):
+                claim = self.verifier.transition_quote(row, when, 1)
+                if not claim:
+                    return finish("abstain", "transition_requires_review")
+                notes.append("Trích nguyên văn điều khoản. Cần xem riêng điều kiện của hồ sơ.")
+                return finish(
+                    "answer",
+                    "verified_transition_text",
+                    claims=(claim,),
+                    source_url=row["source_url"],
+                    transition_citations=claim.citations,
+                )
+        if "chuyển tiếp" in text:
+            return finish("abstain", "transition_requires_review")
         for _ in range(2):
             if not candidates:
                 break
@@ -179,7 +263,7 @@ class Baseline:
                     reason = "not_retrieved"
                 else:
                     row = candidates[cid]
-                    checked = self._verify(row, candidates, plan)
+                    checked = self._verify(row, candidates, plan, review_urls)
                     reason = checked.reason_code
                     if checked.verdict == "supported":
                         attempts.append(reason)
@@ -196,7 +280,7 @@ class Baseline:
             attempts.append(reason)
         return finish("abstain", reason)
 
-    def _verify(self, row, candidates, plan):
+    def _verify(self, row, candidates, plan, review_urls):
         quote = row["verbatim_text"].strip()
         cite = Citation(chunk_id=row["chunk_id"], doc_number=row["doc_number"], quote=quote)
         claim = Claim(
@@ -215,6 +299,9 @@ class Baseline:
         extra = self.expander.expand(
             [Hit(row, 1.0, {}, {})], when, max_hops=1, budget=1200, **plan.filters
         )
+        for link in extra.reading_links:
+            if link.status == "dated" and link.url:
+                review_urls.extend((link.url, *link.related_urls))
         if (
             extra.skipped
             or extra.reading_links

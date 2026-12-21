@@ -4,18 +4,20 @@ Ngày đối chiếu 21/12/2026. [Bảng kết quả](reference_windows_d20.csv)
 
 ## Kết quả tại ngày đối chiếu
 
+Sau khi áp dụng [hiệu chỉnh cấp điều khoản Ngày 21](provision_review_d21.md), 18 lượt chuyển từ nhóm đích hết hiệu lực sang nhóm nguồn đã hết hiệu lực. Bảng bên dưới và CSV đã cập nhật. Số liệu quét 10 mốc ở phần kiểm thử ghi lại lần chạy trước hiệu chỉnh.
+
 | Tình trạng | Lượt | Cách xử lý |
 |---|---:|---|
-| Nguồn dẫn đã hết hiệu lực | 32 | Dừng trước khi tra đích |
+| Nguồn dẫn đã hết hiệu lực | 50 | Dừng trước khi tra đích |
 | Có bản để đối chiếu theo ngày | 66 | Trả mã bản, đường dẫn, mốc ngày và vị trí nếu có |
-| Đích hết hiệu lực theo lịch đã ghi | 54 | Để trống bản chọn, không tự đổi sang điều cùng số của văn bản mới |
+| Đích hết hiệu lực theo lịch đã ghi | 36 | Để trống bản chọn, không tự đổi sang điều cùng số của văn bản mới |
 | Bãi bỏ hoặc hết hiệu lực theo điều khoản nguồn | 20 | Ghi nhận thao tác bãi bỏ |
 | Sửa đổi, bổ sung | 15 | Dẫn về phần sửa đổi |
 | Ngoại lệ hoặc loại trừ | 15 | Giữ ngữ cảnh phủ định |
 | Dẫn chiếu lịch sử | 4 | Giữ nguồn tra cứu lịch sử |
 | Tên văn bản được nhắc lại | 3 | Giữ thông tin nhận diện |
 
-Trong 209 lượt có 152 lượt cần chọn bản theo thời gian và 57 lượt chỉ nêu quan hệ hoặc ngữ cảnh. Tại 21/12, 177 lượt còn nguồn đang hoạt động. Các mốc trong bảng theo dạng [bắt đầu, kết thúc), kể cả ngày bắt đầu. Ô kết thúc trống nghĩa là chưa ghi nhận ngày kết thúc. Sau 21/12/2026, bộ tra cứu dừng chọn bản ngoài kho nếu chưa có lần rà mới. Các quan hệ bãi bỏ, sửa đổi hay ngoại lệ vẫn được mô tả theo chính nguồn.
+Trong 209 lượt có 152 lượt cần chọn bản theo thời gian và 57 lượt chỉ nêu quan hệ hoặc ngữ cảnh. Tại 21/12, 159 lượt còn nguồn đang hoạt động. Các mốc trong bảng theo dạng [bắt đầu, kết thúc), kể cả ngày bắt đầu. Ô kết thúc trống nghĩa là chưa ghi nhận ngày kết thúc. Sau 21/12/2026, bộ tra cứu dừng chọn bản ngoài kho nếu chưa có lần rà mới. Các quan hệ bãi bỏ, sửa đổi hay ngoại lệ vẫn được mô tả theo chính nguồn.
 
 Đã kiểm tra mã băm văn bản và dấu hiệu điều, khoản hoặc điểm của [36 nguồn cũ](reference_sources_d8.csv) cùng các lời trích trong kho. [Danh mục mới](reference_sources_d20.csv) ghi 18 PDF có SHA-256 và một bản HTML của Chính phủ. Đã kiểm tra thêm 11 vị trí trong bản hợp nhất và lời trích sửa đổi. Vị trí tính theo ký tự từ 0 của đúng bản văn dùng để đối chiếu. Một số bản chỉ dẫn đến văn bản điều chỉnh thẩm quyền hoặc nội dung sửa đổi, kèm liên kết gốc trong `related_urls`.
 
@@ -31,7 +33,7 @@ Quan hệ này nằm trong kho, được kiểm tra riêng ngoài 209 lượt. T
 
 Văn bản, vector và payload gốc không đổi. Quy tắc bổ sung chạy tại lúc truy vấn. Không cần tạo lại embedding cho bản v1. Mốc này là hiệu chỉnh riêng ở cấp điểm. Các điều khoản khác trong kho vẫn chủ yếu theo hiệu lực cấp văn bản.
 
-## Kiểm thử và giới hạn
+## Kiểm thử và giới hạn trước hiệu chỉnh cấp điều khoản
 
 - Đã đưa đủ 209 lượt qua bộ mở rộng với ngày bắt đầu hiệu lực tương ứng của từng nguồn. Đã kiểm tra 1.795 tổ hợp lượt và ngày, gồm các ngày sát mốc của nguồn và đích. Các phép thử kiểm tra việc thực thi bảng quy tắc. Nội dung pháp lý chưa được chuyên gia duyệt độc lập.
 - Sáu câu thử E6a cho 180/180 kết quả đúng khoảng đã ghi ở BM25, Dense và Hybrid. Đã kiểm tra 143 lượt mở rộng, phục hồi 7/7 lượt vượt ngân sách. Sáu câu này không chạm liên kết ngoài kho nên phép kiểm tra 209 lượt được chạy độc lập.
@@ -41,7 +43,7 @@ Văn bản, vector và payload gốc không đổi. Quy tắc bổ sung chạy t
 
 ## Tái lập
 
-Từ thư mục dự án với kho và nguồn chuẩn hóa cục bộ, chạy các lệnh dưới đây. Thêm `--pdf-dir outputs/ref20` vào lệnh đầu để kiểm thêm PDF và vị trí trong bản hợp nhất nếu đã có các tệp cục bộ. Ba tệp văn bản `l15c.txt`, `l15.txt` và `n112.txt` được tạo bằng `pdftotext -layout -enc UTF-8` từ phần Công báo 485 + 486 của bản 20, bản 171 và bản 08/BNV. Lệnh mặc định so sánh với CSV trong Git. Tùy chọn `--write` tái tạo CSV.
+Từ thư mục dự án với kho và nguồn chuẩn hóa cục bộ, chạy các lệnh dưới đây. Thêm `--pdf-dir outputs/ref20` vào lệnh đầu để kiểm thêm PDF và vị trí trong bản hợp nhất nếu đã có các tệp cục bộ. Cần thêm hai tệp Công báo ghi trong [hướng dẫn Ngày 21](provision_review_d21.md). Ba tệp văn bản `l15c.txt`, `l15.txt` và `n112.txt` được tạo bằng `pdftotext -layout -enc UTF-8` từ phần Công báo 485 + 486 của bản 20, bản 171 và bản 08/BNV. Lệnh mặc định so sánh với CSV trong Git. Tùy chọn `--write` tái tạo CSV.
 
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 -m src.utils.check_dated_references
