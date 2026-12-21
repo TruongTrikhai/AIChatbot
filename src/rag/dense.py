@@ -13,6 +13,7 @@ from qdrant_client import QdrantClient, models
 from configs.settings import make_qdrant_point_id, settings
 from src.ingestion.corpus import CORPUS, TOKENIZERS, checked, freeze, serialize
 from src.ingestion.publish_corpus import DIGEST
+from src.ingestion.amendments import excluded_versions
 from src.rag.bm25 import bounds, interval
 
 WORK = Path("outputs/day12")
@@ -143,10 +144,14 @@ def search(client, name, vector, when: date, limit=10, *, through=None, topics=(
         raise ValueError("Positive limit required")
     first, last = bounds(when, through)
     temporal = models.Filter(
+        must_not=[
+            models.FieldCondition(key="version_id", match=models.MatchValue(value=vid))
+            for vid in excluded_versions(last)
+        ],
         must=[
             models.FieldCondition(key="start_day", range=models.Range(lte=first)),
             models.FieldCondition(key="stop_day", range=models.Range(gt=last)),
-        ]
+        ],
     )
     if topics:
         temporal.must.append(

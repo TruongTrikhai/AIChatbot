@@ -5,6 +5,7 @@ from datetime import date
 import re
 import unicodedata
 
+from src.ingestion.amendments import AMENDMENT, CHANGE, END, ORIGINAL
 from src.ingestion.chunker import provision_id
 from src.rag.bm25 import DOCUMENT, bounds, interval, normalize
 
@@ -91,9 +92,14 @@ def lookup(rows, text: str, when: date, *, through=None) -> Lookup:
     if not documents and not labels:
         return Lookup("clarify", reason="missing_reference")
     first, last = bounds(when, through)
+    # Keep the amending text under its true citation, including for subtree lookup.
+    amended = when < END and last >= CHANGE.toordinal()
+    replacement = []
     matches = {}
     numbers = {}
     for row in rows:
+        if amended and row.get("version_id") == AMENDMENT:
+            replacement.append(row)
         number = row["doc_number"]
         if number not in numbers:
             numbers[number] = normalize(number)
@@ -129,4 +135,13 @@ def lookup(rows, text: str, when: date, *, through=None) -> Lookup:
             return Lookup("not_found", reason="missing_provision")
         group = selected
     group.sort(key=lambda r: (r["start"], r["chunk_id"]))
+    if amended and any(r.get("version_id") == ORIGINAL for r in group):
+        if when < CHANGE or last >= END.toordinal():
+            return Lookup("clarify", reason="split_amendment_interval")
+        if len(replacement) != 1 or not (
+            interval(replacement[0])[0] <= first <= last < interval(replacement[0])[1]
+        ):
+            return Lookup("not_found", reason="missing_amendment")
+        group = [replacement[0] if r["version_id"] == ORIGINAL else r for r in group]
+        return Lookup("found", tuple(group), (number, replacement[0]["doc_number"]), "amended_by")
     return Lookup("found", tuple(group), (number,))

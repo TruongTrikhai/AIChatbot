@@ -217,6 +217,7 @@ class Baseline:
         )
         if (
             extra.skipped
+            or extra.reading_links
             or extra.deferred
             or any(
                 a.relation in {"exception", "condition", "transitional", "parent"}

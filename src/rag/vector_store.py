@@ -10,6 +10,7 @@ import numpy as np
 from qdrant_client import QdrantClient
 
 from configs.settings import settings
+from src.ingestion.amendments import corrected_interval
 from src.ingestion.corpus import CORPUS, checked
 from src.ingestion.publish_corpus import DIGEST
 from src.rag import bm25, dense, exact
@@ -154,7 +155,7 @@ class VectorStore(ExitStack):
             row = self.chunks.get(cid)
             if row is None or row["version_id"] != vid:
                 raise ValueError("Index does not match corpus")
-            start, stop = bm25.interval(row)
+            start, stop = corrected_interval(row, bm25.interval(row))
             if topics and cid not in lexical["eligible"]:
                 raise ValueError("Index returned an excluded topic")
             if not start <= first <= last < stop:

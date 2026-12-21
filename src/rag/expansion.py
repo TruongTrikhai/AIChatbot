@@ -8,7 +8,7 @@ import re
 
 from configs.settings import settings
 from src.ingestion.corpus import CORPUS, GRAPH_HASH, TOKENIZERS, checked
-from src.ingestion.reference_graph import ReferenceGraph
+from src.ingestion.dated_references import DatedGraph, ReadingLink, portals, reading
 
 PRIORITY = {
     "exception": 0,
@@ -52,6 +52,7 @@ class Expansion:
     tokens: int
     skipped: tuple[tuple[str, str], ...]
     deferred: tuple[Addition, ...] = ()
+    reading_links: tuple[ReadingLink, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -82,7 +83,10 @@ class Expander:
     def local(cls, store):
         path = CORPUS.parent / "backlog/reference_graph.json"
         checked(path, GRAPH_HASH)
-        return cls(ReferenceGraph.load(path), store.chunks.values(), qwen_counter())
+        rows = store.chunks.values()
+        graph = DatedGraph.load(path)
+        graph.urls = portals(rows)
+        return cls(graph, rows, qwen_counter())
 
     def __init__(self, graph, rows, count):
         self.graph = graph
@@ -110,7 +114,9 @@ class Expander:
         for parts in self.parts.values():
             parts.sort(key=lambda r: r["start"])
 
-    def _neighbors(self, source, when, depth, parents, references, transitions, skipped):
+    def _neighbors(
+        self, source, when, depth, parents, references, transitions, skipped, links, through
+    ):
         if parents:
             pid = self.graph.nodes[source]["parent_provision_id"]
             if pid:
@@ -126,6 +132,14 @@ class Expander:
         edges = self.graph.resolve(source, when, transitions=transitions)
         text = " ".join("".join(p["verbatim_text"] for p in self.parts[source]).split())
         for edge in edges:
+            if link := edge.get("reading_link"):
+                if through and link.when < through:
+                    last = reading(edge, through, self.graph.urls)
+                    if (link.edition, link.status) != (last.edition, last.status):
+                        skipped.append((source, "split_reference_interval"))
+                        continue
+                links.append(link)
+                continue
             if edge["resolve_status"] != "resolved":
                 skipped.append((source, edge["reason"] or edge["resolve_status"]))
                 continue
@@ -229,7 +243,7 @@ class Expander:
                 visited.add((vid, when, None))
                 frontier.append((vid, when))
 
-        additions, chunks, skipped, deferred = [], [], [], []
+        additions, chunks, skipped, deferred, links = [], [], [], [], []
         context, used = "", 0
         for depth in range(1, max_hops + 1):
             if not frontier or used >= budget:
@@ -238,7 +252,15 @@ class Expander:
                 item
                 for vid, day in frontier
                 for item in self._neighbors(
-                    vid, day, depth, parents, references, transitions, skipped
+                    vid,
+                    day,
+                    depth,
+                    parents,
+                    references,
+                    transitions,
+                    skipped,
+                    links,
+                    through if day == when else None,
                 )
             ]
             frontier = []
@@ -265,5 +287,11 @@ class Expander:
                 chunks.extend(parts)
                 frontier.append((item.target, item.when))
         return Expansion(
-            tuple(additions), tuple(chunks), context, used, tuple(skipped), tuple(deferred)
+            tuple(additions),
+            tuple(chunks),
+            context,
+            used,
+            tuple(skipped),
+            tuple(deferred),
+            tuple(links),
         )

@@ -13,7 +13,9 @@ import subprocess
 import time
 from urllib.request import Request, urlopen
 
+from src.ingestion.amendments import corrected_interval
 from src.rag.baseline import Baseline
+from src.rag.bm25 import interval
 from src.rag.expansion import Expander
 from src.rag.vector_store import VectorStore
 from src.rag.verifier import Citation, Claim, Verifier
@@ -146,7 +148,7 @@ def audit_corpus(store):
         counts["before_start"] += 1
         dates = [start]
         if row["valid_to"]:
-            stop = date.fromisoformat(row["valid_to"])
+            stop = date.fromordinal(corrected_interval(row, interval(row))[1])
             dates.append(stop - timedelta(days=1))
             if verifier.check(claim, retrieved, stop).reason_code != "inactive_version":
                 raise ValueError("Accepted at valid_to")

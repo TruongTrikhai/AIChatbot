@@ -2,7 +2,9 @@
 
 Ngày 21/12/2026 · E6a bật lọc thời gian trên kho v1. Sáu câu thử tự soạn cho ra **180/180 lượt truy xuất đúng khoảng hiệu lực đã ghi trong kho**. Kết quả kiểm tra việc chọn phiên bản. Độ liên quan, độ đủ căn cứ và chất lượng câu trả lời cần được đánh giá riêng.
 
-## Kết quả chạy tại máy
+> **Cập nhật sau rà soát** · Xem [kết quả chạy lại và kiểm thử Ngày 21](reference_review_d20.md). Một lượt trước đây trỏ nhầm về điểm cũ được chuyển sang tra cứu văn bản sửa đổi. Sau sửa có 14.633 lượt chọn được đích trong kho và 1.013 lượt giữ ngoài căn cứ tự động.
+
+## Kết quả chạy tại máy trước khi rà soát
 
 | Kiểm tra | Kết quả |
 |---|---:|
@@ -31,7 +33,7 @@ Các con số tính theo lượt. Cùng một đoạn hoặc quan hệ có thể
 
 ## Giới hạn và tái lập
 
-[Kho v1](corpus_d10.md) chủ yếu phản ánh hiệu lực cấp văn bản. Hiện mỗi mã điều khoản trong kho có một phiên bản. Kiểm thử đổi phiên bản của cùng một khoản và chuyển tiếp dùng dữ liệu giả lập. Bộ tách ngày và chủ đề dùng quy tắc tiếng Việt, chưa bao quát mọi cách diễn đạt. Bộ kiểm thử tình huống biên đầy đủ thuộc Ngày 21. So sánh bật và tắt lọc trên Dev thuộc Ngày 23.
+[Kho v1](corpus_d10.md) chủ yếu phản ánh hiệu lực cấp văn bản. Hiện mỗi mã điều khoản trong kho có một phiên bản. Kiểm thử đổi phiên bản của cùng một khoản và chuyển tiếp dùng dữ liệu giả lập. Bộ tách ngày và chủ đề dùng quy tắc tiếng Việt, chưa bao quát mọi cách diễn đạt. Đã chạy [bộ kiểm thử tình huống biên Ngày 21](reference_review_d20.md). So sánh bật và tắt lọc trên Dev thuộc Ngày 23.
 
 Chạy từ thư mục dự án trên máy có chỉ mục Ngày 12, trọng số BGE-M3, môi trường CUDA riêng và tokenizer Qwen Ngày 10. Không cần đọc câu hỏi đánh giá đã khóa.
 

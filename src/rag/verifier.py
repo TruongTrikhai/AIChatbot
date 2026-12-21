@@ -9,6 +9,7 @@ from typing import Annotated, Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src.ingestion.chunker import provision_id
+from src.ingestion.amendments import corrected_interval
 from src.rag.bm25 import interval
 from src.rag.query_router import Facts
 
@@ -71,10 +72,10 @@ class Verifier:
         self.children = defaultdict(set)
         for cid, row in corpus.items():
             vid = row["version_id"]
-            self.versions[row["provision_id"]][vid].add(interval(row))
+            self.versions[row["provision_id"]][vid].add(corrected_interval(row, interval(row)))
             self.parts[vid].add(cid)
             if parent := row.get("parent_provision_id"):
-                self.children[parent].add(interval(row))
+                self.children[parent].add(corrected_interval(row, interval(row)))
 
     def _source(self, vid, cite, retrieved):
         row = self.corpus.get(cite.chunk_id)

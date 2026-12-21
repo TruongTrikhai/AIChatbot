@@ -98,6 +98,7 @@ def run():
                 counts["recovered"] += len(restored)
                 counts["expanded"] += len(extra.additions)
                 counts["deferred"] += len(extra.deferred)
+                counts["reading_links"] += len(extra.reading_links)
                 counts["unresolved"] += len(extra.skipped) - len(extra.deferred)
         # Sweep every source at each distinct version boundary, independently of retrieval ranks.
         for when in sorted(store.change_dates):
@@ -106,11 +107,28 @@ def run():
                     continue
                 for edge in graph.resolve(vid, when):
                     target = edge["target_version_id"]
-                    if edge["resolve_status"] != "resolved":
+                    if link := edge.get("reading_link"):
+                        if (
+                            target is not None
+                            or link.when != when
+                            or link.target != edge["target_provision_id"]
+                        ):
+                            raise ValueError("Reading link escaped into evidence")
+                        if link.status == "dated" and not (
+                            link.url
+                            and link.start <= when
+                            and (link.stop is None or when < link.stop)
+                        ):
+                            raise ValueError("Invalid reading window")
+                        counts["review_" + link.status] += 1
+                        counts["review_edges"] += 1
+                        counts["blocked_edges"] += 1
+                    elif edge["resolve_status"] != "resolved":
                         if target is not None:
                             raise ValueError("Unresolved reference has a target")
                         counts["blocked_edges"] += 1
                         counts["blocked_" + (edge["reason"] or edge["resolve_status"])] += 1
+                        counts["unclassified_edges"] += 1
                     else:
                         if (
                             not graph.effective(target, when)
@@ -118,6 +136,8 @@ def run():
                         ):
                             raise ValueError("Invalid dated target")
                         counts["resolved_edges"] += 1
+        if counts["unclassified_edges"]:
+            raise ValueError("Unclassified reference, inspect graph review")
         return dict(
             gpu=metrics,
             counts=dict(counts),

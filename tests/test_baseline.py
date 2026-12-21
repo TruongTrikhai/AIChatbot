@@ -98,7 +98,7 @@ def test_repair_runs_full_verification(pipeline):
     assert result.answer and pipeline.expander.expand.called
 
 
-@pytest.mark.parametrize("failure", ["skipped", "condition", "deferred"])
+@pytest.mark.parametrize("failure", ["skipped", "condition", "deferred", "reading_link"])
 def test_incomplete_exception_basis_suppresses_rendering(pipeline, failure):
     edge = Addition("source", "target", "condition", 1, DAY)
     pipeline.expander.expand.return_value = Expansion(
@@ -108,6 +108,7 @@ def test_incomplete_exception_basis_suppresses_rendering(pipeline, failure):
         0,
         (("source", "ambiguous"),) if failure == "skipped" else (),
         (edge,) if failure == "deferred" else (),
+        reading_links=(Mock(),) if failure == "reading_link" else (),
     )
     result = pipeline.run(QUERY, DAY)
     assert result.reason_code == "missing_exception_basis" and not result.answer
