@@ -63,8 +63,10 @@ class Response(StrictModel):
     @property
     def answer(self):
         if self.action == "calculate" and self.calculation is not None:
-            text = self.calculation.explanation
-            return text + "\n" + self.scope_note if self.scope_note else text
+            parts = [self.calculation.explanation, *self.calculation.notes]
+            if self.scope_note:
+                parts.append(self.scope_note)
+            return "\n".join(parts)
         if self.action != "answer" or not all(c.verdict == "supported" for c in self.claims):
             return ""
         text = "\n".join(c.claim_text for c in self.claims)

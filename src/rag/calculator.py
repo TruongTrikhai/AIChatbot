@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from hashlib import sha256
 from typing import Literal
 
@@ -26,7 +26,7 @@ from pydantic import (
 )
 
 from src.ingestion.manifest import load_legal_manifest
-from src.rag.query_router import Facts
+from src.rag.query_router import Facts, bounded_positive_decimal
 from src.rag.verifier import Verifier
 
 Money = Decimal
@@ -91,13 +91,24 @@ class OvertimeInputs(CalcModel):
     hours: Decimal = Field(gt=0, le=24)
     day_type: Literal["ordinary", "weekly_rest", "holiday"]
     night: bool
+    prior_daytime_overtime: bool | None = None
 
     @field_validator("hourly_wage", "hours")
     @classmethod
     def finite(cls, value):
-        if not value.is_finite():
-            raise ValueError("Expected a finite Decimal")
+        if not bounded_positive_decimal(value):
+            raise ValueError("Expected a bounded finite positive Decimal")
         return value
+
+    @model_validator(mode="after")
+    def prior_daytime_known(self):
+        if (
+            self.night
+            and self.day_type == "ordinary"
+            and self.prior_daytime_overtime is None
+        ):
+            raise ValueError("Need prior_daytime_overtime for ordinary-day night overtime")
+        return self
 
 
 class AnnualLeaveInputs(CalcModel):
@@ -131,8 +142,8 @@ class SeveranceInputs(CalcModel):
     @field_validator("average_salary_6_months")
     @classmethod
     def finite(cls, value):
-        if not value.is_finite():
-            raise ValueError("Expected a finite Decimal")
+        if not bounded_positive_decimal(value):
+            raise ValueError("Expected a bounded finite positive Decimal")
         return value
 
     @model_validator(mode="after")
@@ -200,7 +211,7 @@ ROUNDING = ("Không làm tròn trung gian; kết quả làm tròn ROUND_HALF_UP 
 RULE_SPECS: dict[str, RuleSpec] = {
     "overtime": RuleSpec(
         rule_id="overtime",
-        rule_version="d24-1",
+        rule_version="d24-2",
         valid_from=date(2024, 7, 1),
         valid_to=None,
         legal_basis_ids=(
@@ -211,18 +222,21 @@ RULE_SPECS: dict[str, RuleSpec] = {
         required_inputs=("hourly_wage", "hours", "day_type", "night"),
         units={
             "hourly_wage": "VND/giờ",
-            "hours": "giờ",
+            "hours": "giờ làm thêm ban đêm (hoặc ban ngày nếu không làm đêm)",
             "day_type": "ordinary|weekly_rest|holiday",
             "night": "bool",
+            "prior_daytime_overtime": "bool|None (bắt buộc khi ban đêm ngày thường)",
             "result": "VND",
         },
         rounding_rule=ROUNDING,
         formula=("ban ngày: đơn giá giờ × 150%/200%/300% × số giờ; "
-                 "ban đêm: đơn giá giờ × (mức ngày + 30% + 20% × mức ban ngày) × số giờ"),
+                 "ban đêm ngày thường: đơn giá giờ × (150% + 30% + 20% × mức làm thêm ban ngày "
+                 "[100% nếu trước đó không làm thêm ban ngày, 150% nếu có]) × số giờ ban đêm; "
+                 "ban đêm ngày nghỉ hằng tuần/lễ: đơn giá giờ × (mức ngày + 30% + 20% × mức ban ngày) × số giờ ban đêm"),
         topic="wage_overtime",
         assumptions=(
             "Mức tối thiểu theo Điều 98 Bộ luật Lao động 2019 và Điều 55, 57 Nghị định 145/2020/NĐ-CP.",
-            "Nhánh ban đêm dùng mức ban ngày cơ bản (100% với ngày thường) vì chưa có dữ kiện làm thêm ban ngày trước đó.",
+            "Với làm thêm ban đêm ngày thường, bắt buộc biết trước đó cùng ngày có làm thêm ban ngày hay không; không mặc định khi chưa rõ.",
             "Chưa gồm lương ngày nghỉ lễ, tết, ngày nghỉ có hưởng lương và các khoản thỏa thuận cao hơn.",
         ),
     ),
@@ -287,7 +301,12 @@ def _plain(value: Decimal) -> str:
 
 
 def _money(value: Decimal) -> Decimal:
-    return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    try:
+        return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    except (InvalidOperation, ValueError, ArithmeticError) as exc:
+        raise CalculatorRefusal(
+            "invalid_calculation_inputs", "decimal result out of range"
+        ) from exc
 
 
 def _grouped(text: str) -> str:
@@ -400,39 +419,74 @@ class Calculator:
     def _overtime(self, rule, facts, when, as_of):
         if any(getattr(facts, k) is None for k in rule.required_inputs):
             raise CalculatorRefusal("missing_calculation_inputs")
+        if (
+            facts.night is True
+            and facts.day_type == "ordinary"
+            and facts.prior_daytime_overtime is None
+        ):
+            raise CalculatorRefusal(
+                "missing_calculation_inputs", "prior_daytime_overtime"
+            )
         try:
             inp = OvertimeInputs(
                 hourly_wage=facts.hourly_wage,
                 hours=facts.hours,
                 day_type=facts.day_type,
                 night=facts.night,
+                prior_daytime_overtime=facts.prior_daytime_overtime,
             )
         except ValidationError as exc:
             raise CalculatorRefusal("invalid_calculation_inputs", str(exc.errors()[0]["msg"])) from exc
         day = DAY_FACTOR[inp.day_type]
         if inp.night:
-            daytime = DAYTIME_FACTOR[inp.day_type]
+            if inp.day_type == "ordinary":
+                daytime = Decimal("1.5") if inp.prior_daytime_overtime else Decimal("1.0")
+                prior_label = "true" if inp.prior_daytime_overtime else "false"
+                if inp.prior_daytime_overtime:
+                    prior_note = (
+                        "Trước đó cùng ngày có làm thêm ban ngày: mức ban ngày dùng 150%, "
+                        "nên ban đêm ngày thường = 150% + 30% + 20% × 150% "
+                        "(Nghị định 145/2020/NĐ-CP Điều 57 khoản 1 điểm b1)."
+                    )
+                else:
+                    prior_note = (
+                        "Trước đó cùng ngày không làm thêm ban ngày: mức ban ngày dùng 100%, "
+                        "nên ban đêm ngày thường = 150% + 30% + 20% × 100% "
+                        "(Nghị định 145/2020/NĐ-CP Điều 57 khoản 1 điểm b1)."
+                    )
+            else:
+                daytime = DAYTIME_FACTOR[inp.day_type]
+                prior_label = "not_required"
+                prior_note = (
+                    "Ngày nghỉ hằng tuần/lễ dùng mức ban ngày cố định "
+                    f"{_pct(daytime)}; không cần dữ kiện làm thêm ban ngày trước đó."
+                )
             factor = day + Decimal("0.3") + Decimal("0.2") * daytime
             formula = (
                 f"đơn giá giờ × ({_pct(day)} + 30% + 20% × {_pct(daytime)}) × số giờ "
                 f"= {_num(inp.hourly_wage)} × {_plain(factor)} × {_plain(inp.hours)}"
             )
             notes = (
-                "Nhánh ban đêm dùng tiền lương giờ ban ngày cơ bản 100% cho ngày thường; "
-                "chưa có dữ kiện làm thêm ban ngày trước đó (Nghị định 145/2020/NĐ-CP Điều 57 khoản 1 điểm b1).",
+                prior_note,
                 "Còn có mức ít nhất 30% làm việc ban đêm theo Điều 98 khoản 2.",
             )
             basis = (*OVERTIME_DAY_BASIS, OVERTIME_POINT[inp.day_type], *OVERTIME_NIGHT_BASIS)
         else:
             factor = day
+            prior_label = "not_required"
             formula = (
                 f"đơn giá giờ × {_pct(day)} × số giờ = "
                 f"{_num(inp.hourly_wage)} × {_plain(day)} × {_plain(inp.hours)}"
             )
             notes = ("Mức ít nhất theo Điều 98 khoản 1; người sử dụng lao động có thể trả cao hơn.",)
             basis = (*OVERTIME_DAY_BASIS, OVERTIME_POINT[inp.day_type])
-        raw = inp.hourly_wage * factor * inp.hours
-        result = _money(raw)
+        try:
+            raw = inp.hourly_wage * factor * inp.hours
+            result = _money(raw)
+        except (InvalidOperation, ValueError, ArithmeticError) as exc:
+            raise CalculatorRefusal(
+                "invalid_calculation_inputs", "decimal result out of range"
+            ) from exc
         citations = self._check_basis(basis, when, as_of)
         explanation = (
             f"Kết quả tính: {_num(result)} VND.\n"
@@ -452,6 +506,7 @@ class Calculator:
                 "hours": _plain(inp.hours),
                 "day_type": inp.day_type,
                 "night": "true" if inp.night else "false",
+                "prior_daytime_overtime": prior_label,
                 "factor": _plain(factor),
             },
             formula=formula,

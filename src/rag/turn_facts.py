@@ -8,7 +8,13 @@ import re
 from src.rag import temporal
 from src.rag.bm25 import DOCUMENT
 from src.rag.query_rewriter import normalize
-from src.rag.query_router import Facts
+from src.rag.query_router import (
+    MAX_DECIMAL_DIGITS,
+    Facts,
+    _negated_at,
+    bounded_positive_decimal,
+    find_prior_daytime,
+)
 
 EVENT = {"event_date", "event_start", "event_end"}
 CORRECTION = re.compile(
@@ -68,7 +74,12 @@ def amount(match):
         number = re.sub(r"[. ]", "", number)
     elif " " in number or re.search(r"[.,]\d{3,}$", number):
         return None
-    total = Decimal(number.replace(",", ".")) * factor
+    try:
+        total = Decimal(number.replace(",", ".")) * factor
+    except ArithmeticError:
+        return None
+    if not bounded_positive_decimal(total) or total >= 10**MAX_DECIMAL_DIGITS:
+        return None
     return int(total) if total > 0 and total == int(total) else None
 
 
@@ -147,16 +158,35 @@ def parse(text: str, today: date, previous: Facts, *, overtime=False, waiting=()
         if m:
             put("tenure_months", int(m[1]) * (12 if m[2] == "năm" else 1), m)
     if overtime or re.search(r"\b(?:ot|tăng ca|làm thêm)\b", s):
+        prior = find_prior_daytime(s)
+        prior_spans = []
+        for value, start, stop in prior:
+            spans.append((start, stop, ""))
+            prior_spans.append((start, stop))
+            if value is None:
+                errors.add("prior_daytime_overtime")
+            else:
+                changes["prior_daytime_overtime"] = value
         for m in RATE.finditer(s):
             value = amount(m)
             put("hourly_wage", Decimal(value) if value else None, m)
         for m in HOURS.finditer(s):
+            if any(m.start() < stop and m.end() > start for start, stop in prior_spans):
+                continue
             duration = Decimal(m[1].replace(",", "."))
-            put("hours", duration if duration > 0 else None, m)
+            put(
+                "hours",
+                duration if bounded_positive_decimal(duration) else None,
+                m,
+            )
         for name, choices in (("day_type", DAYS), ("night", NIGHTS)):
             for label, value in choices.items():
                 for m in re.finditer(r"\b" + label + r"\b", s):
-                    put(name, None if s[: m.start()].endswith("không ") else value, m)
+                    negated = _negated_at(s, m.start())
+                    if negated and name == "night":
+                        put(name, not value, m)
+                    else:
+                        put(name, None if negated else value, m)
     if "termination_ground" in waiting:
         m = re.fullmatch(r"(?:vì|do|lý do là) (.+)", s)
         if m:

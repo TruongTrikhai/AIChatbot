@@ -67,11 +67,15 @@ def calc(chunks):
 
 
 def overtime(calc, **kw):
+    night = kw.get("night", False)
+    day_type = kw.get("day_type", "ordinary")
+    default_prior = False if night and day_type == "ordinary" else None
     facts = Facts(
         hourly_wage=kw.get("hourly_wage", Decimal("80000")),
         hours=kw.get("hours", Decimal("2.5")),
-        day_type=kw.get("day_type", "ordinary"),
-        night=kw.get("night", False),
+        day_type=day_type,
+        night=night,
+        prior_daytime_overtime=kw.get("prior_daytime_overtime", default_prior),
     )
     return calc.calculate("overtime", facts, kw.get("when", DAY), query_date=DAY)
 
@@ -117,6 +121,61 @@ def test_overtime_rates(calc, day_type, night, expected):
     assert all(b.quote and b.chunk_id for b in result.basis)
 
 
+@pytest.mark.parametrize(
+    ("prior_daytime_overtime", "expected"),
+    [(False, "200000"), (True, "210000")],
+)
+def test_overtime_ordinary_night_depends_on_prior_daytime(
+    calc, prior_daytime_overtime, expected
+):
+    result = overtime(
+        calc,
+        hourly_wage=Decimal("50000"),
+        hours=Decimal("2"),
+        day_type="ordinary",
+        night=True,
+        prior_daytime_overtime=prior_daytime_overtime,
+    )
+    assert result.result == expected
+    assert result.inputs["prior_daytime_overtime"] == (
+        "true" if prior_daytime_overtime else "false"
+    )
+    assert "Điều 57 khoản 1 điểm b1" in result.notes[0]
+
+
+def test_overtime_ordinary_night_refuses_unknown_prior_daytime(calc):
+    facts = Facts(
+        hourly_wage=Decimal("50000"),
+        hours=Decimal("2"),
+        day_type="ordinary",
+        night=True,
+    )
+    with pytest.raises(CalculatorRefusal) as caught:
+        calc.calculate("overtime", facts, DAY, query_date=DAY)
+    assert caught.value.reason_code == "missing_calculation_inputs"
+
+
+def test_overtime_weekly_rest_and_holiday_night_need_no_prior_fact(calc):
+    rest = overtime(
+        calc,
+        hourly_wage=Decimal("50000"),
+        hours=Decimal("2"),
+        day_type="weekly_rest",
+        night=True,
+        prior_daytime_overtime=None,
+    )
+    holiday = overtime(
+        calc,
+        hourly_wage=Decimal("50000"),
+        hours=Decimal("2"),
+        day_type="holiday",
+        night=True,
+        prior_daytime_overtime=None,
+    )
+    assert rest.result == "270000" and holiday.result == "390000"
+    assert rest.inputs["prior_daytime_overtime"] == "not_required"
+
+
 def test_overtime_decimal_rounding_has_no_float_drift(calc):
     result = overtime(calc, hourly_wage=Decimal("33333"), hours=Decimal("1.333"))
     assert result.result == "66649.33"
@@ -146,11 +205,27 @@ def test_overtime_invalid_inputs_are_refused(calc):
         {"hourly_wage": Decimal("0")},
         {"hours": Decimal("-1")},
         {"day_type": "weekday"},
+        {"hourly_wage": Decimal("9" * 28)},
+        {"hourly_wage": Decimal("1.12345")},
+        {"average_salary_6_months": Decimal("9" * 28)},
+        {"prior_daytime_overtime": "yes"},
     ],
 )
 def test_facts_rejects_bad_overtime_values(kwargs):
     with pytest.raises(ValueError):
         Facts(**kwargs)
+
+
+def test_calculator_refuses_out_of_range_decimal_without_invalid_operation(calc):
+    facts = Facts(
+        eligible=True,
+        net_months=12,
+        average_salary_6_months=Decimal("7000000"),
+    )
+    object.__setattr__(facts, "average_salary_6_months", Decimal("9" * 28))
+    with pytest.raises(CalculatorRefusal) as caught:
+        calc.calculate("severance", facts, DAY, query_date=DAY)
+    assert caught.value.reason_code == "invalid_calculation_inputs"
 
 
 def test_overtime_missing_field_is_refused(calc):
@@ -258,6 +333,34 @@ def test_severance_rounds_only_at_the_end(calc):
     assert result.result == "1750000.25"
 
 
+def test_annual_leave_and_severance_audit_bounds_and_contradiction(chunks):
+    calc = Calculator(chunks)
+    with pytest.raises(CalculatorRefusal) as caught:
+        calc.calculate(
+            "annual_leave",
+            Facts(credited_months=10**30, category="normal", seniority_days=0),
+            DAY,
+            query_date=DAY,
+        )
+    assert caught.value.reason_code == "invalid_calculation_inputs"
+    huge = Facts(eligible=True, net_months=12, average_salary_6_months=Decimal("1"))
+    object.__setattr__(huge, "average_salary_6_months", Decimal("9" * 28))
+    with pytest.raises(CalculatorRefusal) as caught:
+        calc.calculate("severance", huge, DAY, query_date=DAY)
+    assert caught.value.reason_code == "invalid_calculation_inputs"
+    pipeline = _pipeline(chunks)
+    contradictory = pipeline.run(
+        "Tính trợ cấp thôi việc. Tôi không đủ điều kiện.",
+        DAY,
+        facts=Facts(
+            eligible=True, net_months=12, average_salary_6_months=Decimal("7000000")
+        ),
+    )
+    assert contradictory.action == "clarify"
+    assert contradictory.reason_code == "contradictory_severance_statement"
+    assert contradictory.calculation is None
+
+
 def test_missing_basis_blocks_calculation(chunks):
     chunks.pop("45-2019-QH14_D98_K1_da_v1_c01")
     calc = Calculator(chunks)
@@ -324,6 +427,46 @@ def test_baseline_natural_question_runs_calculator_without_llm(chunks):
     assert result.model_validate_json(result.model_dump_json()) == result
 
 
+def test_baseline_overtime_night_asks_or_uses_prior_daytime_status(chunks):
+    pipeline = _pipeline(chunks)
+    base = "Tính tiền tăng ca 2 giờ ban đêm ngày thường, lương 50.000 đồng/giờ."
+    unknown = pipeline.run(base, DAY)
+    assert unknown.action == "clarify"
+    assert unknown.reason_code == "missing_calculation_inputs"
+    assert unknown.missing_facts == ("prior_daytime_overtime",)
+    assert unknown.calculation is None and "200.000" not in unknown.answer
+    assert "trước đó" in unknown.clarification
+    no_prior = pipeline.run(base + " Trước đó tôi không tăng ca vào buổi sáng cùng ngày.", DAY)
+    assert no_prior.action == "calculate" and no_prior.calculation.result == "200000"
+    assert "Trước đó cùng ngày không làm thêm ban ngày" in no_prior.answer
+    prior = pipeline.run(
+        base + " Trước đó tôi đã tăng ca vào buổi sáng cùng ngày.", DAY
+    )
+    assert prior.action == "calculate" and prior.calculation.result == "210000"
+    assert prior.calculation.inputs["prior_daytime_overtime"] == "true"
+    assert "Trước đó cùng ngày có làm thêm ban ngày" in prior.answer
+    pipeline.generate.assert_not_called()
+
+
+def test_baseline_rejects_contradictory_negation_and_huge_amount(chunks):
+    pipeline = _pipeline(chunks)
+    contradictory = pipeline.run(
+        "Tính tiền OT 2 giờ ban ngày ngày thường, lương 60.000 đồng/giờ. Tôi không làm thêm giờ.",
+        DAY,
+    )
+    assert contradictory.action == "clarify"
+    assert contradictory.reason_code == "contradictory_overtime_statement"
+    assert contradictory.calculation is None and not contradictory.answer
+    huge = pipeline.run(
+        "Tính tiền OT 2 giờ ban ngày ngày thường, lương " + "9" * 28 + " đồng/giờ.",
+        DAY,
+    )
+    assert huge.action == "clarify"
+    assert huge.reason_code == "missing_calculation_inputs"
+    assert "hourly_wage" in huge.missing_facts and huge.calculation is None
+    pipeline.generate.assert_not_called()
+
+
 def test_baseline_blocks_calculation_when_basis_is_absent(chunks):
     chunks.pop("45-2019-QH14_D98_K1_da_v1_c01")
     pipeline = _pipeline(chunks)
@@ -360,6 +503,32 @@ def test_dialogue_session_isolation_and_correction(chunks):
     )
     assert corrected.action == "calculate"
     assert corrected.calculation.result == "180000"
+
+
+def test_dialogue_prior_daytime_unknown_then_answer_and_correction(chunks):
+    pipeline = _pipeline(chunks)
+    sessions = pipeline.conversations()
+    key = sessions.open("one")
+    base = "Tính tiền tăng ca 2 giờ ban đêm ngày thường, lương 50.000 đồng/giờ."
+    first = pipeline.run_turn(sessions, "one", key, base, DAY, expected_revision=0)
+    assert first.action == "clarify" and first.missing_facts == ("prior_daytime_overtime",)
+    second = pipeline.run_turn(
+        sessions, "one", key, "Trước đó tôi không tăng ca vào buổi sáng cùng ngày.", DAY,
+        expected_revision=sessions.state("one", key).revision,
+    )
+    assert second.action == "calculate" and second.calculation.result == "200000"
+    third = pipeline.run_turn(
+        sessions, "one", key, "Sửa: trước đó tôi đã tăng ca vào buổi sáng cùng ngày.", DAY,
+        expected_revision=sessions.state("one", key).revision,
+    )
+    assert third.action == "calculate" and third.calculation.result == "210000"
+    assert third.calculation.inputs["prior_daytime_overtime"] == "true"
+    fourth = pipeline.run_turn(
+        sessions, "one", key, "Sửa lại: trước đó tôi không tăng ca buổi sáng cùng ngày.", DAY,
+        expected_revision=sessions.state("one", key).revision,
+    )
+    assert fourth.calculation.result == "200000"
+    assert sessions.state("one", key).facts.prior_daytime_overtime is False
 
 
 class _Graph:

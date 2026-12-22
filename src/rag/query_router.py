@@ -38,6 +38,79 @@ RULES = {
     "annual_leave": ("credited_months", "category", "seniority_days"),
     "severance": ("eligible", "net_months", "average_salary_6_months"),
 }
+MAX_DECIMAL_DIGITS = 15
+MAX_DECIMAL_PLACES = 4
+PRIOR_MARKER = re.compile(
+    r"\b(?:trước đó|trước đây|trước buổi|buổi sáng cùng ngày|sáng cùng ngày|"
+    r"đầu ngày hôm đó|ban ngày trước đó)\b"
+)
+OVERTIME_ACTION = re.compile(r"\b(?:tăng ca|làm thêm(?:\s+giờ)?|ot)\b")
+PRIOR_UNCERTAIN = re.compile(
+    r"\b(?:không rõ|chưa rõ|không biết|chưa biết|chưa xác định|không nhớ)\b"
+)
+PRIOR_NEGATIVE = re.compile(
+    r"\b(?:không|chưa|chẳng)(?:\s+(?:có|hề|từng))?\s+(?:\w+\s+){0,2}?"
+    r"(?:tăng ca|làm thêm(?:\s+giờ)?|ot)\b"
+)
+GENERAL_NEGATIVE = re.compile(
+    r"\b(?:không|chẳng)\s+(?:hề\s+)?(?:có\s+)?(?:tăng ca|làm thêm(?:\s+giờ)?|ot)\b"
+)
+SEVERANCE_NEGATIVE = re.compile(
+    r"\b(?:không|chẳng|chưa)\s+đủ\s+(?:điều kiện|tiêu chuẩn)\b"
+)
+SENTENCE = re.compile(r"[^.;!?\n]+")
+
+
+def bounded_positive_decimal(value):
+    """Finite positive Decimal with bounded significant digits and scale."""
+    if not isinstance(value, Decimal) or not value.is_finite() or value <= 0:
+        return False
+    digits, exponent = value.as_tuple()[1], value.as_tuple()[2]
+    if len(digits) > MAX_DECIMAL_DIGITS or value >= Decimal(10) ** MAX_DECIMAL_DIGITS:
+        return False
+    if exponent < -MAX_DECIMAL_PLACES:
+        return False
+    return True
+
+
+def _sentences(text):
+    for match in SENTENCE.finditer(text):
+        yield match.start(), match.end(), match.group(0)
+
+
+def find_prior_daytime(text):
+    """Return (value, start, stop) for prior daytime overtime statements.
+
+    value True/False when explicit; None when the speaker is uncertain or gives
+    conflicting statements inside the same turn. Sentences without a prior-daytime
+    marker are ignored here.
+    """
+    findings = []
+    for start, stop, sentence in _sentences(text):
+        if not PRIOR_MARKER.search(sentence) or not OVERTIME_ACTION.search(sentence):
+            continue
+        if PRIOR_UNCERTAIN.search(sentence):
+            value = None
+        elif PRIOR_NEGATIVE.search(sentence):
+            value = False
+        else:
+            value = True
+        findings.append((value, start, stop))
+    if not findings:
+        return []
+    values = {value for value, _, _ in findings}
+    value = values.pop() if len(values) == 1 else None
+    return [(value, start, stop) for _, start, stop in findings]
+
+
+def overtime_negation(text):
+    """True when the question asks to calculate OT but also denies doing OT."""
+    for _, _, sentence in _sentences(text):
+        if PRIOR_MARKER.search(sentence):
+            continue
+        if GENERAL_NEGATIVE.search(sentence):
+            return True
+    return False
 
 
 @dataclass(frozen=True)
@@ -53,6 +126,7 @@ class Facts:
     hours: Decimal | None = None
     day_type: Literal["ordinary", "weekly_rest", "holiday"] | None = None
     night: bool | None = None
+    prior_daytime_overtime: bool | None = None
     credited_months: int | None = None
     category: str | None = None
     seniority_days: int | None = None
@@ -75,14 +149,14 @@ class Facts:
             self.event_date, self.event_start, self.event_end, self.applicable_date
         )
         for value in (self.hourly_wage, self.hours, self.average_salary_6_months):
-            if value is not None and (
-                not isinstance(value, Decimal) or not value.is_finite() or value <= 0
-            ):
-                raise ValueError("Expected a finite positive Decimal")
+            if value is not None and not bounded_positive_decimal(value):
+                raise ValueError("Expected a bounded finite positive Decimal")
         if self.salary_vnd is not None and (
-            type(self.salary_vnd) is not int or self.salary_vnd <= 0
+            type(self.salary_vnd) is not int
+            or self.salary_vnd <= 0
+            or self.salary_vnd >= 10**MAX_DECIMAL_DIGITS
         ):
-            raise ValueError("Expected positive whole VND")
+            raise ValueError("Expected positive bounded whole VND")
         for value in (
             self.credited_months,
             self.seniority_days,
@@ -97,7 +171,10 @@ class Facts:
             raise ValueError("Invalid region")
         if self.day_type not in {None, "ordinary", "weekly_rest", "holiday"}:
             raise ValueError("Invalid day type")
-        if any(v is not None and type(v) is not bool for v in (self.night, self.eligible)):
+        if any(
+            v is not None and type(v) is not bool
+            for v in (self.night, self.prior_daytime_overtime, self.eligible)
+        ):
             raise ValueError("Expected a boolean")
         for value in (
             self.contract_type,
@@ -188,24 +265,61 @@ def _supported_part(text, accepted, excluded):
     return scoped
 
 
+def _negated_at(text, start):
+    prefix = text[max(0, start - 30) : start]
+    return bool(
+        re.search(
+            r"\b(?:không|chẳng|chưa)"
+            r"(?:\s+(?:phải|là|uống|làm|làm thêm|làm việc|tăng ca))?\s*$",
+            prefix,
+        )
+    )
+
+
+def _in_spans(start, stop, spans):
+    return any(start < e and stop > s for s, e in spans)
+
+
+def _parse_bounded_decimal(raw):
+    try:
+        value = Decimal(raw)
+    except Exception:
+        return None
+    return value if bounded_positive_decimal(value) else None
+
+
 def _overtime_facts(text, facts):
     """Extract only explicit quantities. Leave conflicting or absent values unresolved."""
     updates = {}
-    amounts = re.findall(
-        r"(?<![\d.,-])(\d{1,3}(?:[ .]\d{3})+|\d+)\s*(?:đồng|đ|vnd|vnđ)\s*(?:/|mỗi|một)\s*giờ\b",
-        text,
-    )
-    hours = re.findall(
-        r"\b(?:tăng ca|làm thêm(?: giờ)?|ot)\s+(\d+(?:[.,]\d+)?)\s*(?:giờ|h)\b", text
-    )
+    prior = find_prior_daytime(text)
+    prior_spans = [(start, stop) for _, start, stop in prior]
+    if prior:
+        updates["prior_daytime_overtime"] = prior[0][0]
+    amounts = [
+        match
+        for match in re.finditer(
+            r"(?<![\d.,-])(\d{1,3}(?:[ .]\d{3})+|\d+)\s*(?:đồng|đ|vnd|vnđ)\s*(?:/|mỗi|một)\s*giờ\b",
+            text,
+        )
+        if not _in_spans(match.start(), match.end(), prior_spans)
+    ]
+    hours = [
+        match
+        for match in re.finditer(
+            r"\b(?:tăng ca|làm thêm(?: giờ)?|ot)\s+(\d+(?:[.,]\d+)?)\s*(?:giờ|h)\b", text
+        )
+        if not _in_spans(match.start(), match.end(), prior_spans)
+    ]
     if len(amounts) > 1:
         updates["hourly_wage"] = None
     if len(hours) > 1:
         updates["hours"] = None
     if len(amounts) == 1:
-        updates["hourly_wage"] = Decimal(re.sub(r"[ .]", "", amounts[0]))
+        updates["hourly_wage"] = _parse_bounded_decimal(
+            re.sub(r"[ .]", "", amounts[0].group(1))
+        )
     if len(hours) == 1:
-        updates["hours"] = Decimal(hours[0].replace(",", "."))
+        updates["hours"] = _parse_bounded_decimal(hours[0].group(1).replace(",", "."))
     for name, mapping in (
         (
             "day_type",
@@ -219,12 +333,29 @@ def _overtime_facts(text, facts):
         ),
         ("night", {"ban đêm": True, "ban ngày": False}),
     ):
-        choices = {v for k, v in mapping.items() if k in text and "không " + k not in text}
+        positive, negative = set(), set()
+        for label, value in mapping.items():
+            for match in re.finditer(r"\b" + re.escape(label) + r"\b", text):
+                if _negated_at(text, match.start()):
+                    negative.add(value)
+                else:
+                    positive.add(value)
+        if name == "night":
+            choices = positive | {not value for value in negative}
+        else:
+            choices = positive - negative
+            if negative:
+                choices = choices if positive and not (positive & negative) else set()
+                if not choices:
+                    updates[name] = None
         if len(choices) == 1:
             updates[name] = choices.pop()
-        elif len(choices) > 1:
+        elif len(choices) > 1 or (name == "day_type" and positive and negative):
             updates[name] = None
     for name, value in list(updates.items()):
+        if name == "prior_daytime_overtime":
+            updates[name] = value
+            continue
         if value is None or (name in ("hours", "hourly_wage") and value <= 0):
             updates[name] = None
         elif getattr(facts, name) not in (None, value):
@@ -392,12 +523,33 @@ class QueryRouter:
         rule = _calculation(s)
         if rule == "overtime":
             facts = _overtime_facts(s, facts)
+            if overtime_negation(s):
+                return decision(
+                    "clarify",
+                    "contradictory_overtime_statement",
+                    ("overtime_conflict",),
+                    rule,
+                )
         if rule:
+            if rule == "severance" and facts.eligible is True and SEVERANCE_NEGATIVE.search(s):
+                return decision(
+                    "clarify",
+                    "contradictory_severance_statement",
+                    ("eligible_conflict",),
+                    rule,
+                )
             if rule == "severance" and facts.eligible is False:
                 return decision("answer", "ineligible_for_calculation")
             missing = [k for k in RULES[rule] if getattr(facts, k) is None]
             if rule == "annual_leave" and facts.completed_years is not None:
                 missing = [k for k in missing if k != "seniority_days"]
+            if (
+                rule == "overtime"
+                and facts.night is True
+                and facts.day_type == "ordinary"
+                and facts.prior_daytime_overtime is None
+            ):
+                missing.append("prior_daytime_overtime")
             if missing:
                 return decision("clarify", "missing_calculation_inputs", missing, rule)
             return decision("calculate", "calculator_inputs_present", rule=rule)
