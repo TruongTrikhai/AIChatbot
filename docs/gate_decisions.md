@@ -163,3 +163,13 @@ Chi tiết đầy đủ ở [báo cáo khắc phục vòng 2](audit_remediation_
 ## 12. Ngày 29 · Gate B cho reranker đóng
 
 [Thử nghiệm reranker](reranker_gate_d29.md) và [số liệu](reranker_gate_d29.json) ghi nhận 63/93 câu Dev đủ căn cứ trong 2.400 token khi tắt reranker, 69/93 khi xếp lại 25 đoạn và 68/93 khi xếp lại 40 đoạn. Giữ mô hình gốc với 25 ứng viên. Ngày 27 vẫn có 0 mẫu âm xác nhận. Bốn cặp mơ hồ cần ưu tiên rà. Bỏ qua fine-tune, E8 và E9 chưa chạy. Không dùng CU. Chưa quyết định Gate C.
+
+## 13. Ngày 30 · Chốt E6-best và mở Gate C cho pilot SFT
+
+**Gate B đóng** cho embedding và reranker. [Cấu hình đóng băng](../configs/best_retriever_d30.json) giữ E6-best với 25 ứng viên. Phát lại khớp 93/93 câu cần căn cứ. E7, E8, E9 ghi `not_run` vì chưa có mô hình truy xuất tinh chỉnh đạt điều kiện.
+
+[Thử nghiệm ghép cặp](generator_gate_d30.md) và [số liệu sau chấm lại](generator_gate_d30.json) ghi nhận Qwen2.5-7B-Instruct Q4_K_M trên E6-best đạt 51/120, trên Oracle đạt 62/120. Khoảng tin cậy 95% của hiệu tỷ lệ thành công còn chứa 0. Trong 69 câu E6-best lấy đủ mã căn cứ, 27 câu vẫn trượt. Oracle trượt 32/93 câu cần căn cứ. Cả hai nhánh chỉ đạt 1/27 câu không cần căn cứ. Điểm AI chưa được người duyệt xác nhận.
+
+**Gate C mở có điều kiện.** Thử 100–200 mẫu SFT độc lập ở Ngày 31, tập trung mã hành động, hỏi lại, giới hạn phạm vi, từ chối, chuyển chuyên gia và trả lời đủ điều kiện khi có đoạn gây nhiễu. Dùng verifier Ngày 24 và chỉ dùng Calculator Rule đã kiểm chứng cho đáp án tính toán. Loại dạng chưa kiểm chứng. Không dùng dữ liệu đánh giá để huấn luyện.
+
+**Chưa huấn luyện QLoRA.** Hai teacher Ngày 26 chưa đạt nên vẫn chặn sinh hàng loạt. Chỉ xem xét QLoRA v1 khi pilot, kiểm định dữ liệu, duyệt mẫu và chạy thử Ngày 33 đạt yêu cầu. Khi so sánh E10 cần giữ cùng ngữ cảnh và điều kiện suy luận. Ngày 30 dùng GPU cục bộ, 0 CU.

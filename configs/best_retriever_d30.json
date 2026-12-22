@@ -1,0 +1,40 @@
+{
+  "schema": "d30-best-v1",
+  "arm": "E6-best",
+  "dev_sha256": "dcb57def6eb6948b60103c5cfc6daeeec8a0ec29447c3a2a14f3c5b6eb0cb5f4",
+  "corpus_sha256": "354c2160abf0d3d9d5f687b7e1c42b1b006adb137f5673baf3094d52fefeb3c1",
+  "rankings_sha256": "55e34a53f06142e4f870928cbf10853b0f87af8a29da48cabeb34491bd351383",
+  "dense": [
+    "BAAI/bge-m3",
+    "5617a9f61b028005a4858fdac845db406aefb181"
+  ],
+  "dense_index_sha256": "116cc81b76595b210e3d353fc263d0b39559acc2325a842d02e3d0e2d5c38836",
+  "bm25_index_sha256": "777b9e16411b9ff5df9beaa81cf39c98c2717f441c663f86fa264169df5d19f2",
+  "bm25": "whitespace",
+  "queries": [
+    "original",
+    "rewrite"
+  ],
+  "depth_per_list": 40,
+  "rrf_k": 20,
+  "rerank_pool": 25,
+  "reranker": [
+    "BAAI/bge-reranker-v2-m3",
+    "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+  ],
+  "seed_k": 5,
+  "seed_budget": 1200,
+  "expansion_budget": 1200,
+  "parents": true,
+  "references": true,
+  "hops": 1,
+  "temporal": true,
+  "applicable_date": "dev_label",
+  "ablation": {
+    "E7": "not_run",
+    "E8": "not_run",
+    "E9": "not_run"
+  },
+  "dense_gate_sha256": "0c51b6230b47287e529db17c57930eb3b8e6a2fd4196004329ffb4eb1a73d7f4",
+  "reranker_gate_sha256": "f21015bab2be0450e04055987ecf0241c81436d03323da1e2771b1e54edb718f"
+}
