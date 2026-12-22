@@ -4,7 +4,7 @@ Ngày 22/12/2026 · Việt Nam · Dữ liệu: Dev v1 đã khóa (120 câu, `spl
 
 **Quyết định Gate A: đã chẩn đoán xong. Không mở Gate B và không chi CU cho fine-tune retriever lúc này.** Điểm nghẽn chính của cấu hình tốt nhất hiện tại là hành vi bộ sinh (mã hành động/định dạng, xử lý câu không cần bằng chứng, nội dung điều kiện) chứ không phải coverage của truy xuất. Tiếp tục Ngày 26–27 theo lịch; chỉ xem lại Gate B khi pilot và audit dữ liệu chứng minh được nhu cầu và có dữ liệu đạt chuẩn.
 
-[Số liệu tổng hợp Gate A](gate_decisions.json) · [Chương trình](../src/utils/full_generation_d25.py) · [Kiểm thử](../tests/test_full_generation_d25.py)
+[Số liệu tổng hợp Gate A gốc](gate_decisions.json) (giữ nguyên làm mốc lịch sử) · [Số liệu khắc phục D24–25](gate_decisions_remediation.json) · [Báo cáo khắc phục](audit_remediation_d24_d25.md) · [Chương trình](../src/utils/full_generation_d25.py) · [Kiểm thử](../tests/test_full_generation_d25.py)
 
 ## 1. Đã chạy gì
 
@@ -36,7 +36,7 @@ Ngày 22/12/2026 · Việt Nam · Dữ liệu: Dev v1 đã khóa (120 câu, `spl
 | E6 − E0 | **+45,00 điểm %** [36,28; 53,60] | +10,00 [2,44; 17,80] | +9,17 [4,17; 14,84] | +52,71 [42,84; 62,18] |
 | E6 − Oracle | +5,83 [−5,08; 16,52] | +7,50 [0,83; 14,41] | 0,00 [−2,44; 2,54] | +1,87 [−8,65; 12,27] |
 
-E6 hơn E0 rất rõ và **không thua Oracle**: chênh overall +5,83 điểm % nhưng khoảng tin cậy có 0. Chỉ riêng Action Accuracy tăng có ý nghĩa thống kê so với Oracle (+7,50 điểm %). Nói cách khác, truy xuất tự tìm không còn tạo khoảng trống lớn so với việc được cấp sẵn nguồn vàng trong phép đo này. E6 và Oracle có cùng tỷ lệ trả lời (107/120); Answer Correctness E6 nhỉnh hơn 1,87 điểm % nhưng khoảng tin cậy rộng.
+E6 hơn E0 rất rõ. So với Oracle, E6 cao hơn **điểm ước lượng** +5,83 điểm % overall success nhưng khoảng tin cậy 95% là [−5,08; 16,52] nên **có chứa 0**; chưa xác định biên không thua kém nên **không đủ cơ sở kết luận E6 không thua Oracle**. Chỉ riêng Action Accuracy tăng có ý nghĩa thống kê so với Oracle (+7,50 điểm %, CI [0,83; 14,41]). E6 và Oracle có cùng tỷ lệ trả lời (107/120); Answer Correctness E6 nhỉnh hơn 1,87 điểm % nhưng khoảng tin cậy rộng [−8,65; 12,27].
 
 ## 3. Phân tích lỗi Dev
 
@@ -92,10 +92,10 @@ Cho `QueryRouter` D15 chạy trên cùng 120 câu và ngày hỏi: **68/120 (56,
 
 ## 4. Quyết định Gate A
 
-1. **Hướng xử lý bottleneck: hành vi bộ sinh, không phải truy xuất.** Bằng chứng: E6 ≥ Oracle về overall success và action accuracy; chỉ 24/93 câu thiếu đủ căn cứ; phần lớn lỗi còn lại nằm ở mã hành động (34/120 câu lệch mã, trong đó 10 invalid), nhóm không cần bằng chứng (1/27) và nội dung (19 câu đúng mã sai nội dung). Không có lỗi hệ thống nào ở corpus, tokenizer, rewrite, temporal filter hay expansion đủ để biện minh cho một vòng tiêu CU retriever.
+1. **Hướng ưu tiên ban đầu: hành vi bộ sinh, nhưng chưa đủ bằng chứng loại trừ định tuyến/truy xuất.** Trong thí nghiệm E6 có kiểm soát, E6 chỉ cao hơn Oracle ở điểm ước lượng (+5,83 điểm % overall, khoảng tin cậy chứa 0) nên không được dùng câu “E6 ≥ Oracle” như kết luận thống kê; chỉ Action Accuracy tăng có ý nghĩa. Các lỗi rõ vẫn nằm ở mã hành động (34/120 câu lệch mã, trong đó 10 invalid), nhóm không cần bằng chứng (1/27) và nội dung (19 câu đúng mã sai nội dung). Tuy nhiên lượt E2E khắc phục sau đó cho thấy khi bật router thật, kiểm chứng/L4 và máy tính thật, chất lượng đầu-cuối sụt mạnh; vì vậy chưa đủ cơ sở khẳng định bottleneck duy nhất là bộ sinh hay biện minh cho một vòng tiêu CU retriever.
 2. **Không mở Gate B, không chi CU cho embedding/reranker lúc này.** Đo lại Gate B sau D26–D27 khi pilot và audit dữ liệu cho thấy rõ bottleneck ở dense/reranker, và khi có tập multi-positive + hard-negative đạt audit. Kết quả D25 chỉ là đầu vào chẩn đoán, không tự động mở Gate B hay Gate C.
 3. **Ưu tiên trước khi mở Gate C (D30–D31):** (a) bắt buộc đúng dòng mã hành động — thử prompt v2 hoặc grammar/constrained decoding, đo bằng arm mới, không ghi đè E6; (b) sửa hiệu chuẩn `clarify`/`abstain`/`out_of_scope`/`escalate` (1/27) và ngưỡng gọi bộ kiểm chứng; (c) nối `calculate` vào máy tính D24 theo structured tool calling thay vì để LLM tự tính (0/2); (d) chữa 16 câu `answer` sai/thiếu nội dung bằng dữ liệu và lời nhắc có kiểm chứng ở D31–D32, không bằng cách tăng ngữ cảnh tràn lan.
-4. **Khả thi SFT/calculator trước D26.** SFT là khả thi về kỹ thuật (Qwen 7B + QLoRA local/Kaggle đã có kế hoạch nhưng chưa mở) và nhắm trúng các lỗi hành vi/nội dung; chưa chi CU và chưa mở gate nào vì phải giữ điều kiện Gate C (so sánh Base Generator trên Best Retriever, D30). Máy tính D24 có 3 quy tắc và 52 test nhưng hồ sơ quy tắc vẫn chờ chuyên gia thẩm định; không dùng làm đáp án vàng SFT cho tới khi được duyệt. 0/2 câu `calculate` là tín hiệu rõ cần tích hợp công cụ ở D39.
+4. **Khả thi SFT/calculator trước D26.** SFT là khả thi về kỹ thuật (Qwen 7B + QLoRA local/Kaggle đã có kế hoạch nhưng chưa mở) và nhắm trúng các lỗi hành vi/nội dung; chưa chi CU và chưa mở gate nào vì phải giữ điều kiện Gate C (so sánh Base Generator trên Best Retriever, D30). Máy tính D24 có 3 quy tắc; bộ kiểm thử máy tính được mở rộng sau khắc phục (65 test trong `tests/test_calculator.py`, tổng 844 test toàn bộ tại thời điểm bàn giao) nhưng hồ sơ quy tắc vẫn chờ chuyên gia thẩm định; không dùng làm đáp án vàng SFT cho tới khi được duyệt. 0/2 câu `calculate` là tín hiệu rõ cần tích hợp công cụ ở D39.
 5. **Không thêm bước sửa corpus/rewrite nào trong D25.** Các điều kiện truy xuất đã đo (thứ hạng, mở rộng, thời gian) đều phản ánh đúng như D23; sửa mà không có thí nghiệm đối chứng sẽ làm bẩn phép đo. Các thử nghiệm prompt/format nếu có phải ở arm riêng (ví dụ `prompt_v2`) và báo cáo kèm cỡ mẫu cần thiết.
 
 ## 5. Giới hạn
@@ -113,7 +113,25 @@ Cho `QueryRouter` D15 chạy trên cùng 120 câu và ngày hỏi: **68/120 (56,
 .\.venv\Scripts\python.exe -X utf8 -m src.utils.full_generation_d25 --build
 .\.venv\Scripts\python.exe -X utf8 -m src.utils.full_generation_d25 --generate
 .\.venv\Scripts\python.exe -X utf8 -m src.utils.full_generation_d25 --router-audit
+.\.venv\Scripts\python.exe -X utf8 -m src.utils.full_generation_d25 --bind-marks
 .\.venv\Scripts\python.exe -X utf8 -m src.utils.full_generation_d25 --report
+.\.venv\Scripts\python.exe -X utf8 -m src.utils.e2e_dev_d26 --phase prepare
+.\.venv\Scripts\python.exe -X utf8 -m src.utils.e2e_dev_d26 --phase run
+.\.venv\Scripts\python.exe -X utf8 -m src.utils.e2e_dev_d26 --phase review-sheet
+.\.venv\Scripts\python.exe -X utf8 -m src.utils.e2e_dev_d26 --phase bind-marks
+.\.venv\Scripts\python.exe -X utf8 -m src.utils.e2e_dev_d26 --phase score
+.\.venv\Scripts\python.exe -X utf8 -m src.utils.e2e_dev_d26 --phase baseline-arms
+.\.venv\Scripts\python.exe -X utf8 -m src.utils.remediation_report
+.\.venv\Scripts\python.exe -X utf8 outputs\remediation_d24_d25\replay_remediation.py
 ```
 
-`--build` ghi requests/profiles/manifest; `--generate` tiếp tục từ các tệp đã có nếu protocol và payload còn khớp; bước chấm dùng `outputs/day25/e6/review_sheet.json` (riêng tư) để điền `outputs/day25/e6/marks.json`, sau đó `--report` tạo lại [gate_decisions.json](gate_decisions.json) và `outputs/day25/summary.json`. Toàn bộ câu hỏi, câu trả lời và nhãn từng câu nằm tại `outputs/day25/`, không đưa lên Git.
+`--build` ghi requests/profiles/manifest; `--generate` tiếp tục từ các tệp đã có nếu protocol và payload còn khớp; `--bind-marks` buộc nhãn D25 gốc với mã mẫu và hash đầu vào/đầu ra tại `outputs/remediation_d24_d25/e6/marks_bound.json` (không sửa bản gốc `outputs/day25/e6/marks.json`); `--report` xác minh lại manifest và ghi `outputs/remediation_d24_d25/e6/summary_controlled.json` thay vì ghi đè JSON/báo cáo gốc. E2E và báo cáo tổng hợp sau khắc phục ghi dưới `outputs/remediation_d24_d25/` và [gate_decisions_remediation.json](gate_decisions_remediation.json). Toàn bộ câu hỏi, câu trả lời và nhãn từng câu nằm trong các thư mục `outputs/` cục bộ, không đưa lên Git.
+
+## 7. Cập nhật khắc phục audit D24–25
+
+Chi tiết đầy đủ ở [báo cáo khắc phục](audit_remediation_d24_d25.md) và [số liệu khắc phục](gate_decisions_remediation.json). Phần 1–5 ở trên là biên bản gốc, giữ nguyên để đối chiếu; các câu diễn giải quá mạnh đã được sửa trực tiếp ở mục 2 và mục 4 (đặc biệt bỏ kết luận “không thua Oracle”).
+
+- **Không ghi đè artifact gốc**: `docs/gate_decisions.json`, `outputs/day25/*`, `outputs/day24/*` giữ nguyên. E6 có kiểm soát vẫn là **67/120** (55,83%) với nhãn `codex_ai`, `human_approved = 0`; nhãn gốc nay được buộc với `sample_id` + hash đầu vào/đầu ra và từ chối khi văn bản/hash đổi hoặc mã không phải một ký tự hợp lệ.
+- **Chuẩn hóa giao thức**: E0 và Oracle được chạy lại với `context 4096`, `batch 6`, `max_tokens 192` (cùng cửa sổ/cỡ lô với E6 cũ và E6 E2E; các trường model/revision/seed/temperature/precision/kv/gpu_layers/runtime/threads trùng nhau, chỉ khác nhiệm vụ/prompt theo nhánh). Đầu ra E0 chuẩn hóa khác byte 49/120 dòng so với D19 do tính không tất định của sinh GPU dù temperature 0; các dòng khác được chấm lại bởi AI (không phải người) và ghi rõ nguồn gốc.
+- **E6 E2E**: chỉ nhận câu hỏi + ngày hỏi; tự định tuyến, chọn ngày, truy xuất E3 + rerank BGE + expansion, sinh lựa chọn đoạn trích bằng Qwen, kiểm chứng + L4 + calculator thật; đầu ra khóa bằng hash trước khi đọc nhãn. Kết quả chỉ **1/120** thành công; xem bảng và phân tích lỗi theo bước trong báo cáo khắc phục. Kết quả này không được dùng để kết luận bộ sinh E6 đã đủ tốt hay để mở Gate B.
+- **Gate A sau khắc phục**: vẫn giữ **Gate B đóng**, không chi CU. E6 có kiểm soát hơn E0 rõ rệt nhưng so với Oracle chỉ hơn điểm ước lượng +3,33 điểm % ở bản chuẩn hóa (CI 95% [−7,02; 13,68] chứa 0; mốc lịch sử D19 +5,83 điểm % với CI [−5,08; 16,52] cũng chứa 0); không đủ cơ sở khẳng định E6 không thua Oracle. Nút cổ chai không còn chỉ quy cho bộ sinh: luồng E2E cho thấy router trả trực tiếp sai và verifier/expander L4 chặn quá nhiều câu. Ưu tiên trước khi mở Gate B/C: người duyệt nhãn độc lập, sửa router/verifier/L4/câu trả lời trực tiếp, đo lại bằng arm mới có khóa đầu ra, xử lý ACL `freeze_splits`; không dùng verifier/calculator tự động nhận nhãn SFT.

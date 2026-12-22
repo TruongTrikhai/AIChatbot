@@ -4,9 +4,9 @@ Ngày 22/12/2026 · Việt Nam. Báo cáo này ghi kết quả **tạm thời** 
 
 ## 1. Kết quả chính
 
-- So sánh **NLI đa ngôn ngữ** (mDeBERTa-v3-base-mnli-xnli, revision `8adb042d524e`) với **bộ chấm rubric** (Qwen2.5-7B-Instruct GGUF Q4_K_M, local) trên **cùng 34 ca** đến được bước ngữ nghĩa sau L1/L2: 18 contradicted, 8 insufficient, 8 supported (theo nhãn dự thảo).
+- So sánh **NLI đa ngôn ngữ** (mDeBERTa-v3-base-mnli-xnli, revision `8adb042d524e`) với **bộ chấm rubric** (Qwen2.5-7B-Instruct GGUF Q4_K_M, local) trên **cùng 34 ca** đến được bước ngữ nghĩa sau L1/L2: 18 contradicted, 8 insufficient, 8 supported (theo nhãn dự thảo). Mỗi nửa 17 ca của phép chia cố định có 9 contradicted, 4 insufficient, 4 supported.
 - Chia cố định trước khi xem kết quả: **17 ca calibration** (claim id chẵn) để chọn ngưỡng NLI, **17 ca reporting** (lẻ) để báo cáo. Toàn bộ 56 ca gồm 22 ca bị L1/L2 chặn trước bước ngữ nghĩa.
-- Trên 17 ca reporting: NLI đúng 15/17 (0,882), macro-F1 0,8917; rubric đúng 16/17 (0,941), macro-F1 0,9434. Cả hai đều **0 false-support** trên 8 ca không được hỗ trợ.
+- Trên 17 ca reporting: NLI đúng 15/17 (0,882), macro-F1 0,8917; rubric đúng 16/17 (0,941), macro-F1 0,9434. Cả hai đều **0 false-support** trên **13 ca không được hỗ trợ** của nhóm reporting (9 contradicted + 4 insufficient); bản đầu ghi nhầm mẫu số là 8. Trên cả 34 ca, false-support là 0/26.
 - Trên toàn 34 ca: NLI đúng 31/34 (0,912), macro-F1 0,9055; rubric đúng 32/34 (0,941), macro-F1 0,9398. Đối chứng trích nguyên văn D16 chỉ đúng 14/34 (0,412): không bắt được ca mâu thuẫn nào (0/18).
 - **Máy tính theo quy tắc** đã có module riêng, rule dossier theo ngày hiệu lực, tính bằng Decimal, kiểm tra căn cứ theo mã phiên bản đang hiệu lực, và được nối vào nhánh `calculator_pending` của `Baseline`. Ba quy tắc: `overtime`, `annual_leave`, `severance`.
 - **L4 MVP**: cổng điều kiện/ngoại lệ hữu hạn trên đồ thị dẫn chiếu (tối đa 24 cạnh, 2.400 token) đã phát hiện cạnh điều kiện `45-2019-QH14_D46_K1_v1 -> 45-2019-QH14_D36_K1_de_v1`; điều khoản đích đã được thêm vào bộ căn cứ của quy tắc trợ cấp thôi việc và cổng này chặn kết luận nếu thiếu.
@@ -82,6 +82,7 @@ Bảng so sánh trên 17 ca reporting (kết quả sau cả cổng L4):
 - Trên corpus thật, cổng đã phát hiện cạnh `45-2019-QH14_D46_K1_v1` → `45-2019-QH14_D36_K1_de_v1` (trường hợp người lao động tự ý bỏ việc không lý do chính đáng từ 05 ngày). Đã thêm `45-2019-QH14_D36_K1_de_v1` vào `SEVERANCE_BASIS` để đáp ứng điều kiện này; các quy tắc khác không có cạnh điều kiện nào khác sau khi kiểm đồ thị.
 - Số token Qwen của bộ căn cứ sau khi thêm: overtime 1.097, annual_leave 381, severance 641 — đều dưới 2.400.
 - L4 hiện vẫn là **MVP**: chưa suy luận đủ mọi điều kiện, ngoại lệ, chưa khẳng định thay thế thẩm định của chuyên gia và chưa bao phủ các cạnh đồ thị gắn nhãn reading-only.
+- Bổ sung sau khắc phục: `L4Gate` kiểm tra văn bản nguồn trước khi dò cạnh; thiếu khóa trả `l4_source_missing`, văn bản rỗng trả `l4_source_empty` với 0 token thay vì `ok=True`. Bộ dấu hiệu điều kiện/ngoại lệ mở rộng thêm `trừ khi`, `miễn là`, `với điều kiện`, `ngoại lệ`, `ngoại trừ`, `không áp dụng` và cửa sổ 140 ký tự. Kiểm thử dùng cả đồ thị giả lập (V45/V47 bị chặn khi thiếu điều kiện) và đồ thị thật `data/processed/backlog/reference_graph.json` (cạnh `45-2019-QH14_D46_K1_v1` → `45-2019-QH14_D36_K1_de_v1`).
 
 ## 6. Máy tính theo quy tắc
 
@@ -125,9 +126,9 @@ outputs\day12\cuda\Scripts\python.exe -X utf8 -m src.utils.check_verifier_d24 --
 
 Compute (2 lượt local GPU, `cu_used = 0`): NLI 0,002487 h, 2.844 token vào, 8,954 s, đỉnh 1.089 MiB; rubric 0,027413 h, 14.363 token vào + 637 ra, 98,688 s, đỉnh mẫu 3.096 MiB. Sổ `logs/compute_budget.csv` được ghi 2 dòng; tổng CU toàn sổ vẫn 0,03. Không dùng Kaggle hay Colab.
 
-Kiểm tra toàn vẹn: `configs/split_manifest.sha256` khớp manifest; cả bốn tệp bản sao `data/eval/splits_d17` khớp `sha256`, `bytes` và số dòng trong manifest (120/120/30/30) — chỉ băm, không in nội dung câu hỏi. Lệnh chuẩn `freeze_splits --before-training` bị `PermissionError` ở `data/eval/v1`, nên chưa chạy được bằng đường chính thức; đã kiểm tra tương đương bằng băm. Không đọc Blind Test hay Release Adversarial.
+Kiểm tra toàn vẹn: `configs/split_manifest.sha256` khớp manifest; cả bốn tệp bản sao `data/eval/splits_d17` khớp `sha256`, `bytes` và số dòng trong manifest (120/120/30/30) — chỉ băm, không in nội dung câu hỏi. Lệnh chuẩn `freeze_splits --before-training` bị `PermissionError` ở `data/eval/v1`, nên chưa chạy được bằng đường chính thức; đã kiểm tra tương đương bằng băm (kiểm lại sau khắc phục vẫn đúng; snapshot Dev trong `outputs/day25/snapshot` cũng khớp). Không đọc Blind Test hay Release Adversarial.
 
-Kiểm tra cuối tại máy: **803/803 pytest đạt** (802 trước khi thêm test generator-exception; 742 test nền D23 vẫn đạt), **Ruff sạch** trên `configs src api app tests`, `git diff --check` sạch. Còn một cảnh báo pytest `Unknown config option: cache_dir` có từ trước.
+Kiểm tra cuối tại máy sau khắc phục: **844/844 pytest đạt** (816 trước khắc phục; 742 test nền D23 vẫn đạt trong bộ đầy đủ), **Ruff sạch** trên `configs src api app tests`, `git diff --check` sạch. Còn một cảnh báo pytest `Unknown config option: cache_dir` có từ trước.
 
 ## 9. Phần chưa đạt và rủi ro còn mở
 
@@ -135,5 +136,20 @@ Kiểm tra cuối tại máy: **803/803 pytest đạt** (802 trước khi thêm 
 - **Chưa chốt ngưỡng trên Dev** được: bộ Dev không có nhãn cấp nhận định (claim-level) để đo NLI/rubric, nên D24 chỉ chọn ngưỡng trên calibration của tập kiểm định giả lập. Đây là việc còn thiếu so với chữ “chốt ngưỡng trên Dev” của kế hoạch.
 - NLI còn bỏ sót 2 ca contradicted (V35, V37) và 1 ca supported (V56) trên 34 ca; rubric còn nhầm V37, V44. Cả hai đều bị chặn ở mức false-support 0 trong mẫu nhỏ này không có nghĩa là an toàn trên dữ liệu khác.
 - L4 là MVP, chưa bao quát mọi ngoại lệ; luật hiện hành có thể còn điều kiện không nằm trong đồ thị/không được gắn loại condition.
-- Calculator chưa được thẩm định bởi chuyên gia; chưa chạy sinh câu trả lời E6 trên Dev, chưa so với E0/Oracle (thuộc D25). Vài giả định (ban đêm dùng mức ban ngày cơ bản 100% cho ngày thường khi chưa làm thêm ban ngày trước đó; không tách kỳ qua mốc; làm tròn 2 chữ số) được ghi rõ trong `RuleSpec.assumptions`.
+- Calculator chưa được thẩm định bởi chuyên gia. Sau khắc phục, `overtime` ngày thường ban đêm bắt buộc biết trạng thái làm thêm ban ngày trước đó (không mặc định 100% khi chưa rõ); thiếu dữ kiện thì hỏi lại, có thì tính 100% (200.000 đ cho ví dụ 50.000 đ/giờ × 2 giờ) hoặc 150% (210.000 đ); không tách kỳ qua mốc; làm tròn 2 chữ số. Các giả định được ghi trong `RuleSpec.assumptions`.
 - Đọc `data/eval/v1` bị PermissionError của Windows (ACL từ trước); để đối chiếu Dev tôi dùng bản `data/eval/splits_d17/dev.jsonl` có SHA-256 và kích thước khớp manifest (120 dòng). Không đọc Blind Test/Release Adversarial. Việc đối chiếu Dev ở đây chỉ là kiểm nhanh 2 dòng nhãn calculator, không phải đánh giá đầy đủ.
+
+## 10. Khắc phục sau audit D24–25 (P1.2)
+
+Báo cáo đầy đủ các thay đổi nằm ở [audit_remediation_d24_d25.md](audit_remediation_d24_d25.md); số liệu mới ở [verifier_d24_remediation.json](verifier_d24_remediation.json). Bản [verifier_d24.json](verifier_d24.json) gốc được giữ nguyên để đối chiếu.
+
+- **Tách ba chế độ đánh giá**: `requirements="none"` (chỉ mô hình ngôn ngữ/NLI hoặc rubric, không cấp điều kiện), `"supplied"` (mô hình kèm danh sách điều kiện viết sẵn của fixture) và `"graph"` (hệ thống tự lấy điều kiện từ đồ thị giả lập, không dùng trường `required`). Mặc định `evaluate()` vẫn là `"supplied"` để giữ nguyên hợp đồng D16.
+- **Trên 17 ca reporting** (9 contradicted, 4 insufficient, 4 supported; mẫu số false-support = 13):
+  - NLI độc lập: đúng 13/17 (0,765), false-support **2/13 = 15,38%** (V45, V47 bị chấp nhận là supported), false-rejection 0/4; đây là độ nhạy với thông tin cấp sẵn, không phải tỷ lệ lỗi thực của bot.
+  - NLI + điều kiện cấp sẵn: đúng 15/17 (0,882), false-support 0/13, false-rejection 0/4 (V35, V37 vẫn bỏ sót contradicted).
+  - NLI + điều kiện tự tìm từ đồ thị giả lập: false-support 0/13 nhưng false-rejection 2/4 (V49, V55 bị chặn quá mức vì đồ thị giả lập gắn điều kiện vô điều kiện theo nguồn), đúng 13/17 (0,765). Đây là hạn chế của đồ thị fixture không phụ thuộc câu hỏi, nên được báo riêng thay vì gộp vào điểm chính.
+  - Rubric reporting: độc lập, cấp sẵn và đồ thị đều false-support 0/13; độc lập/cấp sẵn đúng 16/17 (0,941), đồ thị đúng 14/17 (0,824) do chặn V49, V55.
+  - Trên toàn 34 ca: NLI độc lập false-support 3/26 (11,54%, thêm V48 ngoài V45/V47), cấp sẵn 0/26; rubric độc lập false-support 2/26 (7,69%, V46/V48), cấp sẵn 0/26.
+- **Chồng lấn nguồn**: nhóm calibration có 11 đoạn nguồn phân biệt, nhóm reporting có 10; **cả 10/10 đoạn reporting đều xuất hiện ở calibration** (tỷ lệ chồng lấn 100%). Vì vậy phép chia theo claim id không độc lập theo nguồn. Đánh giá bổ sung leave-one-primary-source-out (11 nhóm nguồn chính) cho NLI: đúng 29/34 (0,853), false-support 1/26 (3,85%), false-rejection 1/8 (12,5%); rubric độc lập trên 34 ca: false-support 2/26 (7,69%), false-rejection 0/8. Các con số này vẫn là tạm thời vì nhãn `pending_human`.
+- **Đồ thị thật**: thêm kiểm thử đọc `reference_graph.json` và corpus v1 cục bộ, xác nhận `L4Gate` tự phát hiện điều kiện `45-2019-QH14_D46_K1_v1` → `45-2019-QH14_D36_K1_de_v1`, chặn khi thiếu đích và báo `l4_source_missing` khi thiếu văn bản.
+- **Ngưỡng và nhãn**: không có nhãn cấp nhận định trên Dev và cả 56 nhãn fixture vẫn `pending_human`; chưa có người duyệt độc lập (`human_approved=0`). Do đó **chưa chốt ngưỡng trên Dev** và không dùng ngưỡng/verifier để tự động lọc dữ liệu huấn luyện; ngưỡng trong báo cáo chỉ là tham chiếu tạm thời trên calibration giả lập.
