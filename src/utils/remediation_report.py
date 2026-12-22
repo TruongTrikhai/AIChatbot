@@ -76,8 +76,23 @@ def normalized_review_sheet(rows, arm):
     return changed
 
 
-def bind_normalized_marks(rows, arm, reviewed_changes, *, reviewer="deepseek_ai"):
-    """Reuse D19 grades for byte-identical rows and bind our post-lock AI review for changed rows."""
+def create_normalized_review_record(
+    rows,
+    arm,
+    reviewed_changes,
+    *,
+    reviewer="deepseek_ai",
+    human_approved=0,
+    reviewer_type=None,
+    protocol,
+    run_id,
+    history=(),
+):
+    """Create a hash-bound approval sheet for changed normalized outputs.
+
+    Reused D19 grades apply only to byte-identical reused outputs. Every changed
+    output requires its own review entry carrying the exact output hash.
+    """
     folder, records, predictions, by_id = _normalized_parts(rows, arm)
     plain = {}
     provenance = {}
@@ -93,19 +108,53 @@ def bind_normalized_marks(rows, arm, reviewed_changes, *, reviewer="deepseek_ai"
         else:
             if sid not in reviewed_changes:
                 raise ValueError(f"Changed output has no review mark: {arm} {sid}")
-            plain[sid] = reviewed_changes[sid]
-            provenance[sid] = reviewer
+            entry = reviewed_changes[sid]
+            if not isinstance(entry, dict) or "mark" not in entry:
+                raise ValueError(
+                    f"Changed output requires a hash-bound review entry: {arm} {sid}"
+                )
+            if entry.get("output_sha256") != d25.output_hash(prediction):
+                raise ValueError(
+                    f"Changed output review hash does not match current output: {arm} {sid}"
+                )
+            plain[sid] = entry["mark"]
+            provenance[sid] = entry.get("reviewer", reviewer)
     reviewers = sorted(set(provenance.values()))
-    document = d25.bind_marks(
+    document = d25.create_review_record(
         rows,
         predictions,
         plain,
         reviewer="+".join(reviewers),
-        human_approved=0,
+        reviewer_type=reviewer_type or ("human" if human_approved else "ai"),
+        human_approved=human_approved,
+        protocol=protocol,
+        run_id=run_id,
         records=records,
+        history=history,
     )
+    document["provenance"] = provenance
     write(folder / "marks_bound.json", document)
     write(folder / "marks_provenance.json", provenance)
+    return document
+
+
+def bind_normalized_marks(rows, arm, approval):
+    """Bind a hash-bound approval sheet to normalized outputs; reject plain marks."""
+    folder, records, predictions, by_id = _normalized_parts(rows, arm)
+    del by_id
+    if not isinstance(approval, dict) or approval.get("schema") != d25.BOUND_SCHEMA_V2:
+        raise ValueError("A hash-bound review record is required; re-review the outputs")
+    document = d25.bind_marks(
+        rows,
+        predictions,
+        approval,
+        records=records,
+        protocol=approval.get("protocol"),
+        run_id=approval.get("run_id"),
+    )
+    write(folder / "marks_bound.json", document)
+    if isinstance(document.get("provenance"), dict):
+        write(folder / "marks_provenance.json", document["provenance"])
     return document
 
 

@@ -6,7 +6,6 @@ import pytest
 
 from src.training import dev_generate
 from src.utils import e2e_dev_d26 as e2e
-from src.utils import full_generation_d25 as d25
 
 
 def rows():
@@ -111,13 +110,16 @@ def test_lock_and_score_require_bound_marks_and_unchanged_outputs():
     document = e2e.inference_document(data)
     outputs = sample_outputs(records)
     lock = e2e.lock_outputs(records, outputs, e2e.selection_protocol())
-    marks = d25.bind_marks(
+    marks = e2e.create_e2e_review_record(
         data,
+        document,
         outputs,
         {"a": "A", "b": "C"},
         reviewer="test_ai",
         human_approved=0,
-        records=records,
+        protocol=lock["protocol"],
+        run_id=lock["run_id"],
+        lock=lock,
     )
     outcomes = e2e.score_locked(data, document, outputs, lock, marks, records=records)
     assert [outcome.success for outcome in outcomes] == [True, True]

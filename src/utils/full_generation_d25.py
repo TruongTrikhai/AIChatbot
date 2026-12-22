@@ -26,6 +26,9 @@ SNAPSHOT = ROOT / "snapshot"
 REMEDIATION = Path("outputs/remediation_d24_d25/e6")
 BOUND_MARKS = REMEDIATION / "marks_bound.json"
 BOUND_SCHEMA = "d25-bound-marks-v1"
+BOUND_SCHEMA_V2 = "d25-bound-marks-v2"
+REVIEW_SCHEMA = "d25-review-record-v1"
+REVIEWER_TYPES = ("ai", "human")
 CONTEXT = 4096
 BATCH = 6
 RETRIEVAL = "E6-best"
@@ -310,6 +313,20 @@ def output_hash(prediction):
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+def outputs_fingerprint(predictions):
+    """Stable digest of all reviewed outputs (order, input hash, text, truncation)."""
+    payload = [
+        {
+            "index": index,
+            "input_sha256": prediction.get("input_sha256"),
+            "text": prediction.get("text"),
+            "truncated": bool(prediction.get("truncated")),
+        }
+        for index, prediction in enumerate(predictions)
+    ]
+    return fingerprint(payload)
+
+
 def _is_sha256(value):
     return (
         isinstance(value, str)
@@ -318,17 +335,55 @@ def _is_sha256(value):
     )
 
 
-def bind_marks(rows, predictions, plain_marks, *, reviewer="codex_ai", human_approved=0, records=None):
-    """Create a bound mark document from plain marks and current predictions."""
+def _validate_protocol_object(protocol):
+    if not isinstance(protocol, dict) or not protocol:
+        raise ValueError("A nonempty full protocol is required on the review sheet")
+    if not all(isinstance(key, str) and key for key in protocol):
+        raise ValueError("Invalid protocol keys")
+    return protocol
+
+
+def create_review_record(
+    rows,
+    predictions,
+    plain_marks,
+    *,
+    reviewer="codex_ai",
+    reviewer_type=None,
+    human_approved=0,
+    protocol,
+    run_id,
+    records=None,
+    history=(),
+):
+    """Create a hash-bound approval sheet at the moment marks are entered.
+
+    Plain marks are accepted only here, together with the exact predictions
+    being reviewed, the full branch protocol and run identifier. Later binding
+    consumes this approval sheet, never an unbound mapping of sample IDs.
+    """
     if len(rows) != len(predictions):
         raise ValueError("Wrong number of predictions")
     sample_ids = [row["sample_id"] for row in rows]
-    if set(plain_marks) != set(sample_ids):
+    if not isinstance(plain_marks, dict) or set(plain_marks) != set(sample_ids):
         raise ValueError("Incomplete or unexpected marks")
     if not isinstance(reviewer, str) or not reviewer.strip():
         raise ValueError("Reviewer required")
-    if type(human_approved) is not int or human_approved < 0:
+    _validate_protocol_object(protocol)
+    if not isinstance(run_id, str) or not run_id.strip():
+        raise ValueError("Run ID required")
+    if type(human_approved) is not int or human_approved < 0 or human_approved > len(rows):
         raise ValueError("Invalid human approval count")
+    if reviewer_type is None:
+        reviewer_type = "human" if human_approved else "ai"
+    if reviewer_type not in REVIEWER_TYPES:
+        raise ValueError("Unknown reviewer type")
+    if reviewer_type == "ai" and human_approved:
+        raise ValueError("AI review cannot claim human approval")
+    if reviewer_type == "human" and human_approved == 0:
+        raise ValueError("Human reviewer requires a positive human_approved count")
+    if not isinstance(history, (list, tuple)):
+        raise ValueError("Invalid review history")
     entries = {}
     for index, (row, prediction) in enumerate(zip(rows, predictions, strict=True)):
         sid = row["sample_id"]
@@ -348,31 +403,101 @@ def bind_marks(rows, predictions, plain_marks, *, reviewer="codex_ai", human_app
             output_sha256=output_hash(prediction),
         )
     document = dict(
-        schema=BOUND_SCHEMA,
+        schema=BOUND_SCHEMA_V2,
+        approval_schema=REVIEW_SCHEMA,
+        run_id=run_id,
         reviewer=reviewer,
+        reviewer_type=reviewer_type,
+        review_status="human_approved" if reviewer_type == "human" else "ai_approved",
         human_approved=human_approved,
+        protocol=protocol,
+        protocol_sha256=fingerprint(protocol),
+        outputs_sha256=outputs_fingerprint(predictions),
         marks=entries,
+        history=list(history),
     )
     if records is not None:
         document["requests_sha256"] = fingerprint(records)
     return document
 
 
-def validate_marks(rows, predictions, document, *, records=None):
-    """Validate mark binding to sample_id, input hash and output hash."""
+def bind_marks(
+    rows,
+    predictions,
+    approval,
+    *,
+    records=None,
+    protocol=None,
+    run_id=None,
+):
+    """Bind an already hash-verified approval sheet to the current predictions.
+
+    Unbound plain marks are rejected: changing outputs can never turn an old
+    preference table into a fresh approval.
+    """
+    if not isinstance(approval, dict) or approval.get("schema") != BOUND_SCHEMA_V2:
+        raise ValueError("A hash-bound review record is required; re-review the outputs")
+    validate_marks(
+        rows,
+        predictions,
+        approval,
+        records=records,
+        protocol=protocol,
+        run_id=run_id,
+    )
+    return approval
+
+
+def validate_marks(rows, predictions, document, *, records=None, protocol=None, run_id=None):
+    """Validate mark binding to sample_id, input/output hashes, run and protocol."""
     if not isinstance(document, dict):
         raise ValueError("Unbound or unknown marks document")
-    if document.get("schema") == BOUND_SCHEMA:
+    schema = document.get("schema")
+    if schema in {BOUND_SCHEMA, BOUND_SCHEMA_V2}:
         if not isinstance(document.get("reviewer"), str) or not document["reviewer"].strip():
             raise ValueError("Missing reviewer")
         if type(document.get("human_approved")) is not int or document["human_approved"] < 0:
             raise ValueError("Invalid human approval count")
-        if records is not None and document.get("requests_sha256") != fingerprint(records):
-            raise ValueError("Requests hash changed")
+        if schema == BOUND_SCHEMA:
+            # Historical v1 artifact: still hash-checked; human approval cannot be
+            # silently claimed by legacy AI marks.
+            if document["human_approved"]:
+                raise ValueError("Legacy untyped marks cannot claim human approval")
+            if records is not None and document.get("requests_sha256") != fingerprint(records):
+                raise ValueError("Requests hash changed")
+        else:
+            if document.get("approval_schema") != REVIEW_SCHEMA:
+                raise ValueError("Unknown approval schema")
+            reviewer_type = document.get("reviewer_type")
+            if reviewer_type not in REVIEWER_TYPES:
+                raise ValueError("Missing reviewer type")
+            if not isinstance(document.get("run_id"), str) or not document["run_id"].strip():
+                raise ValueError("Missing run ID")
+            if reviewer_type == "ai" and document["human_approved"]:
+                raise ValueError("AI review cannot claim human approval")
+            if reviewer_type == "human" and document["human_approved"] == 0:
+                raise ValueError("Human review requires human approval count")
+            if document.get("review_status") not in {"ai_approved", "human_approved"}:
+                raise ValueError("Invalid review status")
+            expected_status = "human_approved" if reviewer_type == "human" else "ai_approved"
+            if document["review_status"] != expected_status:
+                raise ValueError("Review status contradicts reviewer type")
+            _validate_protocol_object(document.get("protocol"))
+            if document.get("protocol_sha256") != fingerprint(document["protocol"]):
+                raise ValueError("Protocol digest changed")
+            if not _is_sha256(document.get("outputs_sha256")):
+                raise ValueError("Missing outputs digest")
+            if document.get("outputs_sha256") != outputs_fingerprint(predictions):
+                raise ValueError("Review outputs digest changed; re-review required")
+            if not isinstance(document.get("history"), list):
+                raise ValueError("Invalid review history")
+            if records is not None and document.get("requests_sha256") != fingerprint(records):
+                raise ValueError("Requests hash changed")
+            if protocol is not None and document.get("protocol") != protocol:
+                raise ValueError("Review protocol changed; re-review required")
+            if run_id is not None and document.get("run_id") != run_id:
+                raise ValueError("Review run ID changed; re-review required")
         entries = document.get("marks")
-    elif "schema" not in document and "marks" not in document:
-        # Entries returned by load_marks remain bound to each sample and hash.
-        entries = document
     else:
         raise ValueError("Unbound or unknown marks document")
     if not isinstance(entries, dict):
@@ -512,15 +637,44 @@ def context_diagnostics(rows, arms, profiles):
 
 
 def load_marks(rows=None, predictions=None, *, records=None, path=None):
-    """Load hash-bound private review marks; reject legacy or changed marks."""
+    """Load hash-bound private review marks; reject unbound or changed marks."""
     rows = load_snapshot_dev() if rows is None else rows
     document = read(path or BOUND_MARKS)
-    if not isinstance(document, dict) or document.get("schema") != BOUND_SCHEMA:
+    if not isinstance(document, dict):
+        raise ValueError("Unbound or unknown marks document")
+    schema = document.get("schema")
+    if schema not in {BOUND_SCHEMA, BOUND_SCHEMA_V2}:
         raise ValueError("Unbound or unknown marks document")
     if not isinstance(document.get("reviewer"), str) or not document["reviewer"].strip():
         raise ValueError("Missing reviewer")
     if type(document.get("human_approved")) is not int or document["human_approved"] < 0:
         raise ValueError("Invalid human approval count")
+    if schema == BOUND_SCHEMA and document["human_approved"]:
+        raise ValueError("Legacy untyped marks cannot claim human approval")
+    if schema == BOUND_SCHEMA_V2:
+        if document.get("approval_schema") != REVIEW_SCHEMA:
+            raise ValueError("Unknown approval schema")
+        reviewer_type = document.get("reviewer_type")
+        if reviewer_type not in REVIEWER_TYPES:
+            raise ValueError("Missing reviewer type")
+        if not isinstance(document.get("run_id"), str) or not document["run_id"].strip():
+            raise ValueError("Missing run ID")
+        if reviewer_type == "ai" and document["human_approved"]:
+            raise ValueError("AI review cannot claim human approval")
+        if reviewer_type == "human" and document["human_approved"] == 0:
+            raise ValueError("Human review requires human approval count")
+        if document.get("review_status") not in {"ai_approved", "human_approved"}:
+            raise ValueError("Invalid review status")
+        expected_status = "human_approved" if reviewer_type == "human" else "ai_approved"
+        if document["review_status"] != expected_status:
+            raise ValueError("Review status contradicts reviewer type")
+        _validate_protocol_object(document.get("protocol"))
+        if document.get("protocol_sha256") != fingerprint(document["protocol"]):
+            raise ValueError("Protocol digest changed")
+        if not _is_sha256(document.get("outputs_sha256")):
+            raise ValueError("Missing outputs digest")
+        if not isinstance(document.get("history"), list):
+            raise ValueError("Invalid review history")
     entries = document.get("marks")
     if not isinstance(entries, dict):
         raise ValueError("Missing marks")
@@ -547,20 +701,49 @@ def load_marks(rows=None, predictions=None, *, records=None, path=None):
     return entries
 
 
-def migrate_marks(rows=None, *, reviewer="codex_ai", human_approved=0, destination=BOUND_MARKS):
-    """Bind the original D25 review marks to the original requests and predictions."""
+def migrate_marks(
+    rows=None,
+    *,
+    reviewer="codex_ai",
+    human_approved=0,
+    destination=BOUND_MARKS,
+    anchor_outputs_sha256=None,
+    protocol=None,
+    run_id="d25-e6-controlled",
+):
+    """Safely migrate legacy marks or return an already verified bound document.
+
+    An existing destination is never overwritten: if current predictions no longer
+    match its hashes, re-review is required. Initial migration from plain legacy
+    marks requires an independent anchor of the original outputs digest.
+    """
     rows = load_snapshot_dev() if rows is None else rows
-    legacy = read(E6 / "marks.json")
     requests = read(E6 / "requests.json")
     predictions = load_predictions(requests)
-    document = bind_marks(
+    destination = Path(destination)
+    if destination.exists():
+        existing = read(destination)
+        validate_marks(rows, predictions, existing, records=requests)
+        return existing
+    if anchor_outputs_sha256 is None or anchor_outputs_sha256 != outputs_fingerprint(predictions):
+        raise ValueError("Legacy migration requires a verified original output anchor")
+    legacy = read(E6 / "marks.json")
+    review_protocol = protocol or dev_generate.protocol(
+        context=CONTEXT, batch=BATCH, retrieval=RETRIEVAL
+    )
+    document = create_review_record(
         rows,
         predictions,
         legacy,
         reviewer=reviewer,
+        reviewer_type="human" if human_approved else "ai",
         human_approved=human_approved,
+        protocol=review_protocol,
+        run_id=run_id,
         records=requests,
+        history=[],
     )
+    document = bind_marks(rows, predictions, document, records=requests)
     write(destination, document)
     return document
 

@@ -32,8 +32,38 @@ ROOT = Path("outputs/remediation_d24_d25")
 E2E = ROOT / "e2e"
 INFERENCE_SCHEMA = "d26-e2e-inference-v1"
 PREPARED_SCHEMA = "d26-e2e-prepared-v1"
-LOCK_SCHEMA = "d26-e2e-output-lock-v1"
+LEGACY_LOCK_SCHEMA = "d26-e2e-output-lock-v1"
+LOCK_SCHEMA = "d26-e2e-output-lock-v2"
 SELECTION_SCHEMA = "d26-e2e-selection-v1"
+PROTOCOL_SCHEMA = "d26-protocol-v2"
+QWEN_TOKENIZER_REVISION = (
+    "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
+)
+SELECTION_PROMPT_VERSION = "d26-extractive-selection-v1"
+SELECTION_SCHEMA_VERSION = "d26-selection-json-v1"
+REQUIRED_PROTOCOL_FIELDS = (
+    "model",
+    "revision",
+    "seed",
+    "context",
+    "max_new_tokens",
+    "parallel",
+    "temperature",
+    "precision",
+    "kv",
+    "gpu_layers",
+    "runtime",
+    "threads",
+    "system",
+    "task",
+    "retrieval",
+    "prompt_version",
+    "schema_version",
+    "tokenizer_revision",
+    "generation_settings",
+    "retrieval_configuration",
+    "protocol_schema",
+)
 CONTEXT = 4096
 BATCH = 6
 MAX_NEW = 192
@@ -116,6 +146,78 @@ def protocol_metadata(*, task, system):
     return protocol
 
 
+def legacy_selection_protocol():
+    from src.rag.baseline import SYSTEM
+
+    return protocol_metadata(task="extractive_selection", system=SYSTEM)
+
+
+def full_protocol(
+    base,
+    *,
+    task,
+    system,
+    prompt_version,
+    schema_version,
+    tokenizer_revision=QWEN_TOKENIZER_REVISION,
+    generation_settings=None,
+    retrieval_configuration=None,
+):
+    protocol = dict(base)
+    protocol.update(
+        dict(
+            task=task,
+            system=system,
+            prompt_version=prompt_version,
+            schema_version=schema_version,
+            tokenizer_revision=tokenizer_revision,
+            generation_settings=generation_settings
+            or {
+                "temperature": base.get("temperature", 0),
+                "max_new_tokens": base.get("max_new_tokens"),
+                "seed": base.get("seed"),
+                "response_format": "json_schema",
+            },
+            retrieval_configuration=retrieval_configuration
+            or {"mode": base.get("retrieval")},
+            protocol_schema=PROTOCOL_SCHEMA,
+        )
+    )
+    return protocol
+
+
+def validate_protocol(protocol, *, expected=None):
+    if not isinstance(protocol, dict):
+        raise ValueError("Protocol must be an object")
+    missing = [key for key in REQUIRED_PROTOCOL_FIELDS if key not in protocol]
+    if missing:
+        raise ValueError("Incomplete protocol: " + ", ".join(missing))
+    if protocol.get("protocol_schema") != PROTOCOL_SCHEMA:
+        raise ValueError("Unknown protocol schema")
+    for key in ("model", "revision", "system", "task", "retrieval", "prompt_version", "schema_version", "tokenizer_revision"):
+        if not isinstance(protocol.get(key), str) or not protocol[key].strip():
+            raise ValueError(f"Invalid protocol field: {key}")
+    for key in ("revision", "tokenizer_revision"):
+        if protocol[key].casefold() in {"latest", "main", "unknown", "any"}:
+            raise ValueError(f"Floating revision not allowed: {key}")
+    for key in ("context", "max_new_tokens", "parallel", "seed", "gpu_layers", "threads"):
+        if type(protocol.get(key)) is not int:
+            raise ValueError(f"Invalid integer protocol field: {key}")
+    if protocol["context"] <= protocol["max_new_tokens"] or protocol["parallel"] < 1:
+        raise ValueError("Invalid context/batch")
+    if not isinstance(protocol.get("generation_settings"), dict) or not isinstance(
+        protocol.get("retrieval_configuration"), dict
+    ):
+        raise ValueError("Missing generation/retrieval settings")
+    if expected is not None and protocol != expected:
+        raise ValueError("Full branch protocol mismatch")
+    return True
+
+
+def protocol_digest(protocol):
+    return fingerprint(protocol)
+
+
 def shared_protocol(protocol):
     return {key: protocol[key] for key in SHARED_PROTOCOL_FIELDS}
 
@@ -123,10 +225,36 @@ def shared_protocol(protocol):
 def selection_protocol():
     from src.rag.baseline import SYSTEM
 
-    return protocol_metadata(task="extractive_selection", system=SYSTEM)
+    base = dev_generate.protocol(context=CONTEXT, batch=BATCH, retrieval=RETRIEVAL)
+    return full_protocol(
+        base,
+        task="extractive_selection",
+        system=SYSTEM,
+        prompt_version=SELECTION_PROMPT_VERSION,
+        schema_version=SELECTION_SCHEMA_VERSION,
+        generation_settings=dict(
+            temperature=0,
+            max_new_tokens=MAX_NEW,
+            seed=dev_generate.SEED,
+            response_format="json_schema",
+        ),
+        retrieval_configuration=dict(
+            mode=RETRIEVAL,
+            reranker="BAAI/bge-reranker-v2-m3@953dc6f6f85a",
+            expansion_budget=1200,
+            max_hops=1,
+            top_k_selection=5,
+        ),
+    )
 
 
-def lock_outputs(records, outputs, protocol):
+def lock_run_id(protocol, records):
+    return "e2e-" + fingerprint(
+        {"protocol": protocol, "requests_sha256": fingerprint(records)}
+    )[:24]
+
+
+def lock_outputs(records, outputs, protocol, *, run_id=None):
     if len(records) != len(outputs):
         raise ValueError("Wrong number of outputs")
     for index, (record, output) in enumerate(zip(records, outputs, strict=True)):
@@ -140,10 +268,12 @@ def lock_outputs(records, outputs, protocol):
             raise ValueError("Invalid truncation flag")
     return dict(
         schema=LOCK_SCHEMA,
+        run_id=run_id or lock_run_id(protocol, records),
         requests_sha256=fingerprint(records),
         outputs_sha256=fingerprint(outputs),
         n=len(records),
         protocol=protocol,
+        protocol_sha256=fingerprint(protocol),
         locked_at=now(),
     )
 
@@ -169,7 +299,10 @@ def validate_prepared_document(prepared, records):
 def validate_output_lock(
     records, outputs, lock, *, protocol=None, prepared=None
 ):
-    if not isinstance(lock, dict) or lock.get("schema") != LOCK_SCHEMA:
+    if not isinstance(lock, dict):
+        raise ValueError("Unknown output lock")
+    schema = lock.get("schema")
+    if schema not in {LEGACY_LOCK_SCHEMA, LOCK_SCHEMA}:
         raise ValueError("Unknown output lock")
     if lock.get("requests_sha256") != fingerprint(records):
         raise ValueError("Locked request hash mismatch")
@@ -177,10 +310,20 @@ def validate_output_lock(
         raise ValueError("Locked output count mismatch")
     if lock.get("outputs_sha256") != fingerprint(outputs):
         raise ValueError("Locked output hash mismatch")
-    if protocol is not None and shared_protocol(lock.get("protocol", {})) != shared_protocol(
-        protocol
-    ):
-        raise ValueError("Locked protocol mismatch")
+    if schema == LEGACY_LOCK_SCHEMA:
+        # Validate the full historical branch protocol, not only shared fields.
+        if lock.get("protocol") != legacy_selection_protocol():
+            raise ValueError("Locked protocol mismatch")
+    else:
+        if not isinstance(lock.get("run_id"), str) or not lock["run_id"].strip():
+            raise ValueError("Locked run ID missing")
+        validate_protocol(lock.get("protocol"))
+        if lock.get("protocol_sha256") != protocol_digest(lock["protocol"]):
+            raise ValueError("Locked protocol digest mismatch")
+        if protocol is not None:
+            validate_protocol(protocol)
+            if lock["protocol"] != protocol:
+                raise ValueError("Locked protocol mismatch")
     if prepared is not None and lock.get("prepared_sha256") != fingerprint(prepared):
         raise ValueError("Locked prepared context hash mismatch")
     return True
@@ -201,23 +344,110 @@ def score_locked(
         records,
         outputs,
         lock,
-        protocol=selection_protocol(),
+        protocol=selection_protocol() if lock.get("schema") == LOCK_SCHEMA else None,
         prepared=prepared,
     )
+    if isinstance(marks_doc, dict) and marks_doc.get("schema") == d25.BOUND_SCHEMA_V2:
+        d25.validate_marks(
+            rows,
+            outputs,
+            marks_doc,
+            records=records,
+            protocol=lock.get("protocol"),
+            run_id=lock.get("run_id") if lock.get("schema") == LOCK_SCHEMA else None,
+        )
     return d25.e6_outcomes(rows, outputs, marks_doc, records=records)
 
 
-def bind_e2e_marks(rows, inference_doc, outputs, plain_marks, *, reviewer, human_approved=0):
+def create_e2e_review_record(
+    rows,
+    inference_doc,
+    outputs,
+    plain_marks,
+    *,
+    reviewer,
+    human_approved=0,
+    reviewer_type=None,
+    protocol,
+    run_id,
+    lock=None,
+    prepared=None,
+    history=(),
+):
     records = inference_records(rows)
     if inference_doc.get("requests_sha256") != fingerprint(records):
         raise ValueError("Inference document changed")
-    return d25.bind_marks(
+    if lock is not None:
+        validate_output_lock(
+            records,
+            outputs,
+            lock,
+            protocol=lock.get("protocol") if lock.get("schema") == LOCK_SCHEMA else None,
+            prepared=prepared,
+        )
+        if lock.get("protocol") != protocol:
+            raise ValueError("Review protocol does not match locked protocol")
+        if lock.get("schema") == LOCK_SCHEMA and lock.get("run_id") != run_id:
+            raise ValueError("Review run ID does not match locked run")
+    return d25.create_review_record(
         rows,
         outputs,
         plain_marks,
         reviewer=reviewer,
+        reviewer_type=reviewer_type,
         human_approved=human_approved,
+        protocol=protocol,
+        run_id=run_id,
         records=records,
+        history=history,
+    )
+
+
+def bind_e2e_marks(
+    rows,
+    inference_doc,
+    outputs,
+    approval,
+    *,
+    reviewer=None,
+    human_approved=None,
+    lock=None,
+    protocol=None,
+    run_id=None,
+    prepared=None,
+):
+    records = inference_records(rows)
+    if inference_doc.get("requests_sha256") != fingerprint(records):
+        raise ValueError("Inference document changed")
+    if not isinstance(approval, dict) or approval.get("schema") != d25.BOUND_SCHEMA_V2:
+        raise ValueError("A hash-bound review record is required; re-review the outputs")
+    if reviewer is not None and approval.get("reviewer") != reviewer:
+        raise ValueError("Reviewer does not match approval sheet")
+    if human_approved is not None and approval.get("human_approved") != human_approved:
+        raise ValueError("Human approval count does not match approval sheet")
+    expected_protocol = protocol or approval.get("protocol")
+    expected_run = run_id or approval.get("run_id")
+    if lock is not None:
+        validate_output_lock(
+            records,
+            outputs,
+            lock,
+            protocol=lock.get("protocol") if lock.get("schema") == LOCK_SCHEMA else None,
+            prepared=prepared,
+        )
+        if approval.get("protocol") != lock.get("protocol"):
+            raise ValueError("Review protocol does not match locked run")
+        if lock.get("schema") == LOCK_SCHEMA and approval.get("run_id") != lock.get("run_id"):
+            raise ValueError("Review run ID does not match locked run")
+        expected_protocol = lock.get("protocol")
+        expected_run = lock.get("run_id") if lock.get("schema") == LOCK_SCHEMA else approval.get("run_id")
+    return d25.bind_marks(
+        rows,
+        outputs,
+        approval,
+        records=records,
+        protocol=expected_protocol,
+        run_id=expected_run,
     )
 
 
@@ -531,7 +761,9 @@ def selection_server(folder, *, model_dir=Path("outputs/day11"), log_path=None):
 
 
 def _execute_row(entry, plan, store, expander, baseline, generate_cached, selection):
-    """Run one prepared row through calculator, generation, verifier or direct response."""
+    """Run one prepared row through the same calculator/verification helpers as production."""
+    from src.rag.baseline import Response
+
     started = time.perf_counter()
     index = entry["index"]
     action = plan.action
@@ -541,6 +773,31 @@ def _execute_row(entry, plan, store, expander, baseline, generate_cached, select
     prompt_tokens = output_tokens = 0
     truncated = False
     latency_s = 0.0
+
+    def make_response(action_name, reason, *, claims=(), calculation=None, **extra):
+        return Response(
+            action=action_name,
+            reason_code=reason,
+            applicable_date=plan.applicable_date,
+            query_date=plan.timing.query_date,
+            event_date=plan.timing.event_date,
+            event_start=plan.timing.event_start,
+            event_end=plan.timing.event_end,
+            periods=tuple((p.start, p.end) for p in plan.timing.periods),
+            excluded_topics=plan.excluded_topics,
+            scope_note=baseline.scope_note(plan),
+            missing_facts=extra.pop("missing_facts", plan.missing_facts),
+            excluded_domains=plan.excluded_domains,
+            claims=claims,
+            calculation=calculation,
+            **extra,
+        )
+
+    def user_text(action_name, reason, **kwargs):
+        response = make_response(action_name, reason, **kwargs)
+        body = response.user_reply or response.clarification or reason
+        return _output_text(action_name, body)
+
     if action == "calculate" and plan.calculation:
         branch = "calculator"
         from src.rag.calculator import CalculatorRefusal
@@ -554,14 +811,14 @@ def _execute_row(entry, plan, store, expander, baseline, generate_cached, select
             )
         except (CalculatorRefusal, ValueError) as exc:
             reason = getattr(exc, "reason_code", "invalid_calculation_inputs")
-            text = _output_text("abstain", reason)
+            text = user_text("abstain", reason)
             meta["reason_code"] = reason
         else:
-            body = "\n".join([result.explanation, *result.notes])
-            text = _output_text("calculate", body)
+            text = user_text("calculate", "calculated_" + result.rule_id, calculation=result)
             meta["rule_id"] = result.rule_id
             meta["result"] = result.result
             meta["basis_ids"] = list(result.legal_basis_ids)
+            meta["reason_code"] = "calculated_" + result.rule_id
     elif plan.action == "answer" and plan.needs_evidence and entry["candidates"]:
         branch = "retrieval_generation_verifier"
         selection_data = generate_cached(entry)
@@ -574,54 +831,53 @@ def _execute_row(entry, plan, store, expander, baseline, generate_cached, select
         except Exception:
             cid = None
         if cid is None:
-            text = _output_text("abstain", "invalid_output")
+            text = user_text("abstain", "invalid_output")
             meta["reason_code"] = "invalid_output"
         elif cid == "NONE":
-            text = _output_text("abstain", "insufficient_evidence")
+            text = user_text("abstain", "insufficient_evidence")
             meta["reason_code"] = "insufficient_evidence"
         elif cid not in entry["candidates"]:
-            text = _output_text("abstain", "not_retrieved")
+            text = user_text("abstain", "not_retrieved")
             meta["reason_code"] = "not_retrieved"
         else:
             row = store.chunks[cid]
             candidates = {key: store.chunks[key] for key in entry["candidates"]}
-            checked = baseline._verify(row, candidates, plan, [])
-            if checked.verdict != "supported":
-                text = _output_text("abstain", checked.reason_code)
-                meta["reason_code"] = checked.reason_code
-                meta["level"] = checked.level
-            else:
-                gate_obj = baseline.calculator.gate
-                gate = (
-                    gate_obj.review_versions(
-                        (row["version_id"],),
-                        {row["version_id"]: row["verbatim_text"]},
-                        plan.applicable_date,
-                    )
-                    if gate_obj is not None
-                    else None
-                )
-                if gate is not None and not gate.ok:
-                    text = _output_text("abstain", gate.reason_code)
-                    meta["reason_code"] = gate.reason_code
-                else:
-                    quote = row["verbatim_text"].strip()
-                    text = _output_text("answer", quote)
-                    meta["reason_code"] = checked.reason_code
-                    meta["evidence_version_ids"] = [row["version_id"]]
+            verified = baseline._verify(row, candidates, plan, [])
             meta["selected_chunk"] = cid
+            meta["reason_code"] = verified.reason_code
+            meta["level"] = verified.level
+            if not verified.ok:
+                text = user_text("abstain", verified.reason_code)
+            else:
+                text = user_text(
+                    "answer",
+                    verified.reason_code,
+                    claims=verified.claims,
+                    source_url=row["source_url"],
+                    temporal_scope=row.get("temporal_scope"),
+                    review_urls=verified.review_urls,
+                )
+                meta["evidence_version_ids"] = [
+                    version_id
+                    for claim in verified.claims
+                    for version_id in claim.evidence_version_ids
+                ]
+                meta["evidence_relations"] = sorted(
+                    {node.relation for node in verified.nodes}
+                )
+                meta["evidence_nodes"] = len(verified.nodes)
     elif plan.action == "answer" and plan.needs_evidence and not entry["candidates"]:
         trace = entry.get("trace", {})
         status = trace.get("lookup_status")
         reason = trace.get("lookup_reason") or plan.reason
         branch = "exact_lookup"
         if status == "clarify":
-            text = _output_text("clarify", reason)
+            text = user_text("clarify", reason)
         else:
-            text = _output_text("abstain", reason or "insufficient_evidence")
+            text = user_text("abstain", reason or "insufficient_evidence")
         meta["reason_code"] = reason or "insufficient_evidence"
     else:
-        text = _output_text(action, _direct_body(plan))
+        text = user_text(action, plan.reason)
         meta["reason_code"] = plan.reason
     if branch == "direct":
         latency_s = time.perf_counter() - started
@@ -649,6 +905,7 @@ def run_prepared(
     selection_parser=None,
     concurrency=1,
     protocol=None,
+    records=None,
 ):
     """Execute prepared contexts. Generation callback and parser are injectable for tests."""
     from src.rag.baseline import Selection
@@ -657,7 +914,7 @@ def run_prepared(
         def selection_parser(raw):
             return Selection.model_validate_json(raw).chunk_id
 
-    records = inference_records(rows)
+    records = inference_records(rows) if records is None else list(records)
     validate_prepared_document(prepared, records)
     contexts = prepared["contexts"]
     baseline = Baseline(store, expander, None)
@@ -1125,35 +1382,50 @@ def run_baseline_arms(arms=("E0", "Oracle")):
     return results
 
 
-def bind_marks_phase(rows=None, *, reviewer="deepseek_ai", human_approved=0):
+def bind_marks_phase(rows=None, *, reviewer=None, human_approved=None, root=None):
     rows = d25.load_snapshot_dev() if rows is None else rows
-    inference_doc = read(E2E / "inference.json")
-    outputs = read(E2E / "outputs.json")
-    lock = read(E2E / "lock.json")
+    base = Path(root) if root is not None else E2E
+    inference_doc = read(base / "inference.json")
+    outputs = read(base / "outputs.json")
+    lock = read(base / "lock.json")
     records = validate_inference_document(rows, inference_doc)
-    validate_output_lock(records, outputs, lock)
-    plain = read(E2E / "marks_plain.json")
-    if set(plain) != {row["sample_id"] for row in rows}:
-        raise ValueError("Incomplete or unexpected E2E marks")
+    prepared = read(base / "prepared.json") if (base / "prepared.json").exists() else None
+    if prepared is not None:
+        validate_prepared_document(prepared, records)
+    validate_output_lock(
+        records,
+        outputs,
+        lock,
+        protocol=lock.get("protocol") if lock.get("schema") == LOCK_SCHEMA else None,
+        prepared=prepared,
+    )
+    approval = read(base / "marks_plain.json")
+    if not isinstance(approval, dict) or approval.get("schema") != d25.BOUND_SCHEMA_V2:
+        raise ValueError(
+            "marks_plain must be a hash-bound review record created after locking outputs"
+        )
     document = bind_e2e_marks(
         rows,
         inference_doc,
         outputs,
-        plain,
+        approval,
         reviewer=reviewer,
         human_approved=human_approved,
+        lock=lock,
+        prepared=prepared,
     )
-    write(E2E / "marks_bound.json", document)
+    write(base / "marks_bound.json", document)
     return document
 
 
-def score_phase(rows=None):
+def score_phase(rows=None, root=None):
     rows = d25.load_snapshot_dev() if rows is None else rows
-    inference_doc = read(E2E / "inference.json")
-    outputs = read(E2E / "outputs.json")
-    lock = read(E2E / "lock.json")
-    prepared = read(E2E / "prepared.json")
-    marks = read(E2E / "marks_bound.json")
+    base = Path(root) if root is not None else E2E
+    inference_doc = read(base / "inference.json")
+    outputs = read(base / "outputs.json")
+    lock = read(base / "lock.json")
+    prepared = read(base / "prepared.json")
+    marks = read(base / "marks_bound.json")
     records = validate_inference_document(rows, inference_doc)
     validate_prepared_document(prepared, records)
     outcomes = score_locked(

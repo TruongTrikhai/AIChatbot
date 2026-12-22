@@ -124,8 +124,19 @@ def outcome_rows():
     return rows, preds, marks
 
 
+TEST_PROTOCOL = {"model": "synthetic", "revision": "a" * 40, "task": "test"}
+
+
 def bound(rows, preds, marks):
-    return d25.bind_marks(rows, preds, marks, records=None)
+    review = d25.create_review_record(
+        rows,
+        preds,
+        marks,
+        reviewer="test_ai",
+        protocol=TEST_PROTOCOL,
+        run_id="test-run",
+    )
+    return d25.bind_marks(rows, preds, review, records=None)
 
 
 def test_e6_outcomes_and_summary_use_the_same_contract_as_d19():
