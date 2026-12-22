@@ -74,11 +74,25 @@ def now():
 
 
 def generate(
-    records, folder, model_dir=Path("outputs/day11"), *, context=CONTEXT, batch=BATCH, retrieval="none"
+    records,
+    folder,
+    model_dir=Path("outputs/day11"),
+    *,
+    context=CONTEXT,
+    batch=BATCH,
+    retrieval="none",
 ):
-    folder.mkdir(exist_ok=True, parents=True)
     files = [model_dir / f"qwen2.5-7b-instruct-q4_k_m-0000{i}-of-00002.gguf" for i in (1, 2)]
-    for path, expected in zip(files, HASHES, strict=True):
+    config = protocol(context=context, batch=batch, retrieval=retrieval)
+    return run_local(records, folder, model_dir, files, HASHES, config, messages)
+
+
+def run_local(records, folder, model_dir, files, hashes, config, render):
+    """Run a pinned GGUF protocol on loopback, with isolated per-run resumable outputs."""
+    folder.mkdir(exist_ok=True, parents=True)
+    context, batch = config["context"], config["parallel"]
+    seed, maximum = config["seed"], config["max_new_tokens"]
+    for path, expected in zip(files, hashes, strict=True):
         sha = hashlib.sha256()
         with path.open("rb") as f:
             for chunk in iter(lambda: f.read(8 * 1024**2), b""):
@@ -86,7 +100,7 @@ def generate(
         if sha.hexdigest() != expected:
             raise ValueError("Unexpected model weights")
     spec = dict(
-        protocol=protocol(context=context, batch=batch, retrieval=retrieval),
+        protocol=config,
         payload_sha256=fingerprint(records),
     )
     meta = folder / "run.json"
@@ -97,7 +111,7 @@ def generate(
             raise ValueError("Untracked predictions without run metadata")
         meta.write_text(json.dumps(spec, ensure_ascii=False, indent=2), "utf8")
     jobs = list(range(len(records)))
-    random.Random(SEED).shuffle(jobs)
+    random.Random(seed).shuffle(jobs)
     pending = []
     for i in jobs:
         path = folder / f"{i:03}.json"
@@ -124,9 +138,9 @@ def generate(
         "-dev",
         "Vulkan1",
         "-ngl",
-        "18",
+        str(config["gpu_layers"]),
         "-t",
-        "8",
+        str(config["threads"]),
         "-c",
         str(context * batch),
         "-np",
@@ -142,6 +156,8 @@ def generate(
         "--port",
         str(port),
     ]
+    if config.get("enable_thinking") is False:
+        args.extend(["--reasoning", "off"])
     start = now()
     with (folder / "server.log").open("ab") as log:
         process = subprocess.Popen(
@@ -155,7 +171,12 @@ def generate(
     def one(i):
         if process.poll() is not None:
             raise RuntimeError("Local server exited")
-        req = dict(messages=messages(records[i]), temperature=0, seed=SEED, max_tokens=MAX_NEW)
+        req = dict(
+            messages=render(records[i]),
+            temperature=config["temperature"],
+            seed=seed,
+            max_tokens=maximum,
+        )
         request = Request(
             host + "/v1/chat/completions",
             data=json.dumps(req).encode(),
@@ -168,7 +189,7 @@ def generate(
         seconds = time.perf_counter() - t
         choice = result["choices"][0]
         usage = result["usage"]
-        if usage["prompt_tokens"] + MAX_NEW > context or choice["finish_reason"] not in (
+        if usage["prompt_tokens"] + maximum > context or choice["finish_reason"] not in (
             "stop",
             "length",
         ):

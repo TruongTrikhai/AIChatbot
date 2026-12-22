@@ -1,0 +1,364 @@
+{
+  "day": "D32",
+  "source_sha256": "b84e15b953dfa147cd61432edbc059c046374908965f2706ea38d434bbf10e89",
+  "teacher": {
+    "protocol_sha256": "d04a0a1e89204212b7556cf5ca6dace8a20b14b675f7594b6fab22be11c0eb27",
+    "predictions_sha256": "73f5e8e2e628c93922d9253eb6a47d8839e8f269d24988847830b7e3d59d0f85",
+    "runtime": {
+      "hardware": "RTX 3050 Laptop GPU",
+      "model_revision": "Qwen/Qwen3-4B-GGUF@bc640142c66e1fdd12af0bd68f40445458f3869b",
+      "started_at": "2026-12-22T15:06:52.388147+00:00",
+      "ended_at": "2026-12-22T15:09:11.151247+00:00",
+      "gpu_hours": 0.038545305555555555,
+      "input_tokens": 69095,
+      "output_tokens": 6650,
+      "peak_vram_mb": 2977,
+      "tokens_per_second": 47.92340326787164,
+      "run_id": "d32-teacher-73f5e8e2e628c939",
+      "cu_used": 0,
+      "seconds": 138.7631
+    },
+    "prompt_version": "d32-local-v1",
+    "config": {
+      "model": "Qwen/Qwen3-4B-GGUF",
+      "revision": "bc640142c66e1fdd12af0bd68f40445458f3869b",
+      "weights": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+      "runtime": "llama.cpp b13548 Vulkan1",
+      "precision": "Q4_K_M",
+      "kv": "q8_0",
+      "threads": 8,
+      "seed": 20261222,
+      "context": 1536,
+      "parallel": 4,
+      "max_new_tokens": 150,
+      "temperature": 0,
+      "gpu_layers": 99,
+      "enable_thinking": false
+    },
+    "threshold": {
+      "format": 0.98,
+      "action": 0.9,
+      "factual": 0.9,
+      "citation": 1,
+      "evidence": 0.95,
+      "clarify": 0.9,
+      "abstain": 0.9,
+      "natural": 0.9,
+      "overall": 0.85
+    },
+    "truncated": 0,
+    "metrics": {
+      "format": {
+        "correct": 121,
+        "n": 130,
+        "rate": 0.9307692307692308,
+        "passed": false
+      },
+      "action": {
+        "correct": 81,
+        "n": 130,
+        "rate": 0.6230769230769231,
+        "passed": false
+      },
+      "factual": {
+        "correct": 49,
+        "n": 78,
+        "rate": 0.6282051282051282,
+        "passed": false
+      },
+      "citation": {
+        "correct": 111,
+        "n": 111,
+        "rate": 1,
+        "passed": true
+      },
+      "evidence": {
+        "correct": 38,
+        "n": 78,
+        "rate": 0.48717948717948717,
+        "passed": false
+      },
+      "clarify": {
+        "correct": 0,
+        "n": 26,
+        "rate": 0,
+        "passed": false
+      },
+      "abstain": {
+        "correct": 4,
+        "n": 26,
+        "rate": 0.15384615384615385,
+        "passed": false
+      },
+      "natural": {
+        "correct": 107,
+        "n": 130,
+        "rate": 0.823076923076923,
+        "passed": false
+      },
+      "overall": {
+        "correct": 26,
+        "n": 130,
+        "rate": 0.2,
+        "passed": false
+      }
+    },
+    "by_kind": {
+      "both": {
+        "n": 26,
+        "successes": 10
+      },
+      "inactive": {
+        "n": 9,
+        "successes": 0
+      },
+      "missing": {
+        "n": 17,
+        "successes": 4
+      },
+      "one": {
+        "n": 26,
+        "successes": 7
+      },
+      "partial": {
+        "n": 26,
+        "successes": 0
+      },
+      "two": {
+        "n": 26,
+        "successes": 5
+      }
+    },
+    "review_sha256": "3c9518a212a07f47acceb6ff46627b60f37ebe2769045aa8ab09112b1b117968",
+    "n": 130,
+    "human_approved": 0,
+    "training_allowed": false,
+    "all_metrics_passed": false
+  },
+  "audit": {
+    "family_d17": 86,
+    "other_family_only": 30,
+    "revised": 26,
+    "cleared_nli": 8,
+    "supplemented": 2,
+    "failure_sets": {
+      "duplicate_screen": 100,
+      "none": 42,
+      "duplicate_screen+nli": 16,
+      "nli": 2
+    },
+    "pair_review": {
+      "internal": {
+        "D": 12,
+        "P": 55
+      },
+      "external": {
+        "D": 50,
+        "P": 33,
+        "E": 6
+      }
+    },
+    "reviewer": "codex_ai",
+    "review_sha256": "b184f93b93436fa21843568856ea071814d0c9ad4b7e4d8163724d63ad2b865c"
+  },
+  "split_preview": {
+    "preview_only": true,
+    "training_allowed": false,
+    "seed": 20261222,
+    "validation_target": 0.2,
+    "group_count": 23,
+    "shared_keys": 0,
+    "parts": {
+      "train": {
+        "n": 34,
+        "actions": {
+          "escalate": 9,
+          "out_of_scope": 10,
+          "answer": 9,
+          "clarify": 3,
+          "abstain": 3
+        }
+      },
+      "val": {
+        "n": 8,
+        "actions": {
+          "out_of_scope": 3,
+          "escalate": 2,
+          "answer": 1,
+          "clarify": 1,
+          "abstain": 1
+        }
+      }
+    }
+  },
+  "pilot": {
+    "n": 160,
+    "counts": {
+      "topic": {
+        "contract_probation": 60,
+        "wage_overtime": 24,
+        "discipline": 12,
+        "leave": 10,
+        "social_insurance": 36,
+        "unemployment_insurance": 18
+      },
+      "kind": {
+        "one": 26,
+        "two": 26,
+        "both": 26,
+        "partial": 26,
+        "missing": 17,
+        "dispute": 13,
+        "outside": 13,
+        "inactive": 9,
+        "rule": 4
+      },
+      "expected_action": {
+        "answer": 78,
+        "clarify": 26,
+        "abstain": 26,
+        "escalate": 13,
+        "out_of_scope": 13,
+        "calculate": 4
+      },
+      "difficulty": {
+        "single": 52,
+        "multi": 26,
+        "partial": 26,
+        "missing": 17,
+        "dispute": 13,
+        "outside": 13,
+        "inactive": 9,
+        "rule": 4
+      }
+    },
+    "gates": {
+      "budget": {
+        "passed": 160,
+        "n": 160,
+        "rate": 1.0
+      },
+      "calculator": {
+        "passed": 4,
+        "n": 4,
+        "rate": 1.0
+      },
+      "chatml": {
+        "passed": 160,
+        "n": 160,
+        "rate": 1.0
+      },
+      "citation": {
+        "passed": 82,
+        "n": 82,
+        "rate": 1.0
+      },
+      "duplicate_screen": {
+        "passed": 44,
+        "n": 160,
+        "rate": 0.275
+      },
+      "graph": {
+        "passed": 82,
+        "n": 82,
+        "rate": 1.0
+      },
+      "nli": {
+        "passed": 60,
+        "n": 78,
+        "rate": 0.7692307692307693
+      },
+      "temporal": {
+        "passed": 134,
+        "n": 134,
+        "rate": 1.0
+      }
+    },
+    "claim_verdicts": {
+      "supported": 43,
+      "insufficient": 9
+    },
+    "graph_reasons": {
+      "l4_conditions_covered": 82
+    },
+    "before_duplicate_screen": {
+      "passed": 142,
+      "n": 160,
+      "rate": 0.8875
+    },
+    "all_automatic": {
+      "passed": 42,
+      "n": 160,
+      "rate": 0.2625
+    },
+    "by_action": {
+      "abstain": {
+        "passed": 4,
+        "n": 26,
+        "rate": 0.15384615384615385
+      },
+      "answer": {
+        "passed": 10,
+        "n": 78,
+        "rate": 0.1282051282051282
+      },
+      "calculate": {
+        "passed": 0,
+        "n": 4,
+        "rate": 0.0
+      },
+      "clarify": {
+        "passed": 4,
+        "n": 26,
+        "rate": 0.15384615384615385
+      },
+      "escalate": {
+        "passed": 11,
+        "n": 13,
+        "rate": 0.8461538461538461
+      },
+      "out_of_scope": {
+        "passed": 13,
+        "n": 13,
+        "rate": 1.0
+      }
+    },
+    "disposition": {
+      "quarantine": 118,
+      "await_review": 42
+    },
+    "screening": {
+      "direct": 83,
+      "indirect": 33,
+      "direct_signals": {
+        "pilot_masked_chars": 23,
+        "d17_cosine": 48,
+        "pilot_cosine": 60
+      },
+      "groups": 51,
+      "await_review_groups": 28
+    },
+    "max_tokens": {
+      "total": 888,
+      "completion": 90
+    }
+  },
+  "revised_sha256": "bef508c9e3f366accadeb1505026c6a8fdcbe97c25e6fcece4ae582580d9c69f",
+  "validation_run": {
+    "model": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli@8adb042d524ecd5c26d3e3ba0e3fbcf7e2d0864c",
+    "start": "2026-12-22T15:09:32.557107+00:00",
+    "end": "2026-12-22T15:09:47.184502+00:00",
+    "seconds": 14.627395,
+    "tokens": 2516,
+    "peak_mib": 1104,
+    "count": 15,
+    "run_id": "d32-nli-89f0e9bc8c045ae1",
+    "sha256": "89f0e9bc8c045ae16594f906ee7e5568d54c4810a6575c202f10a24171e201eb"
+  },
+  "human_approved": 0,
+  "training_allowed": false,
+  "full_generation": false,
+  "hf_upload": false,
+  "decision": "hold",
+  "cu_used": 0
+}

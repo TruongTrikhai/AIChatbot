@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Ngày 32 · Rà dữ liệu SFT</title>
+<style>
+body{max-width:960px;margin:auto;padding:1.5rem;background:#f3f6f7;color:#182d39;font:16px/1.55 system-ui}
+section,article{background:white;padding:1.2em;margin:1em 0;border-radius:12px;border:1px solid #d5e3e4}
+input,button,textarea,select{box-sizing:border-box;font:inherit;padding:.5em;border:1px solid #8a9fa8;border-radius:6px}
+button{cursor:pointer;background:#09584f;color:white}button:disabled{opacity:.5}
+#tools,nav{display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
+nav{position:sticky;top:0;background:#f3f6f7;padding:.8em 0}
+textarea{width:100%;margin:.6em 0}small{color:#3c5868;overflow-wrap:anywhere}
+h2{font-size:1.15em}p{white-space:pre-wrap}blockquote{margin:0;padding:1em;border-left:4px solid #157870;background:#edf7f4}
+</style>
+<h1>Ngày 32 · Rà dữ liệu SFT</h1>
+<p>Đối chiếu câu hỏi, thời điểm, hành động, từng nhận định và điều kiện áp dụng. Kiểm tra phép tính và cách diễn đạt. Phiếu chỉ lưu tại máy. Kết quả rà không tự động cấp quyền huấn luyện.</p>
+<div id="tools"><input id="name" aria-label="Người duyệt" placeholder="Người duyệt"><button id="export">Tải phiếu JSON</button><label>Mở phiếu đã lưu <input type="file" id="file" accept=".json"></label></div>
+<nav><button id="back">Trước</button><select id="pick" aria-label="Chọn mẫu"></select><button id="next">Tiếp</button><span id="status"></span></nav>
+<article id="case"></article>
+<section><label>Đánh giá <select id="grade"><option value="">Chưa rà</option><option value="ok">Đạt về nội dung</option><option value="fix">Cần sửa</option><option value="reject">Loại</option><option value="uncertain">Cần chuyên gia</option></select></label>
+<textarea id="note" rows="3" placeholder="Ghi lý do, điều kiện còn thiếu hoặc đề xuất sửa"></textarea>
+<small>Để tiếp tục vào lần sau, tải phiếu JSON trước khi đóng trang.</small></section>
+<script type="application/json" id="packet">__PACKET__</script>
+<script>
+const el=id=>document.getElementById(id), data=JSON.parse(el("packet").textContent), rows=data.rows
+let marks={},dirty=false
+rows.forEach((r,i)=>el("pick").add(new Option((i+1)+" · "+r.topic+" · "+r.kind,i)))
+function show(){
+ const i=+el("pick").value,r=rows[i],q=JSON.parse(r.messages[1].content),m=marks[r.sample_id]||{}
+ el("back").disabled=i===0
+ el("next").disabled=i===rows.length-1
+ el("case").replaceChildren()
+ const add=(tag,text)=>{let n=document.createElement(tag);n.textContent=text;el("case").append(n)}
+ add("small",r.sample_id+" · "+r.applicable_date+" · "+r.disposition)
+ add("h2",q.cau_hoi)
+ add("blockquote",r.messages[2].content.replace("\n"," · "))
+ if(q.calculator)add("p",q.calculator.formula)
+ r.sources.forEach((s,j)=>{
+  add("h2",s.version_id+" · "+s.valid_from+" → "+(s.valid_to||"…"))
+  add("p",q.can_cu[j].trich_dan.trim())
+  add("small",s.source_url)
+ })
+ add("p","Cờ cần rà · "+[...r.failures,...r.duplicate_flags].join(", "))
+ el("grade").value=m.grade||""
+ el("note").value=m.note||""
+ progress()
+}
+function progress(){el("status").textContent=Object.values(marks).filter(m=>m.grade&&m.note.trim()).length+" / "+rows.length+" phiếu có lý do"}
+for(const field of ["note","grade"])el(field).oninput=()=>{
+ marks[rows[+el("pick").value].sample_id]={grade:el("grade").value,note:el("note").value}
+ dirty=true
+ progress()
+}
+el("pick").onchange=show
+for(const [id,d] of [["back",-1],["next",1]])el(id).onclick=()=>{el("pick").selectedIndex+=d;show()}
+el("export").onclick=()=>{
+ const reviewer=el("name").value.trim()
+ if(!reviewer)return alert("Cần ghi tên người duyệt.")
+ const a=document.createElement("a")
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({packet:data.digest,reviewer,marks},null,2)],{type:"application/json"}))
+ a.download="review_d32.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);dirty=false
+}
+el("file").onchange=async e=>{
+ try{
+  const value=JSON.parse(await e.target.files[0].text())
+  if(value.packet!==data.digest||typeof value.reviewer!=="string"||!value.marks||Array.isArray(value.marks)||typeof value.marks!=="object")throw Error()
+  for(const [id,m] of Object.entries(value.marks))
+   if(!rows.some(r=>r.sample_id===id)||!["","ok","fix","reject","uncertain"].includes(m.grade)||typeof m.note!=="string")throw Error()
+  if(dirty&&!confirm("Bỏ thay đổi chưa tải và mở phiếu khác?"))return
+  marks=value.marks;el("name").value=value.reviewer;dirty=false;show()
+ }catch{alert("Phiếu không khớp với bộ mẫu hoặc sai định dạng.")}
+}
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=""}}
+show()
+</script>
+</html>

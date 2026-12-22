@@ -1,0 +1,34 @@
+{
+  "pilot_sha256": "b84e15b953dfa147cd61432edbc059c046374908965f2706ea38d434bbf10e89",
+  "reviewer": "codex_ai",
+  "labels": {
+    "D": "distinct intent or conditions",
+    "P": "partial overlap",
+    "E": "equivalent request"
+  },
+  "external": {
+    "pairs_sha256": "75301710f23f8abb293d9f42d7605b13640302ee30bec600ba034bdf07ae2779",
+    "marks": "DPPPEDDDEPPDDDPPDDDDDDEPPDPPPDDPPDDPDPDPPDEDDDDDDDEDDDPDPPPPDDDDDDDDDPPPPEDDPPPDDPPPDDDDD"
+  },
+  "internal": {
+    "pairs_sha256": "6a08324e16402b20aeb4ea8a339237917385b8a34f43745a6eb230ff1504003f",
+    "marks": "DPPPPPPPPPPPPPDPPPPPPPPPPDPPDPPDPPPDDPPPPPDPPPPPDPPPPPPPPPPPDPPPPDD"
+  },
+  "revisions": {
+    "45-2019-QH14_D118_K1_v1": "Người sử dụng lao động phải ban hành nội quy lao động, nếu sử dụng từ 10 người lao động trở lên thì nội quy lao động phải bằng văn bản.",
+    "45-2019-QH14_D118_K4_v1": "Phải thông báo nội quy lao động đến người lao động và niêm yết những nội dung chính ở những nơi cần thiết tại nơi làm việc.",
+    "45-2019-QH14_D126_K1_v1": "Người lao động bị khiển trách sau 03 tháng kể từ ngày bị xử lý, nếu không tiếp tục vi phạm kỷ luật lao động thì đương nhiên được xóa kỷ luật.",
+    "45-2019-QH14_D126_K2_v1": "Người bị kéo dài thời hạn nâng lương có thể được xét giảm nếu đã chấp hành một nửa thời hạn và sửa chữa tiến bộ.",
+    "45-2019-QH14_D60_K2_v1": "Người sử dụng lao động thông báo kết quả đào tạo nghề hằng năm cho cơ quan chuyên môn về lao động thuộc Ủy ban nhân dân cấp tỉnh.",
+    "41-2024-QH15_D26_K1_v1": "Cá nhân đủ điều kiện giao dịch điện tử trong lĩnh vực bảo hiểm xã hội thực hiện giao dịch điện tử với cơ quan bảo hiểm xã hội.",
+    "41-2024-QH15_D29_K2_v1": "Cơ quan bảo hiểm xã hội có trách nhiệm điều chỉnh thông tin trong 05 ngày làm việc kể từ ngày nhận đủ tờ khai và giấy tờ theo quy định.",
+    "41-2024-QH15_D44_K2_v1": "Khi cả cha và mẹ cùng tham gia BHXH bắt buộc, thời gian hưởng chế độ khi chăm sóc con ốm đau tính cho mỗi người.",
+    "41-2024-QH15_D48_K2_v1": "Trong 07 ngày làm việc từ khi nhận đủ hồ sơ, người sử dụng lao động lập danh sách người nghỉ hưởng chế độ ốm đau kèm hồ sơ nộp cho cơ quan BHXH.",
+    "41-2024-QH15_D56_K1_v1": "Khi chỉ một người đủ điều kiện, thời gian nghỉ hưởng chế độ thai sản tính từ ngày giao nhận con nuôi đến khi con đủ 06 tháng tuổi.",
+    "41-2024-QH15_D56_K2_v1": "Nếu nhận nuôi con nuôi dưới 06 tháng tuổi mà không nghỉ việc, người lao động chỉ được hưởng trợ cấp một lần theo Điều 58 của Luật này.",
+    "74-2025-QH15_D43_K2_v1": "Kiểm toán nhà nước kiểm toán Quỹ bảo hiểm thất nghiệp và hoạt động đầu tư quỹ định kỳ 03 năm, báo cáo kết quả với Quốc hội.",
+    "45-2019-QH14_D75_K1_v1": "Các bên đạt được thỏa thuận thông qua thương lượng tập thể và ký kết thỏa ước lao động tập thể bằng văn bản.",
+    "45-2019-QH14_D75_K2_v1": "Nội dung thỏa ước lao động tập thể không được trái với quy định của pháp luật; khuyến khích có lợi hơn cho người lao động so với quy định của pháp luật.",
+    "45-2019-QH14_D184_K1_v1": "Hòa giải viên lao động là người do Chủ tịch Ủy ban nhân dân cấp tỉnh bổ nhiệm để hòa giải tranh chấp lao động, tranh chấp về hợp đồng đào tạo nghề."
+  }
+}

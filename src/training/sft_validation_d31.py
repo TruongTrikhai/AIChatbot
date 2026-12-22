@@ -46,7 +46,9 @@ def infer(pairs):
     )
 
 
-def cached(folder, lane, payload):
+def cached(folder, lane, payload, *, day="D31"):
+    if day not in {"D31", "D32"}:
+        raise ValueError("Unexpected SFT validation day")
     from src.training.teacher_pilot import digest, read, freeze
     from src.utils.compute_logger import ComputeRunRecord, append_run, check_planned_run, load_runs
     from src.utils.split_audit import MODEL
@@ -93,13 +95,13 @@ def cached(folder, lane, payload):
         or meta["model"] != model
     ):
         raise ValueError("Stale validation cache")
-    run_id = f"d31-{lane}-" + saved["sha256"][:16]
+    run_id = f"{day.lower()}-{lane}-" + saved["sha256"][:16]
     runs = load_runs()
     existing = next((row for row in runs if row["run_id"] == run_id), None)
     cu = float(existing["cu_before"] if existing else runs[-1]["cu_after"])
     record = ComputeRunRecord(
         run_id,
-        "D31",
+        day,
         "local_gpu",
         model,
         "RTX 3050 Laptop GPU",

@@ -72,3 +72,7 @@ $colab = '.\outputs\day12\colab-cli\Scripts\colab.exe'
 ```
 
 Để ghi chi phí vào sổ, thêm `--balances BEFORE AFTER` khi nhập kết quả, thay hai giá trị bằng CU đo được. Trong `outputs/day26/review/marks.json`, ghi `reviewer`, `sheet_sha256` do bước review xuất và `marks` ánh xạ từng chỉ số hợp lệ trong `worksheet.json` sang chuỗi hai chữ số. Xem các đoạn đối chiếu tại `outputs/day26/independent/packet*.json`. Sau khi rà đủ, chạy `& $py -X utf8 -m src.training.teacher_review grade`. Toàn bộ câu trả lời, phiếu chấm và nhật ký chi tiết giữ tại máy.
+
+## Ngày 32 · Thử lại Qwen3-4B
+
+[Báo cáo Ngày 32](data_quality_d32.md) ghi nhận bản GGUF Q4_K_M chạy cục bộ với lời nhắc kiểm tra ngày và dữ kiện, đạt 26/130 câu theo tiêu chí đồng thời. Không có câu hỏi lại đúng trong 26 tình huống thiếu dữ kiện. Giữ quyết định chưa chọn teacher để sinh hàng loạt. Bộ câu và cấu hình khác Ngày 26 nên đây là phép đo riêng.

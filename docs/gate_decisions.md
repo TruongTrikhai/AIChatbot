@@ -179,3 +179,9 @@ Chi tiết đầy đủ ở [báo cáo khắc phục vòng 2](audit_remediation_
 [Thử nghiệm SFT](sft_pilot_d31.md) và [số liệu từng bước](sft_pilot_d31.json) ghi nhận 160 mẫu ChatML dự thảo từ tình huống soạn theo nguồn và Calculator Ngày 24. Có 42 mẫu qua sàng lọc tự động chờ rà và 118 mẫu bị cách ly. Trong đó 116 mẫu có cờ gần trùng trực tiếp hoặc theo nhóm. Cả bốn bài tính khớp Calculator nhưng bị giữ do gần với bộ đối chiếu. Không có mẫu được người duyệt xác nhận. Không có teacher mới đạt tiêu chí Ngày 26.
 
 **Giữ Gate C ở bước thử nghiệm.** Chưa cho phép sinh hàng loạt, huấn luyện hoặc xuất bộ train/val. Ngày 32 cần tập trung vào chất lượng dữ liệu và rà độc lập. Bốn lượt kiểm tra trên GPU tại máy dùng 0 CU.
+
+## 15. Ngày 32 · Hoãn sinh hàng loạt và huấn luyện
+
+[Báo cáo chất lượng dữ liệu](data_quality_d32.md) và [số liệu](data_quality_d32.json) ghi nhận Qwen3-4B Q4_K_M đạt đồng thời 26/130 câu, hỏi lại đúng 0/26, từ chối đúng 4/26. Chưa chọn teacher. Sau khi sửa 26 mẫu và bổ sung căn cứ cho hai mẫu, ngữ nghĩa đạt 60/78, đồ thị đạt 82/82. Vẫn có 118 mẫu cách ly và 42 mẫu chờ rà, chưa có người duyệt xác nhận.
+
+Chỉ thử phân nhóm trên mã mẫu, 34 mã train và 8 mã validation. Không xuất tập huấn luyện, không tải lên Hub hoặc dùng dữ liệu dự thảo cho QLoRA. Phiếu rà phân tầng ở `outputs/day32/review.html` trên máy. Hai phiên GPU cục bộ dùng 0 CU.
