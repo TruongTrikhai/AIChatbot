@@ -76,3 +76,7 @@ $colab = '.\outputs\day12\colab-cli\Scripts\colab.exe'
 ## Ngày 32 · Thử lại Qwen3-4B
 
 [Báo cáo Ngày 32](data_quality_d32.md) ghi nhận bản GGUF Q4_K_M chạy cục bộ với lời nhắc kiểm tra ngày và dữ kiện, đạt 26/130 câu theo tiêu chí đồng thời. Không có câu hỏi lại đúng trong 26 tình huống thiếu dữ kiện. Giữ quyết định chưa chọn teacher để sinh hàng loạt. Bộ câu và cấu hình khác Ngày 26 nên đây là phép đo riêng.
+
+## Trước Ngày 33 · Kiểm tra trên hai bộ câu
+
+[So sánh lời nhắc và quy tắc hỗ trợ](teacher_candidate_d32.md) cho thấy điểm hỏi lại đạt 25/26 trên bộ đã dùng để sửa nhưng chỉ đạt 4/20 khi đổi nhóm nguồn. Chưa chọn Qwen3-4B cho sinh hàng loạt. Giữ nguyên các ngưỡng và yêu cầu duyệt độc lập.

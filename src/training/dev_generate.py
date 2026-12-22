@@ -177,6 +177,11 @@ def run_local(records, folder, model_dir, files, hashes, config, render):
             seed=seed,
             max_tokens=maximum,
         )
+        if "response_schema" in config:
+            req["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": "teacher", "schema": config["response_schema"]},
+            }
         request = Request(
             host + "/v1/chat/completions",
             data=json.dumps(req).encode(),

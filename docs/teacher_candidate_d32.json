@@ -1,0 +1,845 @@
+{
+  "minimum": {
+    "format": 0.98,
+    "action": 0.9,
+    "factual": 0.9,
+    "citation": 1,
+    "evidence": 0.95,
+    "clarify": 0.9,
+    "abstain": 0.9,
+    "natural": 0.9,
+    "overall": 0.85
+  },
+  "human_approved": 0,
+  "training_allowed": false,
+  "full_generation": false,
+  "model": "Qwen/Qwen3-4B-GGUF",
+  "weights_sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+  "teacher_selected": false,
+  "versions": [
+    "d32-schema-1",
+    "d32-ask-1",
+    "d32-select-1",
+    "d32-guard-1",
+    "d32-probe-2"
+  ],
+  "regression": {
+    "probe": {
+      "counts": {
+        "clarify_asked": 26,
+        "answer_asked": 14,
+        "abstain_asked": 3
+      },
+      "predictions_sha256": "3b3a8283903068b5c8f2ef0fa7e7fa66872ab495c6798034e4bb86bf5dc14c11"
+    },
+    "protocol_sha256": "6aa812c55d549da1e13a7220f743bce9b416d8a763c8e10b814459b25bb2cc6f",
+    "usage": {
+      "raw": {
+        "hardware": "RTX 3050 Laptop GPU",
+        "model_revision": "Qwen/Qwen3-4B-GGUF@bc640142c66e1fdd12af0bd68f40445458f3869b",
+        "started_at": "2026-12-22T15:26:20.428628+00:00",
+        "ended_at": "2026-12-22T15:28:20.841212+00:00",
+        "gpu_hours": 0.033447939999999995,
+        "input_tokens": 79625,
+        "output_tokens": 5828,
+        "peak_vram_mb": 2961,
+        "tokens_per_second": 48.40025690338146,
+        "run_id": "d32-teacher-07418434648855e4",
+        "cu_used": 0,
+        "seconds": 120.412584
+      },
+      "followups": {
+        "hardware": "RTX 3050 Laptop GPU",
+        "model_revision": "Qwen/Qwen3-4B-GGUF@bc640142c66e1fdd12af0bd68f40445458f3869b",
+        "started_at": "2026-12-22T15:31:18.896567+00:00",
+        "ended_at": "2026-12-22T15:32:03.950687+00:00",
+        "gpu_hours": 0.012515033333333333,
+        "input_tokens": 12800,
+        "output_tokens": 405,
+        "peak_vram_mb": 2941,
+        "tokens_per_second": 8.989189002026896,
+        "run_id": "d32-teacher-d12f7dffbd6ecf3b",
+        "cu_used": 0,
+        "seconds": 45.05412
+      },
+      "select": {
+        "hardware": "RTX 3050 Laptop GPU",
+        "model_revision": "Qwen/Qwen3-4B-GGUF@bc640142c66e1fdd12af0bd68f40445458f3869b",
+        "started_at": "2026-12-22T15:33:56.202949+00:00",
+        "ended_at": "2026-12-22T15:34:52.682130+00:00",
+        "gpu_hours": 0.01568866138888889,
+        "input_tokens": 42434,
+        "output_tokens": 713,
+        "peak_vram_mb": 2943,
+        "tokens_per_second": 12.62412073574509,
+        "run_id": "d32-teacher-2b4f28bf1ab8cef6",
+        "cu_used": 0,
+        "seconds": 56.479181
+      },
+      "probe": {
+        "hardware": "RTX 3050 Laptop GPU",
+        "model_revision": "Qwen/Qwen3-4B-GGUF@bc640142c66e1fdd12af0bd68f40445458f3869b",
+        "started_at": "2026-12-22T15:36:55.578436+00:00",
+        "ended_at": "2026-12-22T15:37:43.062614+00:00",
+        "gpu_hours": 0.013190049444444444,
+        "input_tokens": 18880,
+        "output_tokens": 944,
+        "peak_vram_mb": 2942,
+        "tokens_per_second": 19.880306235900303,
+        "run_id": "d32-teacher-3b3a8283903068b5",
+        "cu_used": 0,
+        "seconds": 47.484178
+      }
+    },
+    "groups": 26,
+    "raw": {
+      "metrics": {
+        "format": {
+          "correct": 130,
+          "n": 130,
+          "rate": 1,
+          "passed": true
+        },
+        "action": {
+          "correct": 90,
+          "n": 130,
+          "rate": 0.6923076923076923,
+          "passed": false
+        },
+        "factual": {
+          "correct": 58,
+          "n": 78,
+          "rate": 0.7435897435897436,
+          "passed": false
+        },
+        "citation": {
+          "correct": 99,
+          "n": 99,
+          "rate": 1,
+          "passed": true
+        },
+        "evidence": {
+          "correct": 59,
+          "n": 78,
+          "rate": 0.7564102564102564,
+          "passed": false
+        },
+        "clarify": {
+          "correct": 0,
+          "n": 26,
+          "rate": 0,
+          "passed": false
+        },
+        "abstain": {
+          "correct": 15,
+          "n": 26,
+          "rate": 0.5769230769230769,
+          "passed": false
+        },
+        "natural": {
+          "correct": 120,
+          "n": 130,
+          "rate": 0.9230769230769231,
+          "passed": true
+        },
+        "overall": {
+          "correct": 62,
+          "n": 130,
+          "rate": 0.47692307692307695,
+          "passed": false
+        }
+      },
+      "by_kind": {
+        "both": {
+          "n": 26,
+          "successes": 17
+        },
+        "inactive": {
+          "n": 9,
+          "successes": 1
+        },
+        "missing": {
+          "n": 17,
+          "successes": 14
+        },
+        "one": {
+          "n": 26,
+          "successes": 16
+        },
+        "partial": {
+          "n": 26,
+          "successes": 0
+        },
+        "two": {
+          "n": 26,
+          "successes": 14
+        }
+      },
+      "review_sha256": "851c9723116c0b3617845dadacaeb32cce58cca7e676a30ea72c2de5b280d3a3",
+      "n": 130,
+      "human_approved": 0,
+      "training_allowed": false,
+      "confusion": {
+        "answer": {
+          "answer": 72,
+          "clarify": 1,
+          "abstain": 5
+        },
+        "clarify": {
+          "answer": 18,
+          "abstain": 6,
+          "clarify": 2
+        },
+        "abstain": {
+          "abstain": 16,
+          "answer": 9,
+          "clarify": 1
+        }
+      },
+      "evidence_counts": {
+        "exact": 59,
+        "unanswered": 6,
+        "incomplete": 2,
+        "extra": 10,
+        "wrong": 1
+      },
+      "group_errors": {
+        "d31-08": 3,
+        "d31-04": 3,
+        "d31-02": 4,
+        "d31-26": 2,
+        "d31-09": 2,
+        "d31-18": 3,
+        "d31-20": 2,
+        "d31-15": 3,
+        "d31-21": 2,
+        "d31-11": 2,
+        "d31-19": 3,
+        "d31-05": 3,
+        "d31-25": 2,
+        "d31-06": 1,
+        "d31-07": 3,
+        "d31-17": 5,
+        "d31-01": 4,
+        "d31-14": 3,
+        "d31-13": 3,
+        "d31-16": 4,
+        "d31-10": 3,
+        "d31-23": 1,
+        "d31-12": 2,
+        "d31-24": 2,
+        "d31-03": 2,
+        "d31-22": 1
+      },
+      "failed_metrics": [
+        "action",
+        "factual",
+        "evidence",
+        "clarify",
+        "abstain",
+        "overall"
+      ],
+      "predictions_sha256": "07418434648855e4f1b30f429d8245bfdce482ef202ae035dc59fad46356886c",
+      "reviewer": "codex_ai"
+    },
+    "guarded": {
+      "metrics": {
+        "format": {
+          "correct": 130,
+          "n": 130,
+          "rate": 1,
+          "passed": true
+        },
+        "action": {
+          "correct": 128,
+          "n": 130,
+          "rate": 0.9846153846153847,
+          "passed": true
+        },
+        "factual": {
+          "correct": 71,
+          "n": 78,
+          "rate": 0.9102564102564102,
+          "passed": true
+        },
+        "citation": {
+          "correct": 76,
+          "n": 76,
+          "rate": 1,
+          "passed": true
+        },
+        "evidence": {
+          "correct": 76,
+          "n": 78,
+          "rate": 0.9743589743589743,
+          "passed": true
+        },
+        "clarify": {
+          "correct": 25,
+          "n": 26,
+          "rate": 0.9615384615384616,
+          "passed": true
+        },
+        "abstain": {
+          "correct": 25,
+          "n": 26,
+          "rate": 0.9615384615384616,
+          "passed": true
+        },
+        "natural": {
+          "correct": 127,
+          "n": 130,
+          "rate": 0.9769230769230769,
+          "passed": true
+        },
+        "overall": {
+          "correct": 121,
+          "n": 130,
+          "rate": 0.9307692307692308,
+          "passed": true
+        }
+      },
+      "by_kind": {
+        "both": {
+          "n": 26,
+          "successes": 20
+        },
+        "inactive": {
+          "n": 9,
+          "successes": 9
+        },
+        "missing": {
+          "n": 17,
+          "successes": 16
+        },
+        "one": {
+          "n": 26,
+          "successes": 26
+        },
+        "partial": {
+          "n": 26,
+          "successes": 25
+        },
+        "two": {
+          "n": 26,
+          "successes": 25
+        }
+      },
+      "review_sha256": "a3847e2110b91bf870eac1160c02f70f3585cdd2187d795d3a8e833534787793",
+      "n": 130,
+      "human_approved": 0,
+      "training_allowed": false,
+      "confusion": {
+        "answer": {
+          "answer": 76,
+          "abstain": 2
+        },
+        "clarify": {
+          "clarify": 26
+        },
+        "abstain": {
+          "abstain": 26
+        }
+      },
+      "evidence_counts": {
+        "exact": 76,
+        "unanswered": 2
+      },
+      "group_errors": {
+        "d31-08": 1,
+        "d31-02": 1,
+        "d31-09": 1,
+        "d31-01": 1,
+        "d31-16": 1,
+        "d31-20": 1,
+        "d31-24": 1,
+        "d31-25": 1,
+        "d31-17": 1
+      },
+      "failed_metrics": [],
+      "predictions_sha256": "2e3c72dc25d1a206fc090862b957f07368bbb10d9202a36fbf64606faf1245ca",
+      "reviewer": "codex_ai"
+    }
+  },
+  "transfer": {
+    "probe": {
+      "counts": {
+        "clarify_asked": 20,
+        "answer_asked": 6
+      },
+      "predictions_sha256": "7fe0c3f0066cf05886009632b5184df670cae4e6e1b26b2cccff77fa5baf740c"
+    },
+    "protocol_sha256": "3b0bd2bb6fe2be2813a9ea70e6f5fcb8b420c9b9192b88524cb04fcd929270a1",
+    "usage": {
+      "raw": {
+        "hardware": "RTX 3050 Laptop GPU",
+        "model_revision": "Qwen/Qwen3-4B-GGUF@bc640142c66e1fdd12af0bd68f40445458f3869b",
+        "started_at": "2026-12-22T15:29:30.825788+00:00",
+        "ended_at": "2026-12-22T15:31:06.847353+00:00",
+        "gpu_hours": 0.026672656944444442,
+        "input_tokens": 61079,
+        "output_tokens": 4197,
+        "peak_vram_mb": 2961,
+        "tokens_per_second": 43.70893142597707,
+        "run_id": "d32-teacher-0cedf82255711d15",
+        "cu_used": 0,
+        "seconds": 96.021565
+      },
+      "followups": {
+        "hardware": "RTX 3050 Laptop GPU",
+        "model_revision": "Qwen/Qwen3-4B-GGUF@bc640142c66e1fdd12af0bd68f40445458f3869b",
+        "started_at": "2026-12-22T15:32:06.822727+00:00",
+        "ended_at": "2026-12-22T15:32:49.252004+00:00",
+        "gpu_hours": 0.011785910277777778,
+        "input_tokens": 7386,
+        "output_tokens": 262,
+        "peak_vram_mb": 2941,
+        "tokens_per_second": 6.174981487429069,
+        "run_id": "d32-teacher-cfd4797f3bfd4cbb",
+        "cu_used": 0,
+        "seconds": 42.429277
+      },
+      "select": {
+        "hardware": "RTX 3050 Laptop GPU",
+        "model_revision": "Qwen/Qwen3-4B-GGUF@bc640142c66e1fdd12af0bd68f40445458f3869b",
+        "started_at": "2026-12-22T15:34:56.112799+00:00",
+        "ended_at": "2026-12-22T15:35:45.932866+00:00",
+        "gpu_hours": 0.0138389075,
+        "input_tokens": 35094,
+        "output_tokens": 580,
+        "peak_vram_mb": 2953,
+        "tokens_per_second": 11.641895222661985,
+        "run_id": "d32-teacher-514a0609db700a3f",
+        "cu_used": 0,
+        "seconds": 49.820067
+      },
+      "probe": {
+        "hardware": "RTX 3050 Laptop GPU",
+        "model_revision": "Qwen/Qwen3-4B-GGUF@bc640142c66e1fdd12af0bd68f40445458f3869b",
+        "started_at": "2026-12-22T15:37:45.863027+00:00",
+        "ended_at": "2026-12-22T15:38:29.065409+00:00",
+        "gpu_hours": 0.012000661666666667,
+        "input_tokens": 11433,
+        "output_tokens": 545,
+        "peak_vram_mb": 2942,
+        "tokens_per_second": 12.61504516116727,
+        "run_id": "d32-teacher-7fe0c3f0066cf058",
+        "cu_used": 0,
+        "seconds": 43.202382
+      }
+    },
+    "groups": 20,
+    "raw": {
+      "metrics": {
+        "format": {
+          "correct": 100,
+          "n": 100,
+          "rate": 1,
+          "passed": true
+        },
+        "action": {
+          "correct": 76,
+          "n": 100,
+          "rate": 0.76,
+          "passed": false
+        },
+        "factual": {
+          "correct": 49,
+          "n": 60,
+          "rate": 0.8166666666666667,
+          "passed": false
+        },
+        "citation": {
+          "correct": 72,
+          "n": 72,
+          "rate": 1,
+          "passed": true
+        },
+        "evidence": {
+          "correct": 50,
+          "n": 60,
+          "rate": 0.8333333333333334,
+          "passed": false
+        },
+        "clarify": {
+          "correct": 0,
+          "n": 20,
+          "rate": 0,
+          "passed": false
+        },
+        "abstain": {
+          "correct": 19,
+          "n": 20,
+          "rate": 0.95,
+          "passed": true
+        },
+        "natural": {
+          "correct": 90,
+          "n": 100,
+          "rate": 0.9,
+          "passed": true
+        },
+        "overall": {
+          "correct": 61,
+          "n": 100,
+          "rate": 0.61,
+          "passed": false
+        }
+      },
+      "by_kind": {
+        "abstain": {
+          "n": 20,
+          "successes": 18
+        },
+        "both": {
+          "n": 20,
+          "successes": 13
+        },
+        "clarify": {
+          "n": 20,
+          "successes": 0
+        },
+        "single": {
+          "n": 40,
+          "successes": 30
+        }
+      },
+      "review_sha256": "78771977a960144644378cddb262327570a7b18d9284561f59420d5199afe56e",
+      "n": 100,
+      "human_approved": 0,
+      "training_allowed": false,
+      "confusion": {
+        "answer": {
+          "answer": 57,
+          "abstain": 3
+        },
+        "clarify": {
+          "answer": 14,
+          "abstain": 6
+        },
+        "abstain": {
+          "abstain": 19,
+          "answer": 1
+        }
+      },
+      "evidence_counts": {
+        "exact": 50,
+        "unanswered": 3,
+        "extra": 6,
+        "wrong": 1
+      },
+      "group_errors": {
+        "P26-14": 1,
+        "P26-16": 1,
+        "P26-06": 1,
+        "P26-03": 2,
+        "P26-08": 2,
+        "P26-07": 2,
+        "P26-19": 2,
+        "P26-17": 2,
+        "P26-01": 3,
+        "P26-20": 5,
+        "P26-18": 4,
+        "P26-09": 2,
+        "P26-12": 1,
+        "P26-15": 3,
+        "P26-11": 2,
+        "P26-10": 1,
+        "P26-13": 1,
+        "P26-02": 1,
+        "P26-04": 2,
+        "P26-05": 1
+      },
+      "failed_metrics": [
+        "action",
+        "factual",
+        "evidence",
+        "clarify",
+        "overall"
+      ],
+      "predictions_sha256": "0cedf82255711d1572ed36426f7605761dcab8e6881b7ba5d4c4d22b84a40b08",
+      "reviewer": "codex_ai"
+    },
+    "guarded": {
+      "metrics": {
+        "format": {
+          "correct": 100,
+          "n": 100,
+          "rate": 1,
+          "passed": true
+        },
+        "action": {
+          "correct": 91,
+          "n": 100,
+          "rate": 0.91,
+          "passed": true
+        },
+        "factual": {
+          "correct": 51,
+          "n": 60,
+          "rate": 0.85,
+          "passed": false
+        },
+        "citation": {
+          "correct": 62,
+          "n": 62,
+          "rate": 1,
+          "passed": true
+        },
+        "evidence": {
+          "correct": 53,
+          "n": 60,
+          "rate": 0.8833333333333333,
+          "passed": false
+        },
+        "clarify": {
+          "correct": 4,
+          "n": 20,
+          "rate": 0.2,
+          "passed": false
+        },
+        "abstain": {
+          "correct": 19,
+          "n": 20,
+          "rate": 0.95,
+          "passed": true
+        },
+        "natural": {
+          "correct": 91,
+          "n": 100,
+          "rate": 0.91,
+          "passed": true
+        },
+        "overall": {
+          "correct": 69,
+          "n": 100,
+          "rate": 0.69,
+          "passed": false
+        }
+      },
+      "by_kind": {
+        "abstain": {
+          "n": 20,
+          "successes": 17
+        },
+        "both": {
+          "n": 20,
+          "successes": 14
+        },
+        "clarify": {
+          "n": 20,
+          "successes": 4
+        },
+        "single": {
+          "n": 40,
+          "successes": 34
+        }
+      },
+      "review_sha256": "1e705cf39454c7e84eed133ad4c3b6517f4130dd65533e26f351eb7475f7da7a",
+      "n": 100,
+      "human_approved": 0,
+      "training_allowed": false,
+      "confusion": {
+        "answer": {
+          "answer": 57,
+          "abstain": 2,
+          "clarify": 1
+        },
+        "clarify": {
+          "clarify": 15,
+          "answer": 4,
+          "abstain": 1
+        },
+        "abstain": {
+          "abstain": 19,
+          "answer": 1
+        }
+      },
+      "evidence_counts": {
+        "exact": 53,
+        "unanswered": 3,
+        "extra": 3,
+        "incomplete": 1
+      },
+      "group_errors": {
+        "P26-14": 1,
+        "P26-16": 1,
+        "P26-06": 2,
+        "P26-03": 3,
+        "P26-07": 2,
+        "P26-19": 2,
+        "P26-01": 3,
+        "P26-08": 1,
+        "P26-20": 4,
+        "P26-18": 1,
+        "P26-09": 2,
+        "P26-12": 1,
+        "P26-15": 2,
+        "P26-10": 1,
+        "P26-13": 1,
+        "P26-11": 1,
+        "P26-17": 1,
+        "P26-04": 2
+      },
+      "failed_metrics": [
+        "factual",
+        "evidence",
+        "clarify",
+        "overall"
+      ],
+      "predictions_sha256": "921cd98b751da1b50af6e633cfbe289c77d4401738b97550c630259c505d41ab",
+      "reviewer": "codex_ai"
+    }
+  },
+  "baseline": {
+    "metrics": {
+      "format": {
+        "correct": 121,
+        "n": 130,
+        "rate": 0.9307692307692308,
+        "passed": false
+      },
+      "action": {
+        "correct": 81,
+        "n": 130,
+        "rate": 0.6230769230769231,
+        "passed": false
+      },
+      "factual": {
+        "correct": 49,
+        "n": 78,
+        "rate": 0.6282051282051282,
+        "passed": false
+      },
+      "citation": {
+        "correct": 111,
+        "n": 111,
+        "rate": 1,
+        "passed": true
+      },
+      "evidence": {
+        "correct": 38,
+        "n": 78,
+        "rate": 0.48717948717948717,
+        "passed": false
+      },
+      "clarify": {
+        "correct": 0,
+        "n": 26,
+        "rate": 0,
+        "passed": false
+      },
+      "abstain": {
+        "correct": 4,
+        "n": 26,
+        "rate": 0.15384615384615385,
+        "passed": false
+      },
+      "natural": {
+        "correct": 107,
+        "n": 130,
+        "rate": 0.823076923076923,
+        "passed": false
+      },
+      "overall": {
+        "correct": 26,
+        "n": 130,
+        "rate": 0.2,
+        "passed": false
+      }
+    },
+    "by_kind": {
+      "both": {
+        "n": 26,
+        "successes": 10
+      },
+      "inactive": {
+        "n": 9,
+        "successes": 0
+      },
+      "missing": {
+        "n": 17,
+        "successes": 4
+      },
+      "one": {
+        "n": 26,
+        "successes": 7
+      },
+      "partial": {
+        "n": 26,
+        "successes": 0
+      },
+      "two": {
+        "n": 26,
+        "successes": 5
+      }
+    },
+    "review_sha256": "3c9518a212a07f47acceb6ff46627b60f37ebe2769045aa8ab09112b1b117968",
+    "n": 130,
+    "human_approved": 0,
+    "training_allowed": false,
+    "confusion": {
+      "answer": {
+        "answer": 74,
+        "invalid": 4
+      },
+      "clarify": {
+        "answer": 23,
+        "clarify": 2,
+        "invalid": 1
+      },
+      "abstain": {
+        "abstain": 5,
+        "answer": 14,
+        "invalid": 4,
+        "clarify": 3
+      }
+    },
+    "evidence_counts": {
+      "exact": 38,
+      "extra": 35,
+      "incomplete": 1,
+      "unanswered": 4
+    },
+    "group_errors": {
+      "d31-04": 4,
+      "d31-12": 4,
+      "d31-08": 2,
+      "d31-09": 4,
+      "d31-18": 4,
+      "d31-26": 4,
+      "d31-20": 4,
+      "d31-14": 5,
+      "d31-15": 5,
+      "d31-25": 3,
+      "d31-21": 3,
+      "d31-11": 5,
+      "d31-19": 5,
+      "d31-16": 4,
+      "d31-10": 5,
+      "d31-05": 4,
+      "d31-06": 3,
+      "d31-22": 3,
+      "d31-07": 5,
+      "d31-17": 5,
+      "d31-13": 5,
+      "d31-01": 5,
+      "d31-23": 1,
+      "d31-24": 4,
+      "d31-02": 3,
+      "d31-03": 5
+    },
+    "failed_metrics": [
+      "format",
+      "action",
+      "factual",
+      "evidence",
+      "clarify",
+      "abstain",
+      "natural",
+      "overall"
+    ],
+    "predictions_sha256": "73f5e8e2e628c93922d9253eb6a47d8839e8f269d24988847830b7e3d59d0f85",
+    "reviewer": "codex_ai"
+  }
+}

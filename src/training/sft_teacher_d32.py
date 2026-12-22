@@ -104,8 +104,8 @@ def requests(pilot):
     return [dict(id=c["id"], prompt=c["prompt"]) for c in pilot["cases"]]
 
 
-def monitor(stop):
-    with (LOCAL / "vram.log").open("a") as f:
+def monitor(stop, folder=LOCAL):
+    with (folder / "vram.log").open("a") as f:
         while not stop.is_set():
             out = subprocess.check_output(
                 ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
@@ -140,15 +140,17 @@ def generate():
             thread.join()
 
 
-def predictions(pilot):
+def predictions(pilot, *, folder=None, output=None):
+    folder = LOCAL if folder is None else folder
+    output = ROOT if output is None else output
     cfg = pilot["spec"]["generation_config"]
     inputs = requests(pilot)
     d31.check(
-        pilot == read(LOCAL / "protocol.json")
-        and read(LOCAL / "run.json") == dict(protocol=cfg, payload_sha256=gen.fingerprint(inputs)),
+        pilot == read(folder / "protocol.json")
+        and read(folder / "run.json") == dict(protocol=cfg, payload_sha256=gen.fingerprint(inputs)),
         "Different teacher run",
     )
-    files = sorted(LOCAL.glob("[0-9]*.json"))
+    files = sorted(folder.glob("[0-9]*.json"))
     d31.check(
         [p.name for p in files] == [f"{i:03}.json" for i in range(len(inputs))],
         "Missing or extra prediction",
@@ -177,17 +179,19 @@ def predictions(pilot):
     record = dict(
         model=MODEL, teacher_model_revision=REVISION, outputs=results, pilot_sha256=digest(pilot)
     )
-    freeze(ROOT / "predictions.json", record)
+    freeze(output / "predictions.json", record)
     return record
 
 
-def account(record):
-    sessions = [json.loads(s) for s in (LOCAL / "sessions.jsonl").read_bytes().splitlines()]
+def account(record, *, folder=None, output=None):
+    folder = LOCAL if folder is None else folder
+    output = ROOT if output is None else output
+    sessions = [json.loads(s) for s in (folder / "sessions.jsonl").read_bytes().splitlines()]
     seconds = sum(
         (datetime.fromisoformat(s["end"]) - datetime.fromisoformat(s["start"])).total_seconds()
         for s in sessions
     )
-    peak = max(map(int, (LOCAL / "vram.log").read_text().splitlines()))
+    peak = max(map(int, (folder / "vram.log").read_text().splitlines()))
     d31.check(seconds > 0 and peak > 0, "Missing resource data")
     outputs = record["outputs"]
     values = dict(
@@ -213,7 +217,7 @@ def account(record):
         cu_used=0,
         cu_before=cu,
         cu_after=cu,
-        artifact_path=(ROOT / "predictions.json").as_posix(),
+        artifact_path=(output / "predictions.json").as_posix(),
         status="teacher_diagnostic",
     )
     if old is None:

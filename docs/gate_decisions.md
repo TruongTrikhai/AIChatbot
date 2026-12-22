@@ -185,3 +185,7 @@ Chi tiết đầy đủ ở [báo cáo khắc phục vòng 2](audit_remediation_
 [Báo cáo chất lượng dữ liệu](data_quality_d32.md) và [số liệu](data_quality_d32.json) ghi nhận Qwen3-4B Q4_K_M đạt đồng thời 26/130 câu, hỏi lại đúng 0/26, từ chối đúng 4/26. Chưa chọn teacher. Sau khi sửa 26 mẫu và bổ sung căn cứ cho hai mẫu, ngữ nghĩa đạt 60/78, đồ thị đạt 82/82. Vẫn có 118 mẫu cách ly và 42 mẫu chờ rà, chưa có người duyệt xác nhận.
 
 Chỉ thử phân nhóm trên mã mẫu, 34 mã train và 8 mã validation. Không xuất tập huấn luyện, không tải lên Hub hoặc dùng dữ liệu dự thảo cho QLoRA. Phiếu rà phân tầng ở `outputs/day32/review.html` trên máy. Hai phiên GPU cục bộ dùng 0 CU.
+
+## 16. Trước Ngày 33 · Chưa chọn teacher
+
+[Thử lại tại máy](teacher_candidate_d32.md) cho kết quả 121/130 trên bộ hồi quy D32 khi có quy tắc hỗ trợ. Cùng hệ thống đạt 69/100 trên các nhóm điều luật D26, trượt nội dung, căn cứ, hỏi lại và điểm đồng thời. Riêng mô hình với lời nhắc mới đạt lần lượt 62/130 và 61/100. Các phiếu do AI chấm. Giữ Gate C ở bước thử nghiệm, chưa mở Gate B, sinh hàng loạt hay huấn luyện. Chưa có dữ liệu được người duyệt xác nhận.
