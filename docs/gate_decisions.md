@@ -159,3 +159,7 @@ Chi tiết đầy đủ ở [báo cáo khắc phục vòng 2](audit_remediation_
 ## 11. Ngày 28 · Gate B cho embedding đóng
 
 [Kiểm tra lại và quyết định](dense_gate_d28.md) cùng [số liệu Dev](dense_gate_d28.json) xác nhận chưa có mẫu âm được người duyệt xác nhận. Hợp hai nguồn đủ 75/93 câu trước khi cắt còn 25 đoạn, sau đó đủ 62/93. Tăng độ sâu dense từ 40 lên 80 hoặc 160 vẫn giữ nguyên 62 câu đủ bộ ở ngưỡng 25. Giữ BGE-M3 gốc và BM25 độc lập. Bỏ qua pilot, fine-tune và lập lại chỉ mục. E7 chưa chạy. Ngày 28 dùng 0 CU. Quyết định về reranker dành cho Ngày 29.
+
+## 12. Ngày 29 · Gate B cho reranker đóng
+
+[Thử nghiệm reranker](reranker_gate_d29.md) và [số liệu](reranker_gate_d29.json) ghi nhận 63/93 câu Dev đủ căn cứ trong 2.400 token khi tắt reranker, 69/93 khi xếp lại 25 đoạn và 68/93 khi xếp lại 40 đoạn. Giữ mô hình gốc với 25 ứng viên. Ngày 27 vẫn có 0 mẫu âm xác nhận. Bốn cặp mơ hồ cần ưu tiên rà. Bỏ qua fine-tune, E8 và E9 chưa chạy. Không dùng CU. Chưa quyết định Gate C.
