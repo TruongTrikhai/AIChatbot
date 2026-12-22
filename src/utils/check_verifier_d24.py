@@ -653,15 +653,13 @@ def remediation_report():
             "method": "leave-one-primary-source-out",
             "groups": len(groups),
             "nli": _matrix_block(cv_expected, cv_pred),
-            "rubric_standalone_all_34": _matrix_block(
-                [row["expected"] for row in semantic_rows],
-                [
-                    rubric_history[row["claim"]["claim_id"]]
-                    for row in semantic_rows
-                ],
-            ),
+            "note": "Rubric không học ngưỡng nên chỉ báo ma trận standalone toàn 34 ca, không phải CV theo nhóm nguồn.",
             "folds": fold_details,
         },
+        "rubric_standalone_all_34": _matrix_block(
+            [row["expected"] for row in semantic_rows],
+            [rubric_history[row["claim"]["claim_id"]] for row in semantic_rows],
+        ),
         "graph_discovery": {
             "fixture_graph_edges": len(fixture_graph().outgoing),
             "missing_condition_cases": graph_rows,

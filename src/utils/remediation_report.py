@@ -31,6 +31,13 @@ def _normalized_parts(rows, arm):
     e0, oracle = e2e.baseline_records()
     records = e0 if arm == "E0" else oracle
     folder = ROOT / "generation" / f"{arm}_normalized"
+    run = read(folder / "run.json")
+    expected_run = dict(
+        protocol=dev_generate.protocol(context=e2e.CONTEXT, batch=e2e.BATCH, retrieval="none"),
+        payload_sha256=e2e.fingerprint(records),
+    )
+    if run != expected_run:
+        raise ValueError(f"{arm} normalized protocol or inputs changed")
     predictions = [read(folder / f"{index:03}.json") for index in range(len(rows))]
     for index, (record, prediction) in enumerate(zip(records, predictions, strict=True)):
         if prediction["index"] != index or prediction["input_sha256"] != e2e.fingerprint(record):
@@ -306,18 +313,20 @@ def build_report(rows=None):
     e2e_lock = read(e2e.E2E / "lock.json")
     e2e_marks_doc = read(e2e.E2E / "marks_bound.json")
     e2e_records = e2e.validate_inference_document(rows, read(e2e.E2E / "inference.json"))
-    e2e.validate_output_lock(e2e_records, e2e_outputs, e2e_lock)
     prepared = read(e2e.E2E / "prepared.json")
+    e2e.validate_prepared_document(prepared, e2e_records)
+    e2e.validate_output_lock(
+        e2e_records, e2e_outputs, e2e_lock, protocol=e2e.selection_protocol(), prepared=prepared
+    )
 
     old_report = read(Path("docs/gate_decisions.json"))
-    free_protocol = dev_generate.protocol(
-        context=e2e.CONTEXT, batch=e2e.BATCH, retrieval="none"
-    )
+    e0_protocol = read(ROOT / "generation/E0_normalized/run.json")["protocol"]
+    oracle_protocol = read(ROOT / "generation/Oracle_normalized/run.json")["protocol"]
     e6_protocol = manifest["protocol"]
     e2e_protocol = e2e_lock["protocol"]
     shared = {
-        "E0_normalized": e2e.shared_protocol(free_protocol),
-        "Oracle_normalized": e2e.shared_protocol(free_protocol),
+        "E0_normalized": e2e.shared_protocol(e0_protocol),
+        "Oracle_normalized": e2e.shared_protocol(oracle_protocol),
         "E6_controlled": e2e.shared_protocol(e6_protocol),
         "E6_e2e": e2e.shared_protocol(e2e_protocol),
     }

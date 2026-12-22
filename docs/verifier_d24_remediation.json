@@ -1,6 +1,6 @@
 {
   "status": "provisional_pending_human_review",
-  "generated_at": "2026-12-22T05:47:26.493343+00:00",
+  "generated_at": "2026-12-22T06:00:52.572026+00:00",
   "dataset": {
     "cases": 56,
     "judge_reachable_after_L1_L2": 34,
@@ -868,32 +868,7 @@
       },
       "macro_f1": 0.8403110047846889
     },
-    "rubric_standalone_all_34": {
-      "matrix": {
-        "supported": {
-          "supported": 8,
-          "contradicted": 0,
-          "insufficient": 0
-        },
-        "contradicted": {
-          "supported": 0,
-          "contradicted": 17,
-          "insufficient": 1
-        },
-        "insufficient": {
-          "supported": 2,
-          "contradicted": 1,
-          "insufficient": 5
-        }
-      },
-      "rates": {
-        "total": 34,
-        "false_support_rate": 0.07692307692307693,
-        "false_rejection_rate": 0.0,
-        "accuracy": 0.8823529411764706
-      },
-      "macro_f1": 0.8492063492063492
-    },
+    "note": "Rubric không học ngưỡng nên chỉ báo ma trận standalone toàn 34 ca, không phải CV theo nhóm nguồn.",
     "folds": [
       {
         "held_out_primary_source": "00-2024-TEST_D10_v1",
@@ -984,6 +959,32 @@
         }
       }
     ]
+  },
+  "rubric_standalone_all_34": {
+    "matrix": {
+      "supported": {
+        "supported": 8,
+        "contradicted": 0,
+        "insufficient": 0
+      },
+      "contradicted": {
+        "supported": 0,
+        "contradicted": 17,
+        "insufficient": 1
+      },
+      "insufficient": {
+        "supported": 2,
+        "contradicted": 1,
+        "insufficient": 5
+      }
+    },
+    "rates": {
+      "total": 34,
+      "false_support_rate": 0.07692307692307693,
+      "false_rejection_rate": 0.0,
+      "accuracy": 0.8823529411764706
+    },
+    "macro_f1": 0.8492063492063492
   },
   "graph_discovery": {
     "fixture_graph_edges": 4,

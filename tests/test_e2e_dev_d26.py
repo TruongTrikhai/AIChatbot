@@ -71,6 +71,40 @@ def test_inference_inputs_ignore_gold_label_changes_in_a_copy():
     assert set(document["records"][0]) == {"ngay_hoi", "cau_hoi"}
 
 
+def test_prepared_document_is_bound_to_records_and_lock():
+    data = rows()
+    records = e2e.inference_records(data)
+    prepared = dict(
+        schema=e2e.PREPARED_SCHEMA,
+        requests_sha256=e2e.fingerprint(records),
+        contexts=[
+            dict(
+                index=index,
+                input_sha256=e2e.fingerprint(record),
+                decision={},
+                candidates=[],
+                trace={},
+            )
+            for index, record in enumerate(records)
+        ],
+    )
+    assert e2e.validate_prepared_document(prepared, records)
+    bad = deepcopy(prepared)
+    bad["contexts"][0]["input_sha256"] = "0" * 64
+    with pytest.raises(ValueError):
+        e2e.validate_prepared_document(bad, records)
+    outputs = sample_outputs(records)
+    lock = e2e.lock_outputs(records, outputs, e2e.selection_protocol())
+    lock["prepared_sha256"] = e2e.fingerprint(prepared)
+    assert e2e.validate_output_lock(
+        records, outputs, lock, protocol=e2e.selection_protocol(), prepared=prepared
+    )
+    with pytest.raises(ValueError):
+        e2e.validate_output_lock(
+            records, outputs, lock, protocol=e2e.selection_protocol(), prepared=bad
+        )
+
+
 def test_lock_and_score_require_bound_marks_and_unchanged_outputs():
     data = rows()
     records = e2e.inference_records(data)

@@ -267,13 +267,11 @@ def evaluate(samples, judge=extractive, *, requirements="supplied"):
             required = ()
         else:
             required, report = graph_requirements(item, gate)
-            if not report.ok and report.reason_code in {
-                "l4_source_missing",
-                "l4_source_empty",
-            }:
-                required = ("__L4_SOURCE_UNAVAILABLE__",)
-            elif not report.ok and not required:
-                required = ("__L4_UNRESOLVED_CONDITION__",)
+            if not report.ok:
+                if report.reason_code in {"l4_source_missing", "l4_source_empty"}:
+                    required = ("__L4_SOURCE_UNAVAILABLE__",)
+                else:
+                    required = (*required, "__L4_GRAPH_FAILED__")
         result = verifier.check(
             claim,
             retrieved,

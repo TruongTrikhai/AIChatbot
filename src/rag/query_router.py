@@ -49,11 +49,12 @@ PRIOR_UNCERTAIN = re.compile(
     r"\b(?:không rõ|chưa rõ|không biết|chưa biết|chưa xác định|không nhớ)\b"
 )
 PRIOR_NEGATIVE = re.compile(
-    r"\b(?:không|chưa|chẳng)(?:\s+(?:có|hề|từng))?\s+(?:\w+\s+){0,2}?"
+    r"\b(?:không|chưa|chẳng)(?:\s+(?:có|hề|từng)){0,2}\s+(?:\w+\s+){0,2}?"
     r"(?:tăng ca|làm thêm(?:\s+giờ)?|ot)\b"
 )
 GENERAL_NEGATIVE = re.compile(
-    r"\b(?:không|chẳng)\s+(?:hề\s+)?(?:có\s+)?(?:tăng ca|làm thêm(?:\s+giờ)?|ot)\b"
+    r"\b(?:không|chẳng|chưa)(?:\s+(?:hề|từng|có)){0,2}\s+"
+    r"(?:tăng ca|làm thêm(?:\s+giờ)?|ot)\b"
 )
 SEVERANCE_NEGATIVE = re.compile(
     r"\b(?:không|chẳng|chưa)\s+đủ\s+(?:điều kiện|tiêu chuẩn)\b"
@@ -78,24 +79,49 @@ def _sentences(text):
         yield match.start(), match.end(), match.group(0)
 
 
-def find_prior_daytime(text):
-    """Return (value, start, stop) for prior daytime overtime statements.
+def _clauses(sentence, offset):
+    for match in re.finditer(r"[^,;]+", sentence):
+        start, stop = offset + match.start(), offset + match.end()
+        yield start, stop, sentence[match.start() : match.end()]
 
-    value True/False when explicit; None when the speaker is uncertain or gives
-    conflicting statements inside the same turn. Sentences without a prior-daytime
-    marker are ignored here.
+
+def find_prior_daytime(text):
+    """Return (value, start, stop) for prior daytime overtime clauses.
+
+    value True/False when explicit; None when uncertain, interrogative, or
+    conflicting inside the same turn. Only the prior clause is returned so
+    wage/hours in another comma clause remain available to the router.
     """
     findings = []
     for start, stop, sentence in _sentences(text):
         if not PRIOR_MARKER.search(sentence) or not OVERTIME_ACTION.search(sentence):
             continue
-        if PRIOR_UNCERTAIN.search(sentence):
-            value = None
-        elif PRIOR_NEGATIVE.search(sentence):
-            value = False
-        else:
-            value = True
-        findings.append((value, start, stop))
+        clauses = list(_clauses(sentence, start))
+        consumed = set()
+        for index, (c_start, c_stop, clause) in enumerate(clauses):
+            if index in consumed or not PRIOR_MARKER.search(clause):
+                continue
+            target_start, target_stop, target = c_start, c_stop, clause
+            consumed.add(index)
+            if not OVERTIME_ACTION.search(target) and index + 1 < len(clauses):
+                n_start, n_stop, next_clause = clauses[index + 1]
+                target_stop = n_stop
+                target = target + " " + next_clause
+                consumed.add(index + 1)
+            if not OVERTIME_ACTION.search(target) and not PRIOR_UNCERTAIN.search(target):
+                continue
+            interrogative = (
+                "?" in sentence
+                or text[stop : stop + 1] == "?"
+                or bool(re.search(r"\b(?:phải\s+)?không\s*$", target.strip()))
+            )
+            if interrogative or PRIOR_UNCERTAIN.search(target):
+                value = None
+            elif PRIOR_NEGATIVE.search(target):
+                value = False
+            else:
+                value = True
+            findings.append((value, target_start, target_stop))
     if not findings:
         return []
     values = {value for value, _, _ in findings}
@@ -104,12 +130,13 @@ def find_prior_daytime(text):
 
 
 def overtime_negation(text):
-    """True when the question asks to calculate OT but also denies doing OT."""
+    """True when a non-prior clause asks to calculate OT but also denies doing OT."""
     for _, _, sentence in _sentences(text):
-        if PRIOR_MARKER.search(sentence):
-            continue
-        if GENERAL_NEGATIVE.search(sentence):
-            return True
+        for _, _, clause in _clauses(sentence, 0):
+            if PRIOR_MARKER.search(clause):
+                continue
+            if GENERAL_NEGATIVE.search(clause):
+                return True
     return False
 
 

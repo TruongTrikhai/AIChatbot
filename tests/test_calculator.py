@@ -143,6 +143,50 @@ def test_overtime_ordinary_night_depends_on_prior_daytime(
     assert "Điều 57 khoản 1 điểm b1" in result.notes[0]
 
 
+def test_overtime_prior_clause_in_same_sentence_keeps_wage_and_hours(calc):
+    result = overtime(
+        calc,
+        hourly_wage=Decimal("50000"),
+        hours=Decimal("2"),
+        day_type="ordinary",
+        night=True,
+        prior_daytime_overtime=True,
+    )
+    assert result.result == "210000"
+    pipeline = _pipeline({
+        **basis_chunks(),
+    })
+    parsed = pipeline.router.route(
+        "Tính tiền tăng ca 2 giờ ban đêm ngày thường, lương 50.000 đồng/giờ, "
+        "trước đó tôi đã tăng ca 1 giờ vào buổi sáng cùng ngày.",
+        DAY,
+    )
+    assert parsed.action == "calculate"
+    assert parsed.facts.hourly_wage == Decimal("50000")
+    assert parsed.facts.hours == Decimal("2")
+    assert parsed.facts.prior_daytime_overtime is True
+
+
+def test_overtime_prior_daytime_interrogative_is_not_yes():
+    from src.rag.query_router import QueryRouter
+
+    router = QueryRouter()
+    result = router.route(
+        "Tính tiền tăng ca 2 giờ ban đêm ngày thường, lương 50.000 đồng/giờ. "
+        "Trước đó tôi có tăng ca vào buổi sáng cùng ngày không?",
+        DAY,
+    )
+    assert result.action == "clarify"
+    assert "prior_daytime_overtime" in result.missing_facts
+    conflict = router.route(
+        "Tính tiền OT 2 giờ ban ngày ngày thường, lương 60.000 đồng/giờ. "
+        "Tôi chưa từng làm thêm giờ.",
+        DAY,
+    )
+    assert conflict.action == "clarify"
+    assert conflict.reason == "contradictory_overtime_statement"
+
+
 def test_overtime_ordinary_night_refuses_unknown_prior_daytime(calc):
     facts = Facts(
         hourly_wage=Decimal("50000"),
@@ -529,6 +573,32 @@ def test_dialogue_prior_daytime_unknown_then_answer_and_correction(chunks):
     )
     assert fourth.calculation.result == "200000"
     assert sessions.state("one", key).facts.prior_daytime_overtime is False
+    # Short natural answers after the clarification also resolve the prior slot.
+    for reply in ("Không", "Không có", "Tôi không làm thêm giờ."):
+        key_short = sessions.open("short")
+        first_short = pipeline.run_turn(sessions, "short", key_short, base, DAY)
+        assert first_short.action == "clarify"
+        second_short = pipeline.run_turn(
+            sessions, "short", key_short, reply, DAY,
+            expected_revision=sessions.state("short", key_short).revision,
+        )
+        assert second_short.action == "calculate"
+        assert second_short.calculation.result == "200000"
+        assert sessions.state("short", key_short).facts.prior_daytime_overtime is False
+    key_yes = sessions.open("yes")
+    pipeline.run_turn(sessions, "yes", key_yes, base, DAY)
+    yes = pipeline.run_turn(
+        sessions, "yes", key_yes, "Có", DAY,
+        expected_revision=sessions.state("yes", key_yes).revision,
+    )
+    assert yes.action == "calculate" and yes.calculation.result == "210000"
+    key_unknown = sessions.open("unknown")
+    pipeline.run_turn(sessions, "unknown", key_unknown, base, DAY)
+    unknown = pipeline.run_turn(
+        sessions, "unknown", key_unknown, "Không rõ", DAY,
+        expected_revision=sessions.state("unknown", key_unknown).revision,
+    )
+    assert unknown.action == "clarify" and unknown.missing_facts == ("prior_daytime_overtime",)
 
 
 class _Graph:

@@ -148,7 +148,27 @@ def lock_outputs(records, outputs, protocol):
     )
 
 
-def validate_output_lock(records, outputs, lock, *, protocol=None):
+def validate_prepared_document(prepared, records):
+    if not isinstance(prepared, dict) or prepared.get("schema") != PREPARED_SCHEMA:
+        raise ValueError("Unknown prepared document")
+    if prepared.get("requests_sha256") != fingerprint(records):
+        raise ValueError("Prepared requests hash mismatch")
+    contexts = prepared.get("contexts")
+    if not isinstance(contexts, list) or len(contexts) != len(records):
+        raise ValueError("Prepared context count mismatch")
+    for index, (context, record) in enumerate(zip(contexts, records, strict=True)):
+        if context.get("index") != index:
+            raise ValueError("Prepared index mismatch")
+        if context.get("input_sha256") != fingerprint(record):
+            raise ValueError("Prepared input hash mismatch")
+        if not isinstance(context.get("candidates"), list):
+            raise ValueError("Prepared candidates malformed")
+    return True
+
+
+def validate_output_lock(
+    records, outputs, lock, *, protocol=None, prepared=None
+):
     if not isinstance(lock, dict) or lock.get("schema") != LOCK_SCHEMA:
         raise ValueError("Unknown output lock")
     if lock.get("requests_sha256") != fingerprint(records):
@@ -161,15 +181,29 @@ def validate_output_lock(records, outputs, lock, *, protocol=None):
         protocol
     ):
         raise ValueError("Locked protocol mismatch")
+    if prepared is not None and lock.get("prepared_sha256") != fingerprint(prepared):
+        raise ValueError("Locked prepared context hash mismatch")
     return True
 
 
-def score_locked(rows, inference_doc, outputs, lock, marks_doc, *, records=None):
+def score_locked(
+    rows, inference_doc, outputs, lock, marks_doc, *, records=None, prepared=None
+):
     """Scoring reads gold labels only after validating inference and output locks."""
-    records = validate_inference_document(rows, inference_doc) if records is None else records
+    expected = validate_inference_document(rows, inference_doc)
+    if records is None:
+        records = expected
+    elif records != expected:
+        raise ValueError("Supplied records do not match question/date rows")
     if fingerprint(records) != inference_doc.get("requests_sha256"):
         raise ValueError("Inference hash mismatch")
-    validate_output_lock(records, outputs, lock)
+    validate_output_lock(
+        records,
+        outputs,
+        lock,
+        protocol=selection_protocol(),
+        prepared=prepared,
+    )
     return d25.e6_outcomes(rows, outputs, marks_doc, records=records)
 
 
@@ -624,13 +658,8 @@ def run_prepared(
             return Selection.model_validate_json(raw).chunk_id
 
     records = inference_records(rows)
-    if prepared.get("schema") != PREPARED_SCHEMA:
-        raise ValueError("Unknown prepared document")
-    if prepared.get("requests_sha256") != fingerprint(records):
-        raise ValueError("Prepared requests hash mismatch")
+    validate_prepared_document(prepared, records)
     contexts = prepared["contexts"]
-    if len(contexts) != len(records):
-        raise ValueError("Prepared context count mismatch")
     baseline = Baseline(store, expander, None)
     plans = make_plans(records, baseline.router, store.change_dates)
     outputs = [None] * len(records)
@@ -900,8 +929,7 @@ def run_phase(rows=None):
     inference_doc = read(E2E / "inference.json")
     records = validate_inference_document(rows, inference_doc)
     prepared = read(E2E / "prepared.json")
-    if prepared.get("requests_sha256") != fingerprint(records):
-        raise ValueError("Prepared hash mismatch")
+    validate_prepared_document(prepared, records)
     with VectorStore() as store:
         expander = Expander.local(store)
         selection_requests = build_selection_requests(rows, prepared, store)
@@ -992,6 +1020,7 @@ def run_phase(rows=None):
             concurrency=1,
             protocol=protocol,
         )
+        lock["prepared_sha256"] = fingerprint(prepared)
         write(E2E / "outputs.json", outputs)
         write(E2E / "lock.json", lock)
         return outputs, lock
@@ -1048,6 +1077,13 @@ def run_baseline_arms(arms=("E0", "Oracle")):
             dev_generate.generate(
                 records, folder, context=CONTEXT, batch=BATCH, retrieval="none"
             )
+        run = read(folder / "run.json")
+        expected_run = dict(
+            protocol=dev_generate.protocol(context=CONTEXT, batch=BATCH, retrieval="none"),
+            payload_sha256=fingerprint(records),
+        )
+        if run != expected_run:
+            raise ValueError(f"Normalized {arm} protocol or inputs changed")
         predictions = [read(folder / f"{index:03}.json") for index in range(120)]
         for index, (record, prediction) in enumerate(zip(records, predictions, strict=True)):
             if prediction["index"] != index or prediction["input_sha256"] != fingerprint(record):
@@ -1116,9 +1152,19 @@ def score_phase(rows=None):
     inference_doc = read(E2E / "inference.json")
     outputs = read(E2E / "outputs.json")
     lock = read(E2E / "lock.json")
+    prepared = read(E2E / "prepared.json")
     marks = read(E2E / "marks_bound.json")
     records = validate_inference_document(rows, inference_doc)
-    outcomes = score_locked(rows, inference_doc, outputs, lock, marks, records=records)
+    validate_prepared_document(prepared, records)
+    outcomes = score_locked(
+        rows,
+        inference_doc,
+        outputs,
+        lock,
+        marks,
+        records=records,
+        prepared=prepared,
+    )
     summary = evaluator.summarize(outcomes)
     summary.update(
         prompt_tokens=sum(output["prompt_tokens"] for output in outputs),

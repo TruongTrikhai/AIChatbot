@@ -45,6 +45,14 @@ DAYS = {
     "ngày lễ": "holiday",
 }
 NIGHTS = {"ca đêm": True, "ban đêm": True, "ban ngày": False}
+PRIOR_YES = re.compile(r"^(?:có|đúng|rồi|vâng|ừ|phải)(?:\s+(?:ạ|nhé))?$")
+PRIOR_NO = re.compile(
+    r"^(?:không|chưa)(?:\s+(?:có|tăng ca|làm thêm(?:\s+giờ)?|ot))?(?:\s+ạ)?$|"
+    r"^(?:không\s*,?\s*)?(?:tôi\s+)?không\s+(?:làm thêm(?:\s+giờ)?|tăng ca|ot)\b.*$"
+)
+PRIOR_UNKNOWN = re.compile(
+    r"^(?:tôi\s+)?(?:không rõ|chưa rõ|không biết|chưa biết)(?:\s+.*)?$"
+)
 FORGET = re.compile(
     r"\b(?:xóa|xoá|bỏ|quên|không nhớ|chưa rõ)\s+(?:giúp tôi |thông tin |mức )?(lương|thâm niên|ngày|loại hợp đồng|nhóm lao động)\b"
 )
@@ -88,6 +96,17 @@ def parse(text: str, today: date, previous: Facts, *, overtime=False, waiting=()
     s = normalize(text)
     changes, errors, spans = {}, set(), []
     correct = bool(CORRECTION.search(s))
+    if "prior_daytime_overtime" in waiting and not find_prior_daytime(s):
+        answer = s.strip(" .,!?;:")
+        if PRIOR_UNKNOWN.match(answer):
+            changes["prior_daytime_overtime"] = None
+            spans.append((0, len(s), ""))
+        elif PRIOR_YES.match(answer):
+            changes["prior_daytime_overtime"] = True
+            spans.append((0, len(s), ""))
+        elif PRIOR_NO.match(answer):
+            changes["prior_daytime_overtime"] = False
+            spans.append((0, len(s), ""))
 
     def put(name, value, m, sub=""):
         spans.append((*m.span(), sub))

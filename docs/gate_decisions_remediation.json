@@ -260,7 +260,7 @@
         "exact_lookup": 1,
         "retrieval_generation_verifier": 69
       },
-      "lock_sha256": "58531968149099de08cdaf0e04e534e0e9d29652e5d8ad5fdb266aa57264807f",
+      "lock_sha256": "a308b62c555ab8e6975aeab605dcfbad3156129b6a4c6515504e81c1ddb23bd8",
       "metrics": {
         "action_accuracy": 0.1,
         "action_matches": 12,
@@ -843,7 +843,7 @@
     "gate_b_open": false,
     "interpretation": "E6 controlled chi cao hon Oracle tren mau nhung CI 95% chua khoang 0; khong du co so ket luan khong thua Oracle. E2E day du rot manh vi dinh tuyen, kiem chung/expander L4 va cau tra loi truc tiep; giu Gate B dong."
   },
-  "generated_at": "2026-12-22T05:56:34.784378+00:00",
+  "generated_at": "2026-12-22T06:00:05.102118+00:00",
   "n": 120,
   "paired": {
     "E2E_minus_E0": {

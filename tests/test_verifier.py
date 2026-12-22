@@ -141,6 +141,23 @@ def test_fixture_graph_blocks_v45_and_v47_without_supplied_requirements():
     assert report["false_support_rate"] == 0.0
 
 
+def test_graph_gate_failure_always_blocks_even_when_required_is_covered(monkeypatch):
+    from src.utils import verifier_cases as vc
+
+    class Failed:
+        ok = False
+        reason_code = "l4_step_budget"
+
+    monkeypatch.setattr(vc, "graph_requirements", lambda item, gate: ((), Failed()))
+    rows = [r for r in SAMPLES if r["claim"]["claim_id"] == "V51"]
+    _, predictions = vc.evaluate(
+        rows, judge=lambda *args: "supported", requirements="graph"
+    )
+    assert len(predictions) == 1
+    assert predictions[0]["verdict"] == "insufficient"
+    assert predictions[0]["reason_code"] == "missing_exception_basis"
+
+
 def test_real_reference_graph_discovers_severance_condition():
     from src.rag.l4 import L4Gate
 
