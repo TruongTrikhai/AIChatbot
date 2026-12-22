@@ -15,7 +15,8 @@ DAY = timedelta(days=1)
 RELATIVE = {"hôm nay": 0, "hôm qua": -1, "ngày mai": 1}
 TOKEN = re.compile(FULL_DATE.pattern + r"|\b(?:hôm nay|hôm qua|ngày mai)\b")
 PARTIAL = re.compile(
-    r"\b(?:hồi trước|trước đây|cách đây|năm trước|ngày trước|ngày xưa|tháng trước|"
+    r"\b(?:hồi trước|trước đây|cách đây|năm trước|ngày trước|ngày xưa|"
+    r"(?<!hằng )(?<!mỗi )tháng trước|"
     r"năm ngoái|năm sau|tháng sau|năm \d{4}|tháng \d{1,2}(?![\d.,]|\s*(?:triệu|nghìn|đồng|vnd))|"
     r"\d{1,2}/\d{4}|ngày \d+[/.-]\d+|\d{4}-\d{1,2}|(?:từ|đến|vào) (?:19|20)\d{2}|"
     r"\d{1,2}/\d{1,2}(?:/\d{2})?)\b"

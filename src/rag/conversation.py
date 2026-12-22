@@ -72,14 +72,207 @@ ASK_LABELS = {
     "pending_at_change": "tình trạng xử lý tại mốc thay đổi",
     "ended_on": "ngày kết thúc",
     "reviewed_on": "ngày xem xét",
+    "reason_for_immediate_termination": "lý do và tình tiết cụ thể bạn muốn nghỉ ngay không báo trước",
+    "child_age": "độ tuổi của con trong thời gian chăm con ốm",
+    "transfer_reason": "lý do công ty điều chuyển công việc",
+    "transfer_workdays": "tổng số ngày bạn đã làm công việc khác trong năm nay",
+    "proposed_workdays": "số ngày làm việc dự kiến của đợt điều chuyển thêm",
+    "shift_start": "giờ bắt đầu ca",
+    "shift_end": "giờ kết thúc ca",
+    "break_intervals": "các khoảng nghỉ không làm việc trong ca",
+    "travel_mode": "phương tiện bạn đi đường",
+    "round_trip_days": "tổng số ngày đi và về",
+    "travel_credit_already_used": "bạn đã được tính thêm thời gian đi đường lần nào trong năm chưa",
+    "event_date": "ngày sự kiện",
+    "application_date": "ngày nộp hồ sơ",
+    "insurance_duration": "thời gian đã đóng bảo hiểm xã hội",
+    "job_hazard_class": "nhóm nghề hoặc mức độ nặng nhọc, độc hại",
+    "workplace_location": "địa bàn nơi làm việc",
+    "insurance_category": "nhóm tham gia bảo hiểm xã hội",
+    "service_periods": "các giai đoạn làm việc và tham gia bảo hiểm thất nghiệp",
+    "violation_date": "ngày xảy ra hành vi vi phạm",
+    "violation_type": "loại vi phạm",
+    "protected_periods": "khoảng thời gian bạn thuộc diện chưa được xử lý kỷ luật",
+    "civil_duty": "nghĩa vụ công dân cụ thể bạn phải thực hiện",
+    "absence_workdays": "số ngày làm việc bạn tạm nghỉ",
+    "previous_shift_end": "thời điểm kết thúc ca trước",
+    "next_shift_start": "thời điểm bắt đầu ca kế tiếp",
+    "birth_month": "tháng sinh",
+    "birth_year": "năm sinh",
+    "sex": "giới tính theo lộ trình tuổi nghỉ hưu (nam hoặc nữ)",
+    "credited_months": "số tháng làm việc được tính ngày phép năm (1-12 tháng)",
+    "category": "nhóm công việc (bình thường, nặng nhọc/độc hại/nguy hiểm hoặc đặc biệt nặng nhọc/độc hại/nguy hiểm)",
+    "seniority_days": "số ngày phép tăng thêm do thâm niên",
+    "completed_years": "số năm làm việc tròn cho một người sử dụng lao động",
+    "eligible": "bạn có đủ điều kiện hưởng trợ cấp thôi việc hay không",
+    "net_months": "số tháng làm việc được tính trợ cấp thôi việc sau khi trừ thời gian đóng bảo hiểm thất nghiệp",
+    "average_salary_6_months": "tiền lương bình quân 6 tháng liền kề trước khi thôi việc",
 }
 
 
 def clarification(missing):
     if not missing:
-        return ""
-    labels = dict.fromkeys(ASK_LABELS.get(k, "chi tiết hồ sơ") for k in missing)
-    return "Bạn có thể xác nhận " + ", ".join(labels) + " không?"
+        return "Bạn cho tôi biết rõ hơn tình huống cụ thể để tôi xác định đúng quy định áp dụng."
+    labels = list(dict.fromkeys(ASK_LABELS.get(k, "chi tiết hồ sơ") for k in missing))
+    return "Để trả lời chính xác, tôi cần biết thêm: " + "; ".join(labels) + "."
+
+
+DOMAIN_NAMES = {
+    "tax": "thuế",
+    "family": "hôn nhân và gia đình",
+    "land": "đất đai và nhà ở",
+    "criminal": "hình sự",
+    "procedure": "tố tụng hoặc thủ tục hộ tịch",
+    "immigration": "xuất nhập cảnh",
+    "intellectual_property": "sở hữu trí tuệ",
+    "civil": "dân sự",
+    "traffic": "giao thông đường bộ",
+    "commercial_insurance": "bảo hiểm thương mại",
+}
+
+ABSTAIN_MESSAGES = {
+    "out_of_temporal_coverage": (
+        "Dữ liệu hiện có chưa bao phủ thời điểm bạn hỏi nên tôi chưa thể kết luận."
+    ),
+    "insufficient_evidence": (
+        "Tôi chưa tìm thấy đủ căn cứ pháp lý đáng tin cậy trong kho dữ liệu để kết luận."
+    ),
+    "transition_requires_review": (
+        "Trường hợp liên quan quy định chuyển tiếp nên cần rà soát thủ công trước khi kết luận."
+    ),
+    "legal_basis_unavailable": (
+        "Chưa thể tính vì thiếu văn bản căn cứ pháp lý trong kho dữ liệu."
+    ),
+    "legal_basis_inactive": (
+        "Chưa thể tính vì phiên bản văn bản căn cứ không có hiệu lực tại ngày áp dụng."
+    ),
+    "legal_basis_source_mismatch": (
+        "Chưa thể tính vì nguồn văn bản căn cứ chưa khớp với danh mục đã xác minh."
+    ),
+    "legal_basis_hash_mismatch": (
+        "Chưa thể tính vì nội dung văn bản căn cứ không khớp mã băm đã lưu."
+    ),
+    "legal_basis_stale": (
+        "Chưa thể tính vì nguồn căn cứ đã quá hạn xác minh theo chính sách nguồn."
+    ),
+    "rule_not_valid_for_date": (
+        "Quy tắc tính toán chưa có hiệu lực hoặc không áp dụng cho ngày bạn hỏi."
+    ),
+    "rule_outside_topic_coverage": (
+        "Chủ đề tính toán này nằm ngoài khoảng thời gian dữ liệu hỗ trợ."
+    ),
+    "invalid_calculation_inputs": (
+        "Dữ kiện tính toán không hợp lệ hoặc vượt giới hạn cho phép; bạn kiểm tra lại số liệu và đơn vị."
+    ),
+    "missing_calculation_inputs": (
+        "Còn thiếu dữ kiện cần thiết để tính; bạn bổ sung thêm thông tin còn thiếu."
+    ),
+    "eligibility_not_established": (
+        "Chưa xác định được bạn có đủ điều kiện hưởng trợ cấp thôi việc hay không."
+    ),
+    "missing_exception_basis": (
+        "Chưa thể kết luận vì thiếu căn cứ về ngoại lệ liên quan."
+    ),
+    "missing_condition_basis": (
+        "Chưa thể kết luận vì thiếu căn cứ về điều kiện áp dụng."
+    ),
+    "incomplete_provision": (
+        "Chưa thể kết luận vì đoạn pháp luật tìm được chưa đầy đủ các phần liên quan."
+    ),
+    "source_mismatch": (
+        "Chưa thể kết luận vì nguồn trích dẫn không khớp với kho dữ liệu đã kiểm chứng."
+    ),
+    "stale_source": (
+        "Chưa thể kết luận vì nguồn pháp luật đã quá hạn xác minh."
+    ),
+    "inactive_version": (
+        "Chưa thể kết luận vì phiên bản pháp luật không có hiệu lực tại ngày áp dụng."
+    ),
+    "ambiguous_version": (
+        "Chưa thể kết luận vì có nhiều phiên bản pháp luật cùng có thể áp dụng."
+    ),
+    "transition_source_unavailable": (
+        "Chưa thể kết luận vì thiếu nguồn pháp luật chuyển tiếp đáng tin cậy."
+    ),
+    "context_budget": (
+        "Ngữ cảnh vượt giới hạn an toàn nên tôi chưa thể kiểm chứng đầy đủ câu trả lời."
+    ),
+    "generator_unavailable": (
+        "Bộ sinh câu trả lời tạm thời không khả dụng nên tôi chưa thể trả lời."
+    ),
+    "not_retrieved": "Chưa thể kết luận vì đoạn được chọn không nằm trong nguồn đã truy xuất.",
+    "multi_passage_lookup": (
+        "Yêu cầu tra cứu trả về nhiều đoạn; bạn nên nêu rõ khoản hoặc điểm cần xem."
+    ),
+    "invalid_output": "Bộ sinh câu trả lời trả về định dạng không hợp lệ nên tôi chưa thể kết luận.",
+    "contradictory_overtime_statement": (
+        "Thông tin bạn nêu vừa có vừa không có làm thêm giờ; bạn xác nhận lại giúp tôi."
+    ),
+    "contradictory_severance_statement": (
+        "Thông tin về điều kiện hưởng trợ cấp thôi việc đang mâu thuẫn; bạn xác nhận lại giúp tôi."
+    ),
+}
+
+OUT_OF_SCOPE_REPLY = (
+    "Câu hỏi này nằm ngoài phạm vi hỗ trợ về pháp luật lao động, bảo hiểm xã hội và việc làm. "
+    "Bạn có thể hỏi tôi về hợp đồng lao động, tiền lương, làm thêm giờ, nghỉ phép, "
+    "chấm dứt hợp đồng hoặc bảo hiểm."
+)
+ESCALATE_REPLY = (
+    "Trường hợp có chứng cứ hoặc lời khai mâu thuẫn cần xác minh chứng từ gốc. "
+    "Tôi không thể kết luận thay cơ quan có thẩm quyền; bạn nên đối chiếu hồ sơ và "
+    "nhờ luật sư hoặc cơ quan lao động có thẩm quyền hỗ trợ."
+)
+
+
+def out_of_scope_reply(domains):
+    if not domains:
+        return OUT_OF_SCOPE_REPLY
+    names = ", ".join(DOMAIN_NAMES.get(name, name) for name in domains)
+    return (
+        f"Câu hỏi này thuộc lĩnh vực {names}, nằm ngoài phạm vi hỗ trợ về pháp luật lao động, "
+        "bảo hiểm xã hội và việc làm. Bạn có thể hỏi tôi về hợp đồng lao động, tiền lương, "
+        "làm thêm giờ, nghỉ phép, chấm dứt hợp đồng hoặc bảo hiểm."
+    )
+
+
+def abstain_reply(reason_code, scope_note=""):
+    base = ABSTAIN_MESSAGES.get(reason_code)
+    if base is None:
+        base = "Tôi chưa đủ căn cứ đáng tin cậy để kết luận câu hỏi này."
+    return (scope_note + " " + base).strip() if scope_note else base
+
+
+def clarify_reply(reason_code, missing_facts, scope_note=""):
+    if reason_code == "missing_calculation_inputs" and missing_facts:
+        return clarification(missing_facts)
+    if reason_code in {
+        "contradictory_overtime_statement",
+        "contradictory_severance_statement",
+    }:
+        return ABSTAIN_MESSAGES[reason_code]
+    if reason_code in {
+        "missing_document",
+        "ambiguous_document_topic",
+    }:
+        return "Bạn cho biết số hiệu hoặc tên văn bản cụ thể để tôi tra đúng điều khoản."
+    if reason_code in {"missing_or_ambiguous_date", "invalid_event_date"}:
+        return (
+            "Bạn cho biết ngày sự kiện hoặc ngày áp dụng cụ thể (ngày/tháng/năm) "
+            "để tôi xác định đúng phiên bản pháp luật."
+        )
+    if reason_code == "unclear_request":
+        return "Bạn cho biết rõ hơn câu hỏi hoặc tình huống cụ thể cần tra cứu."
+    if reason_code == "separate_topics":
+        return (
+            "Câu hỏi gồm nhiều chủ đề; bạn tách thành từng câu hoặc cho biết chủ đề "
+            "bạn muốn ưu tiên để tôi trả lời đúng phạm vi."
+        )
+    if reason_code == "confirm_facts" and missing_facts:
+        return clarification(missing_facts)
+    if missing_facts:
+        return clarification(missing_facts)
+    return "Bạn cho tôi biết thêm tình tiết cụ thể để tôi xác định đúng quy định áp dụng."
 
 
 DAY_NAMES = {"ordinary": "ngày thường", "weekly_rest": "ngày nghỉ hằng tuần", "holiday": "ngày lễ"}
@@ -131,6 +324,8 @@ def _merge(facts, patch):
         for name in RULES["annual_leave"] + RULES["severance"]:
             patch.setdefault(name, None)
         patch.setdefault("completed_years", None)
+    if changed.intersection(EVENT | {"applicable_date"}):
+        patch.setdefault("prior_daytime_overtime", None)
     if "salary_vnd" in changed:
         patch.setdefault("average_salary_6_months", None)
         patch.setdefault("hourly_wage", None)
@@ -146,7 +341,12 @@ def _advance(router, old, text, today, updates, follow_up, changes):
     raw = normalize(text)
     initial = router.route(text, today, change_dates=changes)
     parsed = parse(
-        text, today, old.facts, overtime=old.calculation == "overtime", waiting=old.missing_facts
+        text,
+        today,
+        old.facts,
+        overtime=old.calculation == "overtime",
+        calculation=old.calculation,
+        waiting=old.missing_facts,
     )
     document = "doc_number" in old.missing_facts and initial.exact_lookup
     dispute = DISPUTE.search(raw)

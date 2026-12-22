@@ -7,14 +7,15 @@ import re
 
 from src.rag import temporal
 from src.rag.bm25 import DOCUMENT
-from src.rag.query_rewriter import normalize
-from src.rag.query_router import (
+from src.rag.fact_extraction import (
     MAX_DECIMAL_DIGITS,
-    Facts,
-    _negated_at,
     bounded_positive_decimal,
-    find_prior_daytime,
+    extract_annual_leave,
+    extract_overtime,
+    extract_severance,
 )
+from src.rag.query_rewriter import normalize
+from src.rag.query_router import Facts
 
 EVENT = {"event_date", "event_start", "event_end"}
 CORRECTION = re.compile(
@@ -73,6 +74,18 @@ class Parsed:
     correct: bool
 
 
+class _Span:
+    def __init__(self, start, stop):
+        self._start = start
+        self._stop = stop
+
+    def span(self):
+        return (self._start, self._stop)
+
+    def start(self):
+        return self._start
+
+
 def amount(match):
     number, unit = match.groups()
     factor = {"tr": 1000000, "triệu": 1000000, "k": 1000, "nghìn": 1000, "ngàn": 1000}.get(unit, 1)
@@ -91,20 +104,30 @@ def amount(match):
     return int(total) if total > 0 and total == int(total) else None
 
 
-def parse(text: str, today: date, previous: Facts, *, overtime=False, waiting=()):
+def parse(text: str, today: date, previous: Facts, *, overtime=False, calculation=None, waiting=()):
     """Remove editable spans from the reusable intent. Keep conditions and document IDs."""
     s = normalize(text)
     changes, errors, spans = {}, set(), []
     correct = bool(CORRECTION.search(s))
-    if "prior_daytime_overtime" in waiting and not find_prior_daytime(s):
+    overtime_prior = (
+        extract_overtime(
+            s, context=bool(overtime or "prior_daytime_overtime" in waiting)
+        )
+        if ("prior_daytime_overtime" in waiting or overtime)
+        else None
+    )
+    if (
+        "prior_daytime_overtime" in waiting
+        and not (overtime_prior and overtime_prior.prior_present)
+    ):
         answer = s.strip(" .,!?;:")
         if PRIOR_UNKNOWN.match(answer):
             changes["prior_daytime_overtime"] = None
             spans.append((0, len(s), ""))
-        elif PRIOR_YES.match(answer):
+        elif PRIOR_YES.match(answer) or re.match(r"^(?:có|đúng|rồi|vâng|ừ|phải)\b", answer):
             changes["prior_daytime_overtime"] = True
             spans.append((0, len(s), ""))
-        elif PRIOR_NO.match(answer):
+        elif PRIOR_NO.match(answer) or re.match(r"^(?:không|chưa|chẳng|chả)\b", answer):
             changes["prior_daytime_overtime"] = False
             spans.append((0, len(s), ""))
 
@@ -177,37 +200,27 @@ def parse(text: str, today: date, previous: Facts, *, overtime=False, waiting=()
         if m:
             put("tenure_months", int(m[1]) * (12 if m[2] == "năm" else 1), m)
     if overtime or re.search(r"\b(?:ot|tăng ca|làm thêm)\b", s):
-        prior = find_prior_daytime(s)
-        prior_spans = []
-        for value, start, stop in prior:
+        extraction = overtime_prior or extract_overtime(s, context=bool(overtime))
+        for start, stop in extraction.prior_spans:
             spans.append((start, stop, ""))
-            prior_spans.append((start, stop))
-            if value is None:
+        if extraction.prior_present:
+            if extraction.prior_value is None:
                 errors.add("prior_daytime_overtime")
             else:
-                changes["prior_daytime_overtime"] = value
-        for m in RATE.finditer(s):
-            value = amount(m)
-            put("hourly_wage", Decimal(value) if value else None, m)
-        for m in HOURS.finditer(s):
-            if any(m.start() < stop and m.end() > start for start, stop in prior_spans):
-                continue
-            duration = Decimal(m[1].replace(",", "."))
-            put(
-                "hours",
-                duration if bounded_positive_decimal(duration) else None,
-                m,
-            )
-        for name, choices in (("day_type", DAYS), ("night", NIGHTS)):
-            for label, value in choices.items():
-                for m in re.finditer(r"\b" + label + r"\b", s):
-                    if any(m.start() < stop and m.end() > start for start, stop in prior_spans):
-                        continue
-                    negated = _negated_at(s, m.start())
-                    if negated and name == "night":
-                        put(name, not value, m)
-                    else:
-                        put(name, None if negated else value, m)
+                changes["prior_daytime_overtime"] = extraction.prior_value
+        for obs in extraction.observations:
+            put(obs.name, obs.value, _Span(obs.start, obs.stop), "")
+        errors.update(extraction.ambiguous)
+    if calculation == "annual_leave" or re.search(r"phép năm|nghỉ (?:hằng|hàng) năm", s):
+        extraction = extract_annual_leave(s)
+        for obs in extraction.observations:
+            put(obs.name, obs.value, _Span(obs.start, obs.stop), "")
+        errors.update(extraction.ambiguous)
+    if calculation == "severance" or "trợ cấp thôi việc" in s:
+        extraction = extract_severance(s)
+        for obs in extraction.observations:
+            put(obs.name, obs.value, _Span(obs.start, obs.stop), "")
+        errors.update(extraction.ambiguous)
     if "termination_ground" in waiting:
         m = re.fullmatch(r"(?:vì|do|lý do là) (.+)", s)
         if m:

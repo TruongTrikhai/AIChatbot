@@ -113,7 +113,9 @@ class OvertimeInputs(CalcModel):
 
 class AnnualLeaveInputs(CalcModel):
     credited_months: int = Field(ge=1, le=12)
-    category: Literal["normal", "hazardous", "especially_hazardous"]
+    category: Literal[
+        "normal", "hazardous", "especially_hazardous", "minor_or_disabled"
+    ]
     seniority_days: int | None = Field(default=None, ge=0, le=60)
     completed_years: int | None = Field(default=None, ge=0, le=80)
 
@@ -153,7 +155,12 @@ class SeveranceInputs(CalcModel):
         return self
 
 
-BASE_LEAVE_DAYS = {"normal": 12, "hazardous": 14, "especially_hazardous": 16}
+BASE_LEAVE_DAYS = {
+    "normal": 12,
+    "hazardous": 14,
+    "especially_hazardous": 16,
+    "minor_or_disabled": 14,
+}
 DAY_LABEL = {
     "ordinary": "ngày thường",
     "weekly_rest": "ngày nghỉ hằng tuần",
@@ -173,6 +180,7 @@ LEAVE_POINT = {
     "normal": "45-2019-QH14_D113_K1_da_v1",
     "hazardous": "45-2019-QH14_D113_K1_db_v1",
     "especially_hazardous": "45-2019-QH14_D113_K1_dc_v1",
+    "minor_or_disabled": "45-2019-QH14_D113_K1_db_v1",
 }
 OVERTIME_POINT = {
     "ordinary": "45-2019-QH14_D98_K1_da_v1",
@@ -247,14 +255,16 @@ RULE_SPECS: dict[str, RuleSpec] = {
         valid_to=None,
         legal_basis_ids=(
             "45-2019-QH14_D113_K1_v1",
-            *LEAVE_POINT.values(),
+            "45-2019-QH14_D113_K1_da_v1",
+            "45-2019-QH14_D113_K1_db_v1",
+            "45-2019-QH14_D113_K1_dc_v1",
             "45-2019-QH14_D114_v1",
             *LEAVE_PART_BASIS,
         ),
         required_inputs=("credited_months", "category", "seniority_days"),
         units={
             "credited_months": "tháng (1..12)",
-            "category": "normal|hazardous|especially_hazardous",
+            "category": "normal|hazardous|especially_hazardous|minor_or_disabled",
             "seniority_days": "ngày tăng thêm do thâm niên",
             "completed_years": "năm làm việc tròn (thay thế seniority_days)",
             "result": "ngày làm việc",

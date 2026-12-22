@@ -269,3 +269,17 @@ def test_invalid_revision_and_boundaries(ask):
     with pytest.raises(StaleTurn):
         ask("Nghỉ phép", expected_revision=False)
     assert ask("Nghỉ phép", expected_revision=0).state.revision == 1
+
+
+def test_date_change_resets_day_dependent_overtime_facts(ask):
+    first = ask(
+        "Tính tiền tăng ca 2 giờ ban đêm ngày thường, lương 50.000 đồng/giờ. "
+        "Trước đó tôi đã tăng ca buổi sáng cùng ngày.",
+        updates={},
+    )
+    assert first.state.facts.prior_daytime_overtime is True
+    assert first.decision.action == "calculate"
+    changed = ask("Sửa ngày sự kiện thành 20/12/2026")
+    assert changed.state.facts.prior_daytime_overtime is None
+    assert changed.decision.action == "clarify"
+    assert "prior_daytime_overtime" in changed.decision.missing_facts

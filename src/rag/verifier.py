@@ -31,8 +31,8 @@ class Citation(StrictModel):
 class Claim(StrictModel):
     claim_id: Identifier
     claim_text: Text
-    evidence_version_ids: tuple[Identifier, ...] = Field(min_length=1, max_length=8)
-    citations: tuple[Citation, ...] = Field(min_length=1, max_length=8)
+    evidence_version_ids: tuple[Identifier, ...] = Field(min_length=1, max_length=32)
+    citations: tuple[Citation, ...] = Field(min_length=1, max_length=32)
 
     @model_validator(mode="after")
     def paired(self):
@@ -70,12 +70,19 @@ class Verifier:
         self.versions = defaultdict(lambda: defaultdict(set))
         self.parts = defaultdict(set)
         self.children = defaultdict(set)
+        self.child_provisions = defaultdict(lambda: defaultdict(set))
+        self.provision_rows = defaultdict(list)
+        self.parent_rows = defaultdict(list)
         for cid, row in corpus.items():
             vid = row["version_id"]
-            self.versions[row["provision_id"]][vid].add(corrected_interval(row, interval(row)))
+            span = corrected_interval(row, interval(row))
+            self.versions[row["provision_id"]][vid].add(span)
             self.parts[vid].add(cid)
+            self.provision_rows[row["provision_id"]].append(row)
             if parent := row.get("parent_provision_id"):
-                self.children[parent].add(corrected_interval(row, interval(row)))
+                self.children[parent].add(span)
+                self.child_provisions[parent][row["provision_id"]].add(span)
+                self.parent_rows[parent].append(row)
 
     def _source(self, vid, cite, retrieved):
         row = self.corpus.get(cite.chunk_id)
@@ -157,6 +164,7 @@ class Verifier:
         judge: Judge = extractive,
         required=(),
         missing_exception=False,
+        completeness_versions=None,
     ) -> CheckedClaim:
         """Required versions and exception flags come from the application, never the LLM."""
 
@@ -187,11 +195,27 @@ class Verifier:
         if missing_exception or not set(required).issubset(claim.evidence_version_ids):
             return result("L4", "missing_exception_basis")
         cited = {c.chunk_id for c in claim.citations}
-        if any(self.parts[vid] - cited for vid in claim.evidence_version_ids) or any(
+        cited_pids = {
+            self.corpus[cite.chunk_id]["provision_id"]
+            for cite in claim.citations
+            if cite.chunk_id in self.corpus
+        }
+        complete_versions = (
+            set(claim.evidence_version_ids)
+            if completeness_versions is None
+            else set(completeness_versions)
+        )
+        incomplete_children = any(
             start <= when.toordinal() < stop
             for row in rows
-            for start, stop in self.children.get(row["provision_id"], ())
-        ):
+            if row["version_id"] in complete_versions
+            for child_pid, spans in self.child_provisions.get(
+                row["provision_id"], {}
+            ).items()
+            if child_pid not in cited_pids
+            for start, stop in spans
+        )
+        if any(self.parts[vid] - cited for vid in complete_versions) or incomplete_children:
             return result("L4", "incomplete_provision")
         return result(
             "L4", "verified_extract" if judge is extractive else "judge_supported", verdict

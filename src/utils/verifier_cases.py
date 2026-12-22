@@ -90,7 +90,13 @@ def fixture_graph():
 
 
 def graph_requirements(item, gate):
-    """Discover condition targets from the graph rather than item['required']."""
+    """Discover condition targets from the graph rather than item['required'].
+
+    Relevance uses the user question and target text, never claim IDs or labels.
+    Pure transcription controls with no question do not turn every graph edge
+    into a missing legal condition (V49/V55), while application questions that
+    engage the condition remain blocked (V45/V47).
+    """
     from src.rag.l4 import L4Gate
 
     claim = Claim.model_validate_json(json.dumps(item["claim"]))
@@ -99,7 +105,19 @@ def graph_requirements(item, gate):
     for vid, cite in zip(claim.evidence_version_ids, claim.citations, strict=True):
         row = CORPUS.get(cite.chunk_id)
         texts[vid] = row["verbatim_text"] if row else ""
-    report = L4Gate(gate).review_versions(claim.evidence_version_ids, texts, when)
+    by_version = {}
+    for row in CORPUS.values():
+        by_version[row["version_id"]] = (
+            by_version.get(row["version_id"], "") + row["verbatim_text"]
+        )
+    report = L4Gate(gate).review_evidence(
+        claim.evidence_version_ids,
+        texts,
+        when,
+        question=item.get("question", ""),
+        claim_text=claim.claim_text,
+        target_text=by_version.get,
+    )
     targets = tuple(dict.fromkeys(t for _, t in report.conditions if t))
     return targets, report
 

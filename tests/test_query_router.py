@@ -192,3 +192,109 @@ def test_avoid_guessing_dismissal_and_misreading_monthly_wage(router):
     assert router.route(
         "Tính tiền OT 3 giờ ban ngày ngày thường lương -15000 đồng/giờ", DAY
     ).missing_facts == ("hourly_wage",)
+
+
+def test_router_round2_calculation_intent_and_general_questions(router):
+    leave = (
+        "Tôi làm cùng một công việc được xếp loại nặng nhọc, độc hại, nguy hiểm "
+        "(không thuộc nhóm đặc biệt), đủ cả năm nay tại một doanh nghiệp. "
+        "Tính đến hết năm, thâm niên liên tục tại đây là 6 năm tròn. "
+        "Tính tổng phép năm theo luật gồm cả phần tăng thêm."
+    )
+    decision = router.route(leave, DAY)
+    assert decision.action == "calculate" and decision.calculation == "annual_leave"
+    assert decision.facts.completed_years == 6 and decision.facts.credited_months == 12
+    general = (
+        "Tôi đã được công ty đồng ý nghỉ không lương nhiều đợt. "
+        "Khi tính phép năm, thời gian nghỉ không lương được tính như thời gian làm việc tối đa bao lâu?"
+    )
+    assert router.route(general, DAY).action == "answer"
+    embedded = (
+        "Chỉ xét tiền lương làm căn cứ tính trợ cấp thôi việc cho một hợp đồng kéo dài nhiều năm, "
+        "có lấy riêng tiền lương tháng cuối cùng không?"
+    )
+    assert router.route(embedded, DAY).action == "answer"
+
+
+def test_router_round2_avoids_overclarifying_and_handles_domains(router):
+    # Statutory no-notice grounds do not need the contract type.
+    assert (
+        router.route(
+            "Tôi bị người sử dụng lao động cưỡng bức lao động. "
+            "Khi đơn phương chấm dứt hợp đồng vì lý do này tôi có cần báo trước không?",
+            DAY,
+        ).action
+        == "answer"
+    )
+    assert (
+        router.route(
+            "Công ty không trả đủ lương cho tôi. Tôi có thể đơn phương chấm dứt hợp đồng ngay "
+            "mà không cần báo trước không?",
+            DAY,
+        ).action
+        == "answer"
+    )
+    assert (
+        router.route(
+            "Tôi đã gửi thông báo đơn phương nghỉ việc. Trước khi hết thời hạn báo trước, "
+            "chỉ cần tôi đổi ý báo miệng là hủy được phải không?",
+            DAY,
+        ).action
+        == "answer"
+    )
+    assert (
+        router.route("Tôi nghỉ ngang cần báo trước mấy hôm?", DAY).missing_facts
+        == ("contract_type",)
+    )
+    # Explicit article references in a substantive labour question are not exact-only.
+    article = router.route(
+        "Tôi được tạm chuyển hợp lệ sang việc khác có lương thấp hơn theo khoản 1 Điều 29. "
+        "Công ty phải báo trước tối thiểu bao lâu?",
+        DAY,
+    )
+    assert article.action == "answer" and not article.exact_lookup
+    # Negated topic mention must not make a civil-registry question in scope.
+    assert router.route(
+        "Tôi chỉ hỏi thủ tục đăng ký khai sinh cho con ở nơi tạm trú, không hỏi chế độ thai sản.",
+        DAY,
+    ).action == "out_of_scope"
+    # Family asset division is outside scope even when the word "lương" appears.
+    assert router.route(
+        "Tôi muốn chia tài sản chung khi ly hôn. Khoản tiền tiết kiệm từ lương của vợ chồng được chia thế nào?",
+        DAY,
+    ).action == "out_of_scope"
+    # Mixed labour + tax still answers the supported labour part with a scope note.
+    mixed = router.route(
+        "Tôi là lao động thuê lại, có cùng trình độ và làm cùng việc với nhân viên của bên thuê lại. "
+        "Lương có được thấp hơn lương người đó không và tôi khai giảm trừ gia cảnh thế nào?",
+        DAY,
+    )
+    assert mixed.action == "answer" and mixed.excluded_domains == ("tax",)
+    assert (
+        router.route(
+            "Doanh nghiệp có chứng từ ngân hàng báo đã chuyển lương nhưng ngân hàng phủ nhận. "
+            "Cả hai đưa ra sao kê trái nhau. Ai đang nói dối?",
+            DAY,
+        ).action
+        == "escalate"
+    )
+    assert (
+        router.route(
+            "Theo hợp đồng đào tạo riêng tôi đã ký với xưởng, tỷ lệ hoàn trả chi phí là bao nhiêu? "
+            "Tôi chưa cung cấp thỏa thuận.",
+            DAY,
+        ).action
+        == "abstain"
+    )
+    # Clarify only asks for facts not already supplied.
+    clarified = router.route(
+        "Tôi đã đủ điều kiện hưởng chế độ BHXH bắt buộc khi chăm con ốm. "
+        "Giới hạn nghỉ tối đa trong năm cho một con là bao nhiêu ngày?",
+        DAY,
+    )
+    assert clarified.action == "clarify" and clarified.missing_facts == ("child_age",)
+    assert router.route(
+        "Tôi đã đủ điều kiện hưởng chế độ BHXH bắt buộc khi chăm con 6 tuổi ốm. "
+        "Giới hạn nghỉ tối đa trong năm cho một con là bao nhiêu ngày?",
+        DAY,
+    ).action == "answer"

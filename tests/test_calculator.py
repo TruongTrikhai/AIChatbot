@@ -734,3 +734,167 @@ def test_calculator_gate_blocks_uncovered_condition_and_passes_covered(chunks):
         token_budget=10000,
     )
     assert overtime(Calculator(chunks, gate=covered)).result == "300000"
+
+
+BASE_NIGHT = "Tính tiền tăng ca 2 giờ ban đêm ngày thường, lương 50.000 đồng/giờ."
+
+
+def _calc_outcome(response):
+    if response.calculation is not None:
+        return ("calculate", response.calculation.result)
+    return (response.action, response.missing_facts)
+
+
+@pytest.mark.parametrize(
+    ("extra", "expected"),
+    [
+        (
+            "Trước đó tôi đã tăng ca buổi sáng cùng ngày nhưng không tăng ca buổi chiều.",
+            ("calculate", "210000"),
+        ),
+        (
+            "Trước đó tôi đã tăng ca buổi sáng nhưng không làm thêm buổi chiều.",
+            ("calculate", "210000"),
+        ),
+        (
+            "Trước đó tôi không tăng ca buổi sáng và không tăng ca buổi chiều.",
+            ("calculate", "200000"),
+        ),
+        (
+            "Trước đó tôi đã tăng ca ban ngày với mức lương 40.000 đồng/giờ.",
+            ("calculate", "210000"),
+        ),
+        (
+            "Trước đó tôi không tăng ca ban đêm nhưng có tăng ca ban ngày.",
+            ("calculate", "210000"),
+        ),
+        (
+            "Trước đó tôi có tăng ca ban ngày nhưng không tăng ca ban đêm.",
+            ("calculate", "210000"),
+        ),
+        (
+            "Trước đó buổi sáng tôi làm thêm, chiều thì không.",
+            ("calculate", "210000"),
+        ),
+        (
+            "Trước đó tôi đã tăng ca buổi sáng cùng ngày, sửa lại là không tăng ca buổi sáng.",
+            ("calculate", "200000"),
+        ),
+        (
+            "Trước đó tôi đã tăng ca 1 giờ ban đêm.",
+            ("clarify", ("prior_daytime_overtime",)),
+        ),
+        (
+            "Trước đó tôi có thể đã tăng ca ban ngày.",
+            ("clarify", ("prior_daytime_overtime",)),
+        ),
+        (
+            "Trước đó tôi có lẽ đã tăng ca ban ngày.",
+            ("clarify", ("prior_daytime_overtime",)),
+        ),
+        (
+            "Trước đó tôi đã tăng ca ban đêm hôm qua.",
+            ("clarify", ("prior_daytime_overtime",)),
+        ),
+        (
+            "Trước đó tôi tăng ca buổi sáng hôm qua.",
+            ("clarify", ("prior_daytime_overtime",)),
+        ),
+        (
+            "Giả sử trước đó tôi đã tăng ca ban ngày cùng ngày.",
+            ("clarify", ("prior_daytime_overtime",)),
+        ),
+        (
+            "Trước đó tôi không tăng ca ban đêm.",
+            ("clarify", ("prior_daytime_overtime",)),
+        ),
+    ],
+)
+def test_overtime_audit_round2_cases_both_flows(chunks, extra, expected):
+    pipeline = _pipeline(chunks)
+    day = DAY
+    direct = pipeline.run(BASE_NIGHT + " " + extra, day)
+    sessions = pipeline.conversations()
+    key = sessions.open("u")
+    dialog = pipeline.run_turn(sessions, "u", key, BASE_NIGHT + " " + extra, day)
+    assert _calc_outcome(direct) == expected
+    assert _calc_outcome(dialog) == expected
+
+
+def test_prior_event_hours_and_rate_never_override_current_event(chunks):
+    pipeline = _pipeline(chunks)
+    response = pipeline.run(
+        BASE_NIGHT + " Trước đó tôi đã tăng ca 1 giờ ban ngày với mức lương 40.000 đồng/giờ.",
+        DAY,
+    )
+    assert response.action == "calculate"
+    assert response.calculation.result == "210000"
+    assert response.calculation.inputs["hours"] == "2"
+    assert response.calculation.inputs["hourly_wage"] == "50000"
+    # A prior rate alone must not be used when the current rate is missing.
+    missing = pipeline.run(
+        "Tính tiền tăng ca 2 giờ ban đêm ngày thường. "
+        "Trước đó tôi đã tăng ca ban ngày với mức lương 40.000 đồng/giờ.",
+        DAY,
+    )
+    assert missing.action == "clarify"
+    assert "hourly_wage" in missing.missing_facts
+
+
+def test_annual_leave_natural_language_extraction_both_flows(chunks):
+    pipeline = _pipeline(chunks)
+    question = (
+        "Tôi làm cùng một công việc được xếp loại nặng nhọc, độc hại, nguy hiểm "
+        "(không thuộc nhóm đặc biệt), đủ cả năm nay tại một doanh nghiệp. "
+        "Tính đến hết năm, thâm niên liên tục tại đây là 6 năm tròn. "
+        "Tính tổng phép năm theo luật gồm cả phần tăng thêm."
+    )
+    direct = pipeline.run(question, DAY)
+    sessions = pipeline.conversations()
+    key = sessions.open("leave")
+    dialog = pipeline.run_turn(sessions, "leave", key, question, DAY)
+    for response in (direct, dialog):
+        assert response.action == "calculate"
+        assert response.calculation.result == "15"
+        assert response.calculation.inputs["category"] == "hazardous"
+        assert response.calculation.inputs["completed_years"] == "6"
+
+
+def test_annual_leave_does_not_ask_for_already_supplied_facts(chunks):
+    pipeline = _pipeline(chunks)
+    question = (
+        "Làm liên tục đủ 11 năm cho một chủ, trọn 12 tháng của năm cuối tôi vẫn làm nghề "
+        "nặng nhọc, độc hại, nguy hiểm, không phải loại đặc biệt. "
+        "Cộng phần thâm niên thì riêng năm cuối có tổng cộng bao nhiêu ngày nghỉ hằng năm?"
+    )
+    response = pipeline.run(question, DAY)
+    assert response.action == "calculate" and response.calculation.result == "16"
+    assert response.missing_facts == ()
+
+
+def test_annual_leave_minor_or_disabled_category_and_basis(chunks):
+    calc = Calculator(chunks)
+    result = calc.calculate(
+        "annual_leave",
+        Facts(
+            credited_months=12,
+            category="minor_or_disabled",
+            completed_years=0,
+        ),
+        DAY,
+        query_date=DAY,
+    )
+    assert result.result == "14"
+    assert "45-2019-QH14_D113_K1_db_v1" in result.legal_basis_ids
+    assert "45-2019-QH14_D113_K1_dc_v1" not in result.legal_basis_ids
+
+
+def test_natural_responses_do_not_leak_internal_reason_codes(chunks):
+    pipeline = _pipeline(chunks)
+    clarify = pipeline.run("Tính tiền tăng ca 2 giờ ngày thường", DAY)
+    assert clarify.action == "clarify" and "missing_calculation_inputs" not in clarify.user_reply
+    out = pipeline.run("Tôi cần làm hộ chiếu", DAY)
+    assert out.action == "out_of_scope" and "unsupported_domain" not in out.user_reply
+    assert "ngoài phạm vi" in out.user_reply
+    esc = pipeline.run("Tôi bị đuổi việc, chứng cứ mâu thuẫn, ai thắng kiện?", DAY)
+    assert esc.action == "escalate" and "case_specific_evidence" not in esc.user_reply
