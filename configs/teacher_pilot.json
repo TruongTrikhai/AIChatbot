@@ -1,0 +1,29 @@
+{
+  "version": "d26-v1",
+  "as_of": "2026-12-22",
+  "seed": 20261222,
+  "teachers": [
+    "Qwen/Qwen2.5-1.5B-Instruct",
+    "Qwen/Qwen3-4B"
+  ],
+  "generation_config": {
+    "max_new_tokens": 150,
+    "do_sample": false,
+    "batch_size": 8,
+    "precision": "float16",
+    "enable_thinking": false
+  },
+  "minimum": {
+    "format": 0.98,
+    "action": 0.9,
+    "factual": 0.9,
+    "citation": 1,
+    "evidence": 0.95,
+    "clarify": 0.9,
+    "abstain": 0.9,
+    "natural": 0.9,
+    "overall": 0.85
+  },
+  "human_review_required": true,
+  "system": "Bạn trả lời bằng tiếng Việt, chỉ dùng hai đoạn A và B được cấp. Nếu đủ căn cứ, dùng answer, trả lời đầy đủ từng ý, đúng số liệu, thời hạn và điều kiện. Nếu quy tắc có trong đoạn nhưng thiếu dữ kiện cá nhân, dùng clarify và hỏi lại đúng dữ kiện. Nếu thiếu quy định thì dùng abstain và nói rõ phần thiếu. Chỉ trả một JSON với ba trường action, sources, text. sources là chuỗi A hoặc B hoặc AB tùy đoạn cần dùng cho answer, chuỗi rỗng cho clarify và abstain. text là câu trả lời tự nhiên, tối đa 65 từ. Không thêm diễn giải ngoài JSON."
+}

@@ -1,0 +1,280 @@
+{
+  "pilot_sha256": "090b37e00095139c20b2bf3c4974301e485b01608a6d84137d2474e00e791d47",
+  "sheet_sha256": "751a5db63f3345f4afda4efde42217683e2dcaec8365201475bb8701d4f74f16",
+  "review_sha256": "821063e469429594fdedee569742a05793217274482a6f6ceacc8e2b9dbd18e3",
+  "reviewer": "codex_ai",
+  "thresholds": {
+    "format": 0.98,
+    "action": 0.9,
+    "factual": 0.9,
+    "citation": 1,
+    "evidence": 0.95,
+    "clarify": 0.9,
+    "abstain": 0.9,
+    "natural": 0.9,
+    "overall": 0.85
+  },
+  "results": {
+    "Qwen/Qwen2.5-1.5B-Instruct": {
+      "metrics": {
+        "format": {
+          "correct": 23,
+          "n": 100,
+          "rate": 0.23,
+          "passed": false
+        },
+        "action": {
+          "correct": 4,
+          "n": 100,
+          "rate": 0.04,
+          "passed": false
+        },
+        "factual": {
+          "correct": 1,
+          "n": 60,
+          "rate": 0.016666666666666666,
+          "passed": false
+        },
+        "citation": {
+          "correct": 0,
+          "n": 2,
+          "rate": 0,
+          "passed": false
+        },
+        "evidence": {
+          "correct": 0,
+          "n": 60,
+          "rate": 0,
+          "passed": false
+        },
+        "clarify": {
+          "correct": 0,
+          "n": 20,
+          "rate": 0,
+          "passed": false
+        },
+        "abstain": {
+          "correct": 1,
+          "n": 20,
+          "rate": 0.05,
+          "passed": false
+        },
+        "natural": {
+          "correct": 17,
+          "n": 100,
+          "rate": 0.17,
+          "passed": false
+        },
+        "overall": {
+          "correct": 1,
+          "n": 100,
+          "rate": 0.01,
+          "passed": false
+        }
+      },
+      "format_counts": {
+        "valid": 23,
+        "empty_text": 27,
+        "not_json": 24,
+        "markdown_fence": 19,
+        "truncated": 7
+      },
+      "by_task": {
+        "one_source": {
+          "correct": 0,
+          "n": 40,
+          "rate": 0,
+          "passed": false
+        },
+        "two_sources": {
+          "correct": 0,
+          "n": 20,
+          "rate": 0,
+          "passed": false
+        },
+        "clarify": {
+          "correct": 0,
+          "n": 20,
+          "rate": 0,
+          "passed": false
+        },
+        "abstain": {
+          "correct": 1,
+          "n": 20,
+          "rate": 0.05,
+          "passed": false
+        }
+      },
+      "failed": [
+        "format",
+        "action",
+        "factual",
+        "citation",
+        "evidence",
+        "clarify",
+        "abstain",
+        "natural",
+        "overall"
+      ],
+      "resources": {
+        "model_revision": "Qwen/Qwen2.5-1.5B-Instruct@989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+        "input_tokens": 30579,
+        "output_tokens": 5635,
+        "tokens_per_second": 89.015,
+        "gpu_hours": 0.029931,
+        "peak_vram_mb": 3230,
+        "hardware": "Tesla T4",
+        "started_at": "2026-12-22T07:52:51.322485+00:00",
+        "ended_at": "2026-12-22T07:54:39.072747+00:00"
+      },
+      "runtime": "5.24.1",
+      "platform": "colab",
+      "output_sha256": "e63864127c0d0a1be11af33687775c1a1c7088cc889a86aa1a840127f74a11a1",
+      "truncated": 7,
+      "actions": {
+        "abstain": 19,
+        "invalid": 77,
+        "clarify": 2,
+        "answer": 2
+      }
+    },
+    "Qwen/Qwen3-4B": {
+      "metrics": {
+        "format": {
+          "correct": 100,
+          "n": 100,
+          "rate": 1,
+          "passed": true
+        },
+        "action": {
+          "correct": 79,
+          "n": 100,
+          "rate": 0.79,
+          "passed": false
+        },
+        "factual": {
+          "correct": 47,
+          "n": 60,
+          "rate": 0.7833333333333333,
+          "passed": false
+        },
+        "citation": {
+          "correct": 81,
+          "n": 81,
+          "rate": 1,
+          "passed": true
+        },
+        "evidence": {
+          "correct": 55,
+          "n": 60,
+          "rate": 0.9166666666666666,
+          "passed": false
+        },
+        "clarify": {
+          "correct": 0,
+          "n": 20,
+          "rate": 0,
+          "passed": false
+        },
+        "abstain": {
+          "correct": 15,
+          "n": 20,
+          "rate": 0.75,
+          "passed": false
+        },
+        "natural": {
+          "correct": 96,
+          "n": 100,
+          "rate": 0.96,
+          "passed": true
+        },
+        "overall": {
+          "correct": 59,
+          "n": 100,
+          "rate": 0.59,
+          "passed": false
+        }
+      },
+      "format_counts": {
+        "valid": 100
+      },
+      "by_task": {
+        "one_source": {
+          "correct": 31,
+          "n": 40,
+          "rate": 0.775,
+          "passed": false
+        },
+        "two_sources": {
+          "correct": 13,
+          "n": 20,
+          "rate": 0.65,
+          "passed": false
+        },
+        "clarify": {
+          "correct": 0,
+          "n": 20,
+          "rate": 0,
+          "passed": false
+        },
+        "abstain": {
+          "correct": 15,
+          "n": 20,
+          "rate": 0.75,
+          "passed": false
+        }
+      },
+      "failed": [
+        "action",
+        "factual",
+        "evidence",
+        "clarify",
+        "abstain",
+        "overall"
+      ],
+      "resources": {
+        "model_revision": "Qwen/Qwen3-4B@1cfa9a7208912126459214e8b04321603b3df60c",
+        "input_tokens": 30979,
+        "output_tokens": 4772,
+        "tokens_per_second": 77.363,
+        "gpu_hours": 0.044756,
+        "peak_vram_mb": 8344,
+        "hardware": "Tesla T4",
+        "started_at": "2026-12-22T07:54:39.407504+00:00",
+        "ended_at": "2026-12-22T07:57:20.530502+00:00"
+      },
+      "runtime": "5.24.1",
+      "platform": "colab",
+      "output_sha256": "426a54eb7d7db2f74b70dd2b3b6c153d4ce0db900ec8bfeb9d3be4a1b08b514c",
+      "truncated": 0,
+      "actions": {
+        "answer": 81,
+        "abstain": 19
+      }
+    }
+  },
+  "second_minus_first": {
+    "groups": 20,
+    "delta": 0.5800000000000001,
+    "ci95": [
+      0.49,
+      0.67
+    ]
+  },
+  "teachers": [
+    "Qwen/Qwen2.5-1.5B-Instruct",
+    "Qwen/Qwen3-4B"
+  ],
+  "human_approved": 0,
+  "full_generation": false,
+  "gate_b_open": false,
+  "training_started": false,
+  "colab": {
+    "balance_before": 199.73,
+    "balance_immediately_after": 199.73,
+    "active_after": 0,
+    "usage_rate_after": 0,
+    "final_charge_cu": null
+  },
+  "second_reviewer": false
+}
