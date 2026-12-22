@@ -189,3 +189,7 @@ Chỉ thử phân nhóm trên mã mẫu, 34 mã train và 8 mã validation. Khô
 ## 16. Trước Ngày 33 · Chưa chọn teacher
 
 [Thử lại tại máy](teacher_candidate_d32.md) cho kết quả 121/130 trên bộ hồi quy D32 khi có quy tắc hỗ trợ. Cùng hệ thống đạt 69/100 trên các nhóm điều luật D26, trượt nội dung, căn cứ, hỏi lại và điểm đồng thời. Riêng mô hình với lời nhắc mới đạt lần lượt 62/130 và 61/100. Các phiếu do AI chấm. Giữ Gate C ở bước thử nghiệm, chưa mở Gate B, sinh hàng loạt hay huấn luyện. Chưa có dữ liệu được người duyệt xác nhận.
+
+## 17. Ngày 33 · Đã thử kỹ thuật trên T4, giữ chặn Ngày 34
+
+[Biên bản Ngày 33](dry_run_d33.md) ghi nhận 50 bước QLoRA 4-bit trên dữ liệu mã hàng giả lập, khôi phục từ Drive ở bước 25, tăng chi phí pilot quan sát thêm 0,04 CU. L4 báo 503 nên chưa có phép đo L4. Phiên T4 đã dừng. Teacher kèm quy tắc đạt 38/50 trên các điều luật mới, 39/50 sau khi rà lỗi, bằng phiên bản trước. Chưa chọn teacher, chưa có dữ liệu SFT được người duyệt xác nhận. Giữ Gate C ở mức thử nghiệm và chưa chạy QLoRA v1.

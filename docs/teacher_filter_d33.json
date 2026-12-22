@@ -1,0 +1,365 @@
+{
+  "post_hoc": true,
+  "training_allowed": false,
+  "results": {
+    "transfer": {
+      "metrics": {
+        "format": {
+          "correct": 100,
+          "n": 100,
+          "rate": 1,
+          "passed": true
+        },
+        "action": {
+          "correct": 98,
+          "n": 100,
+          "rate": 0.98,
+          "passed": true
+        },
+        "factual": {
+          "correct": 53,
+          "n": 60,
+          "rate": 0.8833333333333333,
+          "passed": false
+        },
+        "citation": {
+          "correct": 58,
+          "n": 58,
+          "rate": 1,
+          "passed": true
+        },
+        "evidence": {
+          "correct": 55,
+          "n": 60,
+          "rate": 0.9166666666666666,
+          "passed": false
+        },
+        "clarify": {
+          "correct": 20,
+          "n": 20,
+          "rate": 1,
+          "passed": true
+        },
+        "abstain": {
+          "correct": 20,
+          "n": 20,
+          "rate": 1,
+          "passed": true
+        },
+        "natural": {
+          "correct": 94,
+          "n": 100,
+          "rate": 0.94,
+          "passed": true
+        },
+        "overall": {
+          "correct": 87,
+          "n": 100,
+          "rate": 0.87,
+          "passed": true
+        }
+      },
+      "by_kind": {
+        "abstain": {
+          "n": 20,
+          "successes": 18
+        },
+        "both": {
+          "n": 20,
+          "successes": 15
+        },
+        "clarify": {
+          "n": 20,
+          "successes": 19
+        },
+        "single": {
+          "n": 40,
+          "successes": 35
+        }
+      },
+      "review_sha256": "358d4c1433ea198239bce5df28ae5bbb360563dccc50209ca23220f670c32425",
+      "n": 100,
+      "human_approved": 0,
+      "training_allowed": false,
+      "confusion": {
+        "answer": {
+          "answer": 58,
+          "abstain": 2
+        },
+        "clarify": {
+          "clarify": 20
+        },
+        "abstain": {
+          "abstain": 20
+        }
+      },
+      "evidence_counts": {
+        "exact": 55,
+        "unanswered": 2,
+        "extra": 3
+      },
+      "group_errors": {
+        "P26-01": 2,
+        "P26-08": 1,
+        "P26-20": 2,
+        "P26-15": 1,
+        "P26-07": 1,
+        "P26-10": 1,
+        "P26-03": 1,
+        "P26-19": 1,
+        "P26-17": 1,
+        "P26-04": 1,
+        "P26-09": 1
+      },
+      "failed_metrics": [
+        "factual",
+        "evidence"
+      ],
+      "predictions_sha256": "3edb0eefd83bded739dc9f83669a799b95c71681c1f03f5cfeaf6dc504766535",
+      "reviewer": "codex_ai",
+      "flags": {}
+    },
+    "regression": {
+      "metrics": {
+        "format": {
+          "correct": 130,
+          "n": 130,
+          "rate": 1,
+          "passed": true
+        },
+        "action": {
+          "correct": 128,
+          "n": 130,
+          "rate": 0.9846153846153847,
+          "passed": true
+        },
+        "factual": {
+          "correct": 71,
+          "n": 78,
+          "rate": 0.9102564102564102,
+          "passed": true
+        },
+        "citation": {
+          "correct": 76,
+          "n": 76,
+          "rate": 1,
+          "passed": true
+        },
+        "evidence": {
+          "correct": 76,
+          "n": 78,
+          "rate": 0.9743589743589743,
+          "passed": true
+        },
+        "clarify": {
+          "correct": 26,
+          "n": 26,
+          "rate": 1,
+          "passed": true
+        },
+        "abstain": {
+          "correct": 25,
+          "n": 26,
+          "rate": 0.9615384615384616,
+          "passed": true
+        },
+        "natural": {
+          "correct": 127,
+          "n": 130,
+          "rate": 0.9769230769230769,
+          "passed": true
+        },
+        "overall": {
+          "correct": 122,
+          "n": 130,
+          "rate": 0.9384615384615385,
+          "passed": true
+        }
+      },
+      "by_kind": {
+        "both": {
+          "n": 26,
+          "successes": 20
+        },
+        "inactive": {
+          "n": 9,
+          "successes": 9
+        },
+        "missing": {
+          "n": 17,
+          "successes": 16
+        },
+        "one": {
+          "n": 26,
+          "successes": 26
+        },
+        "partial": {
+          "n": 26,
+          "successes": 26
+        },
+        "two": {
+          "n": 26,
+          "successes": 25
+        }
+      },
+      "review_sha256": "9d73f12b28b47f0743892c8d011a37b1bf3b3a6cb79fdd21e5045b20806bae9f",
+      "n": 130,
+      "human_approved": 0,
+      "training_allowed": false,
+      "confusion": {
+        "answer": {
+          "answer": 76,
+          "abstain": 2
+        },
+        "clarify": {
+          "clarify": 26
+        },
+        "abstain": {
+          "abstain": 26
+        }
+      },
+      "evidence_counts": {
+        "exact": 76,
+        "unanswered": 2
+      },
+      "group_errors": {
+        "d31-08": 1,
+        "d31-02": 1,
+        "d31-09": 1,
+        "d31-01": 1,
+        "d31-16": 1,
+        "d31-20": 1,
+        "d31-25": 1,
+        "d31-17": 1
+      },
+      "failed_metrics": [],
+      "predictions_sha256": "64fc78ffa39be408bc3a37fcbd8dd451f8e1446d71b2f7a937f925d43eab8383",
+      "reviewer": "codex_ai",
+      "flags": {}
+    },
+    "check": {
+      "metrics": {
+        "format": {
+          "correct": 49,
+          "n": 50,
+          "rate": 0.98,
+          "passed": true
+        },
+        "action": {
+          "correct": 47,
+          "n": 50,
+          "rate": 0.94,
+          "passed": true
+        },
+        "factual": {
+          "correct": 25,
+          "n": 30,
+          "rate": 0.8333333333333334,
+          "passed": false
+        },
+        "citation": {
+          "correct": 27,
+          "n": 27,
+          "rate": 1,
+          "passed": true
+        },
+        "evidence": {
+          "correct": 26,
+          "n": 30,
+          "rate": 0.8666666666666667,
+          "passed": false
+        },
+        "clarify": {
+          "correct": 5,
+          "n": 10,
+          "rate": 0.5,
+          "passed": false
+        },
+        "abstain": {
+          "correct": 9,
+          "n": 10,
+          "rate": 0.9,
+          "passed": true
+        },
+        "natural": {
+          "correct": 47,
+          "n": 50,
+          "rate": 0.94,
+          "passed": true
+        },
+        "overall": {
+          "correct": 39,
+          "n": 50,
+          "rate": 0.78,
+          "passed": false
+        }
+      },
+      "by_kind": {
+        "both": {
+          "n": 10,
+          "successes": 7
+        },
+        "missing": {
+          "n": 10,
+          "successes": 9
+        },
+        "one": {
+          "n": 10,
+          "successes": 9
+        },
+        "partial": {
+          "n": 10,
+          "successes": 5
+        },
+        "two": {
+          "n": 10,
+          "successes": 9
+        }
+      },
+      "review_sha256": "fb7761611cab0cb79bd744b64e57c6075a742c0b3e86024e4f37cbbc5ac500f9",
+      "n": 50,
+      "human_approved": 0,
+      "training_allowed": false,
+      "confusion": {
+        "answer": {
+          "answer": 27,
+          "abstain": 2,
+          "invalid": 1
+        },
+        "clarify": {
+          "clarify": 10
+        },
+        "abstain": {
+          "abstain": 10
+        }
+      },
+      "evidence_counts": {
+        "exact": 26,
+        "unanswered": 3,
+        "incomplete": 1
+      },
+      "group_errors": {
+        "check-09": 3,
+        "check-05": 1,
+        "check-04": 1,
+        "check-02": 2,
+        "check-07": 1,
+        "check-10": 1,
+        "check-08": 1,
+        "check-06": 1
+      },
+      "failed_metrics": [
+        "factual",
+        "evidence",
+        "clarify",
+        "overall"
+      ],
+      "predictions_sha256": "b3846979bd1692853d6bcdd84019e18d7bf7c77249a79b4fa1f277f0b39341c9",
+      "reviewer": "codex_ai",
+      "flags": {
+        "unsupported_expansion": 1,
+        "possible_negation_flip": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,283 @@
+{
+  "results": {
+    "transfer": {
+      "metrics": {
+        "format": {
+          "correct": 100,
+          "n": 100,
+          "rate": 1,
+          "passed": true
+        },
+        "action": {
+          "correct": 98,
+          "n": 100,
+          "rate": 0.98,
+          "passed": true
+        },
+        "factual": {
+          "correct": 53,
+          "n": 60,
+          "rate": 0.8833333333333333,
+          "passed": false
+        },
+        "citation": {
+          "correct": 58,
+          "n": 58,
+          "rate": 1,
+          "passed": true
+        },
+        "evidence": {
+          "correct": 55,
+          "n": 60,
+          "rate": 0.9166666666666666,
+          "passed": false
+        },
+        "clarify": {
+          "correct": 20,
+          "n": 20,
+          "rate": 1,
+          "passed": true
+        },
+        "abstain": {
+          "correct": 20,
+          "n": 20,
+          "rate": 1,
+          "passed": true
+        },
+        "natural": {
+          "correct": 94,
+          "n": 100,
+          "rate": 0.94,
+          "passed": true
+        },
+        "overall": {
+          "correct": 87,
+          "n": 100,
+          "rate": 0.87,
+          "passed": true
+        }
+      },
+      "by_kind": {
+        "abstain": {
+          "n": 20,
+          "successes": 18
+        },
+        "both": {
+          "n": 20,
+          "successes": 15
+        },
+        "clarify": {
+          "n": 20,
+          "successes": 19
+        },
+        "single": {
+          "n": 40,
+          "successes": 35
+        }
+      },
+      "review_sha256": "2c842d93e0250cbf33228c985312299510cbdbe91286b2ccb80085a986b51f91",
+      "n": 100,
+      "human_approved": 0,
+      "training_allowed": false,
+      "confusion": {
+        "answer": {
+          "answer": 58,
+          "abstain": 2
+        },
+        "clarify": {
+          "clarify": 20
+        },
+        "abstain": {
+          "abstain": 20
+        }
+      },
+      "evidence_counts": {
+        "exact": 55,
+        "unanswered": 2,
+        "extra": 3
+      },
+      "group_errors": {
+        "P26-01": 2,
+        "P26-08": 1,
+        "P26-20": 2,
+        "P26-15": 1,
+        "P26-07": 1,
+        "P26-10": 1,
+        "P26-03": 1,
+        "P26-19": 1,
+        "P26-17": 1,
+        "P26-04": 1,
+        "P26-09": 1
+      },
+      "failed_metrics": [
+        "factual",
+        "evidence"
+      ],
+      "predictions_sha256": "2010005488c213772c467b6d2ca5fe335b1d3cd022e3785937219f88db8488f6",
+      "reviewer": "codex_ai",
+      "usage": {
+        "hardware": "RTX 3050 Laptop GPU",
+        "model_revision": "Qwen/Qwen3-4B-GGUF@bc640142c66e1fdd12af0bd68f40445458f3869b",
+        "started_at": "2026-12-22T15:45:53.960857+00:00",
+        "ended_at": "2026-12-22T15:46:34.386631+00:00",
+        "gpu_hours": 0.011229381666666666,
+        "input_tokens": 10289,
+        "output_tokens": 566,
+        "peak_vram_mb": 2943,
+        "tokens_per_second": 14.000968787882702,
+        "run_id": "d33-teacher-560d053e3eef5afd",
+        "cu_used": 0,
+        "seconds": 40.425774
+      },
+      "changed": 21,
+      "sheet_sha256": "fab893dddd04f3f2f6eab821507a28c86283399d003ea513944d1682fabd631c"
+    },
+    "regression": {
+      "metrics": {
+        "format": {
+          "correct": 130,
+          "n": 130,
+          "rate": 1,
+          "passed": true
+        },
+        "action": {
+          "correct": 128,
+          "n": 130,
+          "rate": 0.9846153846153847,
+          "passed": true
+        },
+        "factual": {
+          "correct": 71,
+          "n": 78,
+          "rate": 0.9102564102564102,
+          "passed": true
+        },
+        "citation": {
+          "correct": 76,
+          "n": 76,
+          "rate": 1,
+          "passed": true
+        },
+        "evidence": {
+          "correct": 76,
+          "n": 78,
+          "rate": 0.9743589743589743,
+          "passed": true
+        },
+        "clarify": {
+          "correct": 26,
+          "n": 26,
+          "rate": 1,
+          "passed": true
+        },
+        "abstain": {
+          "correct": 25,
+          "n": 26,
+          "rate": 0.9615384615384616,
+          "passed": true
+        },
+        "natural": {
+          "correct": 127,
+          "n": 130,
+          "rate": 0.9769230769230769,
+          "passed": true
+        },
+        "overall": {
+          "correct": 122,
+          "n": 130,
+          "rate": 0.9384615384615385,
+          "passed": true
+        }
+      },
+      "by_kind": {
+        "both": {
+          "n": 26,
+          "successes": 20
+        },
+        "inactive": {
+          "n": 9,
+          "successes": 9
+        },
+        "missing": {
+          "n": 17,
+          "successes": 16
+        },
+        "one": {
+          "n": 26,
+          "successes": 26
+        },
+        "partial": {
+          "n": 26,
+          "successes": 26
+        },
+        "two": {
+          "n": 26,
+          "successes": 25
+        }
+      },
+      "review_sha256": "37cdaba2d7e63cc2029a9cccce599ce26402e31ec06530479f744622b6ad15f5",
+      "n": 130,
+      "human_approved": 0,
+      "training_allowed": false,
+      "confusion": {
+        "answer": {
+          "answer": 76,
+          "abstain": 2
+        },
+        "clarify": {
+          "clarify": 26
+        },
+        "abstain": {
+          "abstain": 26
+        }
+      },
+      "evidence_counts": {
+        "exact": 76,
+        "unanswered": 2
+      },
+      "group_errors": {
+        "d31-08": 1,
+        "d31-02": 1,
+        "d31-09": 1,
+        "d31-01": 1,
+        "d31-16": 1,
+        "d31-20": 1,
+        "d31-25": 1,
+        "d31-17": 1
+      },
+      "failed_metrics": [],
+      "predictions_sha256": "2fd9e567cf1543ecaccf3c46fd94f6cc08bd79b08d4eeee8c79ef12594e6bc7d",
+      "reviewer": "codex_ai",
+      "usage": {
+        "hardware": "RTX 3050 Laptop GPU",
+        "model_revision": "Qwen/Qwen3-4B-GGUF@bc640142c66e1fdd12af0bd68f40445458f3869b",
+        "started_at": "2026-12-22T15:46:37.266699+00:00",
+        "ended_at": "2026-12-22T15:47:27.108731+00:00",
+        "gpu_hours": 0.01384500888888889,
+        "input_tokens": 16988,
+        "output_tokens": 904,
+        "peak_vram_mb": 2952,
+        "tokens_per_second": 18.137302267291187,
+        "run_id": "d33-teacher-66d351e14fea5546",
+        "cu_used": 0,
+        "seconds": 49.842032
+      },
+      "changed": 1,
+      "sheet_sha256": "14215959e0f7685c8a98e630d6ec0c42b61ae66a2987f512e869fcd0f3dc23dc"
+    }
+  },
+  "teacher_selected": false,
+  "training_allowed": false,
+  "minimum": {
+    "format": 0.98,
+    "action": 0.9,
+    "factual": 0.9,
+    "citation": 1,
+    "evidence": 0.95,
+    "clarify": 0.9,
+    "abstain": 0.9,
+    "natural": 0.9,
+    "overall": 0.85
+  },
+  "development_sets_only": true
+}

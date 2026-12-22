@@ -55,7 +55,7 @@ def render(item, system=SYSTEM):
     return [dict(role="system", content=system), dict(role="user", content=item["prompt"])]
 
 
-def generate(pilot, output):
+def generate(pilot, output, *, day="D32"):
     folder = output / "local"
     freeze(folder / "protocol.json", pilot)
     check_planned_run("local_gpu", 0)
@@ -78,7 +78,7 @@ def generate(pilot, output):
         if thread.ident is not None:
             thread.join()
     record = original.predictions(pilot, folder=folder, output=output)
-    usage = original.account(record, folder=folder, output=output)
+    usage = original.account(record, folder=folder, output=output, day=day)
     print(usage)
 
 

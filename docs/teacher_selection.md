@@ -80,3 +80,7 @@ $colab = '.\outputs\day12\colab-cli\Scripts\colab.exe'
 ## Trước Ngày 33 · Kiểm tra trên hai bộ câu
 
 [So sánh lời nhắc và quy tắc hỗ trợ](teacher_candidate_d32.md) cho thấy điểm hỏi lại đạt 25/26 trên bộ đã dùng để sửa nhưng chỉ đạt 4/20 khi đổi nhóm nguồn. Chưa chọn Qwen3-4B cho sinh hàng loạt. Giữ nguyên các ngưỡng và yêu cầu duyệt độc lập.
+
+## Ngày 33 · Hỏi lại và đối chiếu ngoài hai bộ cũ
+
+[Thử nghiệm mới](dry_run_d33.md#teacher) đạt 122/130 trên D32 và 87/100 trên D26 sau khi dùng cả hai bộ để sửa. Trên 50 câu khác điều luật, hỏi đúng dữ kiện 5/10 và đạt đồng thời 38/50 trước rà, 39/50 sau rà. Chưa chọn teacher. Cần thử ứng viên khác trên bộ khóa mới trước khi sinh hàng loạt.

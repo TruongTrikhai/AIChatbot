@@ -183,7 +183,7 @@ def predictions(pilot, *, folder=None, output=None):
     return record
 
 
-def account(record, *, folder=None, output=None):
+def account(record, *, folder=None, output=None, day="D32"):
     folder = LOCAL if folder is None else folder
     output = ROOT if output is None else output
     sessions = [json.loads(s) for s in (folder / "sessions.jsonl").read_bytes().splitlines()]
@@ -205,13 +205,13 @@ def account(record, *, folder=None, output=None):
         peak_vram_mb=peak,
     )
     values["tokens_per_second"] = values["output_tokens"] / seconds
-    rid = "d32-teacher-" + digest(record)[:16]
+    rid = day.lower() + "-teacher-" + digest(record)[:16]
     runs = load_runs()
     old = next((r for r in runs if r["run_id"] == rid), None)
     cu = float((old or runs[-1])["cu_after"])
     entry = ComputeRunRecord(
         run_id=rid,
-        day="D32",
+        day=day,
         stage="local_gpu",
         **values,
         cu_used=0,
