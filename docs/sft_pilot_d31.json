@@ -1,0 +1,239 @@
+{
+  "day": "D31",
+  "version": "d31-v1",
+  "n": 160,
+  "pilot_sha256": "b84e15b953dfa147cd61432edbc059c046374908965f2706ea38d434bbf10e89",
+  "config": {
+    "teacher_model_revision": null,
+    "author": "Codex",
+    "generation_config": {
+      "method": "authored_pairs_and_d24_rule",
+      "templates_sha256": "48eba8af85a6dda425538aa3959b1fe91c9940658e07618e72d3537de4132879",
+      "system_sha256": "c147169d9e5ca8e9a92f02deaaaebf3a0be85e4d52566369d0e668853562cc65",
+      "shuffle_context": true
+    },
+    "seed": 20261222,
+    "prompt_version": "d31-v1",
+    "generated_on": "2026-12-22",
+    "nli_thresholds": {
+      "supported": 0.998168,
+      "contradicted": 0.105501
+    },
+    "corpus_sha256": "354c2160abf0d3d9d5f687b7e1c42b1b006adb137f5673baf3094d52fefeb3c1",
+    "graph_sha256": "5af8449b7667b7e46487571ec9887050165674f14f66e724107663c02ceb60c1"
+  },
+  "disposition": {
+    "quarantine": 118,
+    "await_review": 42
+  },
+  "counts": {
+    "topic": {
+      "contract_probation": 60,
+      "wage_overtime": 24,
+      "discipline": 12,
+      "leave": 10,
+      "social_insurance": 36,
+      "unemployment_insurance": 18
+    },
+    "kind": {
+      "one": 26,
+      "two": 26,
+      "both": 26,
+      "partial": 26,
+      "missing": 17,
+      "dispute": 13,
+      "outside": 13,
+      "inactive": 9,
+      "rule": 4
+    },
+    "expected_action": {
+      "answer": 78,
+      "clarify": 26,
+      "abstain": 26,
+      "escalate": 13,
+      "out_of_scope": 13,
+      "calculate": 4
+    },
+    "difficulty": {
+      "single": 52,
+      "multi": 26,
+      "partial": 26,
+      "missing": 17,
+      "dispute": 13,
+      "outside": 13,
+      "inactive": 9,
+      "rule": 4
+    }
+  },
+  "by_action": {
+    "abstain": {
+      "passed": 4,
+      "n": 26,
+      "rate": 0.15384615384615385
+    },
+    "answer": {
+      "passed": 10,
+      "n": 78,
+      "rate": 0.1282051282051282
+    },
+    "calculate": {
+      "passed": 0,
+      "n": 4,
+      "rate": 0.0
+    },
+    "clarify": {
+      "passed": 4,
+      "n": 26,
+      "rate": 0.15384615384615385
+    },
+    "escalate": {
+      "passed": 11,
+      "n": 13,
+      "rate": 0.8461538461538461
+    },
+    "out_of_scope": {
+      "passed": 13,
+      "n": 13,
+      "rate": 1.0
+    }
+  },
+  "gates": {
+    "budget": {
+      "passed": 160,
+      "n": 160,
+      "rate": 1.0
+    },
+    "calculator": {
+      "passed": 4,
+      "n": 4,
+      "rate": 1.0
+    },
+    "chatml": {
+      "passed": 160,
+      "n": 160,
+      "rate": 1.0
+    },
+    "citation": {
+      "passed": 82,
+      "n": 82,
+      "rate": 1.0
+    },
+    "duplicate_screen": {
+      "passed": 44,
+      "n": 160,
+      "rate": 0.275
+    },
+    "graph": {
+      "passed": 80,
+      "n": 82,
+      "rate": 0.975609756097561
+    },
+    "nli": {
+      "passed": 52,
+      "n": 78,
+      "rate": 0.6666666666666666
+    },
+    "temporal": {
+      "passed": 134,
+      "n": 134,
+      "rate": 1.0
+    }
+  },
+  "all_automatic": {
+    "passed": 42,
+    "n": 160,
+    "rate": 0.2625
+  },
+  "before_duplicate_screen": {
+    "passed": 134,
+    "n": 160,
+    "rate": 0.8375
+  },
+  "screening": {
+    "direct": 83,
+    "indirect": 33,
+    "direct_signals": {
+      "pilot_masked_chars": 23,
+      "d17_cosine": 48,
+      "pilot_cosine": 60
+    },
+    "groups": 51,
+    "await_review_groups": 28
+  },
+  "claim_verdicts": {
+    "supported": 37,
+    "insufficient": 15
+  },
+  "graph_reasons": {
+    "l4_conditions_covered": 80,
+    "missing_condition_basis": 2
+  },
+  "max_tokens": {
+    "total": 773,
+    "completion": 90
+  },
+  "validation_runs": [
+    {
+      "model": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli@8adb042d524ecd5c26d3e3ba0e3fbcf7e2d0864c",
+      "start": "2026-12-22T14:47:48.245757+00:00",
+      "end": "2026-12-22T14:48:20.022734+00:00",
+      "seconds": 31.776977,
+      "tokens": 5988,
+      "peak_mib": 1105,
+      "count": 40,
+      "run_id": "d31-nli-affe89430a4c7854",
+      "sha256": "affe89430a4c78545ae98126ea4d5adf212ced4e87a75ec9926aff98d2a28807"
+    },
+    {
+      "model": "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181",
+      "start": "2026-12-22T14:48:20.049800+00:00",
+      "end": "2026-12-22T14:48:37.542109+00:00",
+      "seconds": 17.492309,
+      "tokens": 6991,
+      "peak_mib": 1092,
+      "count": 284,
+      "run_id": "d31-bge-35e4f9f7415b2d74",
+      "sha256": "35e4f9f7415b2d742043a375207ffb92f1ad4dc9b9cf236b979bd9479ec70330"
+    },
+    {
+      "model": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli@8adb042d524ecd5c26d3e3ba0e3fbcf7e2d0864c",
+      "start": "2026-12-22T14:50:01.735056+00:00",
+      "end": "2026-12-22T14:50:11.484602+00:00",
+      "seconds": 9.749546,
+      "tokens": 1770,
+      "peak_mib": 1104,
+      "count": 12,
+      "run_id": "d31-nli-daeeb86c35d91af3",
+      "sha256": "daeeb86c35d91af30b2daec8319b3adbbb910f79a6c11ee830e1626e3b808d75"
+    },
+    {
+      "model": "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181",
+      "start": "2026-12-22T14:50:11.509588+00:00",
+      "end": "2026-12-22T14:50:24.437640+00:00",
+      "seconds": 12.928052,
+      "tokens": 887,
+      "peak_mib": 1092,
+      "count": 36,
+      "run_id": "d31-bge-c536c7a01637d691",
+      "sha256": "c536c7a01637d6918c51f8c47d1b30cbe2b1f886a1a7e393edaafedf272b9fb6"
+    }
+  ],
+  "cu_used": 0,
+  "teacher_minimum": {
+    "format": 0.98,
+    "action": 0.9,
+    "factual": 0.9,
+    "citation": 1,
+    "evidence": 0.95,
+    "clarify": 0.9,
+    "abstain": 0.9,
+    "natural": 0.9,
+    "overall": 0.85
+  },
+  "teacher_qualified": false,
+  "human_approved": 0,
+  "full_generation": false,
+  "training_allowed": false,
+  "decision": "hold_for_review",
+  "jsonl_sha256": "6a47cccb5a59ed4863d641776d39b20d69260e2fccf1dac91373e2ec83c1d65c"
+}

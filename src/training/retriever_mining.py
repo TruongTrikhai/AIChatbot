@@ -203,6 +203,8 @@ def screen(items, qs, embedding):
             paraphrase_family_id=family,
             duplicate_flags=sorted(set.union(*(risks[j] for j in components[i]))),
         )
+    # Return per-question hits separately from the group exclusions written above.
+    return risks
 
 
 def evidence_ids(row):

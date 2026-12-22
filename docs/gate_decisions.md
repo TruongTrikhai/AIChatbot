@@ -173,3 +173,9 @@ Chi tiết đầy đủ ở [báo cáo khắc phục vòng 2](audit_remediation_
 **Gate C mở có điều kiện.** Thử 100–200 mẫu SFT độc lập ở Ngày 31, tập trung mã hành động, hỏi lại, giới hạn phạm vi, từ chối, chuyển chuyên gia và trả lời đủ điều kiện khi có đoạn gây nhiễu. Dùng verifier Ngày 24 và chỉ dùng Calculator Rule đã kiểm chứng cho đáp án tính toán. Loại dạng chưa kiểm chứng. Không dùng dữ liệu đánh giá để huấn luyện.
 
 **Chưa huấn luyện QLoRA.** Hai teacher Ngày 26 chưa đạt nên vẫn chặn sinh hàng loạt. Chỉ xem xét QLoRA v1 khi pilot, kiểm định dữ liệu, duyệt mẫu và chạy thử Ngày 33 đạt yêu cầu. Khi so sánh E10 cần giữ cùng ngữ cảnh và điều kiện suy luận. Ngày 30 dùng GPU cục bộ, 0 CU.
+
+## 14. Ngày 31 · Chưa mở sinh SFT hàng loạt
+
+[Thử nghiệm SFT](sft_pilot_d31.md) và [số liệu từng bước](sft_pilot_d31.json) ghi nhận 160 mẫu ChatML dự thảo từ tình huống soạn theo nguồn và Calculator Ngày 24. Có 42 mẫu qua sàng lọc tự động chờ rà và 118 mẫu bị cách ly. Trong đó 116 mẫu có cờ gần trùng trực tiếp hoặc theo nhóm. Cả bốn bài tính khớp Calculator nhưng bị giữ do gần với bộ đối chiếu. Không có mẫu được người duyệt xác nhận. Không có teacher mới đạt tiêu chí Ngày 26.
+
+**Giữ Gate C ở bước thử nghiệm.** Chưa cho phép sinh hàng loạt, huấn luyện hoặc xuất bộ train/val. Ngày 32 cần tập trung vào chất lượng dữ liệu và rà độc lập. Bốn lượt kiểm tra trên GPU tại máy dùng 0 CU.
