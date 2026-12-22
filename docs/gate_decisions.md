@@ -197,3 +197,7 @@ Chỉ thử phân nhóm trên mã mẫu, 34 mã train và 8 mã validation. Khô
 ## 18. Sau Ngày 33 · Chưa đạt điều kiện sinh dữ liệu
 
 [Đối chiếu trên T4](teacher_14b.md) và [kết quả đã khóa](teacher_14b.json) ghi nhận Qwen3-14B đạt 67/100 trên đầu ra gốc, 73/100 khi dùng hai quy tắc hỗ trợ. Cần 85/100 và phải qua từng ngưỡng thành phần. Còn thiếu 14 câu hỏi lại đúng để đạt 18/20. Cả 200 phản hồi của hai ứng viên chỉ dùng đánh giá, chưa có duyệt độc lập. Phiên đã dừng sau khi lưu và kiểm tra kết quả, dùng 0,29 CU. Giữ Gate C ở mức thử nghiệm. Chưa mở Gate B hoặc chạy QLoRA v1.
+
+## 19. Sau Ngày 33 · Đạt ngưỡng AI sau điều chỉnh, chờ duyệt
+
+[Quy trình Gemini hai bước và kiểm tra chéo Claude](teacher_staged.md) đạt 97/100 trên cùng bộ sau khi viết gọn và sửa một nhãn, đủ chín ngưỡng AI. Nếu giữ lại toàn bộ 5 câu lỗi hoặc bất đồng để rà thì có 95 câu còn lại. Chưa có duyệt chuyên môn. Không đưa các đầu ra này vào SFT, chưa mở Gate B, giữ Gate C ở mức thử nghiệm. Không dùng thêm CU Colab.

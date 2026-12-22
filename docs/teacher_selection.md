@@ -88,3 +88,7 @@ $colab = '.\outputs\day12\colab-cli\Scripts\colab.exe'
 ## Sau Ngày 33 · So sánh Qwen3-4B và Qwen3-14B
 
 [Thử nghiệm trên Colab T4](teacher_14b.md) với cùng 100 câu từ 20 điều mới cho kết quả 56/100 và 67/100. Bản 14B đạt 55/60 về nội dung nhưng chỉ hỏi đúng 4/20. Kiểm tra ngày và hiệu chỉnh mã căn cứ nâng điểm đồng thời lên 73/100. Giữ 14B làm ứng viên nghiên cứu. Chưa chọn teacher. Bộ mới có thiên lệch về ngôi kể nên cần kiểm tra cặp đủ và thiếu dữ kiện có cùng ngôi kể trước khi kết luận về khả năng hỏi lại.
+
+## Sau Ngày 33 · Phân tích dữ kiện trước khi viết
+
+[Thử nghiệm hai bước](teacher_staged.md) trên 100 câu mới đạt 89/100 lần đầu, 96/100 khi viết gọn 7 câu và 97/100 khi tính thêm một nhãn căn cứ đã đính chính. Gemini phân tích và viết, Claude Sonnet chấm, Claude Opus đối chiếu riêng 5 câu còn vướng. Hỏi lại đúng 18/20, vừa đủ ngưỡng, 18/20 cặp thiếu và đủ dữ kiện cùng đạt. Điểm sau điều chỉnh chưa được xác nhận trên một bộ hoàn toàn khác. Giữ quy trình làm ứng viên để người duyệt kiểm tra, chưa chọn teacher sinh hàng loạt.
