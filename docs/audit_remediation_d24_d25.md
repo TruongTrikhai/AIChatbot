@@ -28,7 +28,7 @@ Không sửa `plans/07_audit_d24_d25.md`, không sửa nhãn trong `outputs/day2
 
 ## 3. Kiểm thử và xác minh đã chạy
 
-- **Pytest toàn bộ**: `844 passed` (trước khắc phục 816; thêm 28 kiểm thử hồi quy). Không có kiểm thử D1–D23 nào bị bỏ qua hay sửa yếu đi; các thay đổi hành vi OT/l4/D25 có kiểm thử mới và cập nhật kỳ vọng hợp lý.
+- **Pytest toàn bộ**: `848 passed` (trước khắc phục 816; thêm 32 kiểm thử hồi quy). Không có kiểm thử D1–D23 nào bị bỏ qua hay sửa yếu đi; các thay đổi hành vi OT/l4/D25 có kiểm thử mới và cập nhật kỳ vọng hợp lý.
 - **Ruff**: sạch trên `configs src api app tests`.
 - **`git diff --check`**: sạch.
 - **Replay**: `outputs/audit_d24_d25/replay.py` gốc được giữ nguyên. Bản gốc dừng ở đoạn kiểm tra nhãn rỗng/`AC`/`PH` vì `flags` nay từ chối đúng như yêu cầu; bản khắc phục `outputs/remediation_d24_d25/replay_remediation.py` chạy hết và xác nhận:
@@ -93,7 +93,7 @@ Không sửa `plans/07_audit_d24_d25.md`, không sửa nhãn trong `outputs/day2
 ## 5. Tài nguyên, quota và chi phí
 
 - Chỉ dùng **GPU cục bộ NVIDIA GeForce RTX 3050 Laptop (4.096 MiB)**; **0 CU Colab, 0 giờ Kaggle**; không gọi model ngoài/Antigravity trong đợt khắc phục này nên không tiêu quota Claude/Gemini/GPT ngoài (quota quan sát trước đây giữ nguyên lịch sử, không dùng thêm). Không gửi dữ liệu/câu hỏi nào ra ngoài máy.
-- Các lượt `local_gpu` mới đã ghi vào [sổ compute](../logs/compute_budget.csv) với `cu_used = 0`: mã hóa truy vấn BGE-M3, rerank BGE, sinh lựa chọn E2E 69 yêu cầu (80.738 token đầu vào, 2.227 token đầu ra), sinh lại E0/Oracle tại 4.096/batch 6. Ngoài ra có 2 lượt mã hóa BGE thử chuẩn bị bị lỗi mã hóa trước khi ghi sổ (~25 giây GPU cục bộ, 0 CU) — báo cáo trung thực, không cộng khống vào sổ; tổng `cu_used` toàn sổ vẫn **0,03**.
+- Các lượt `local_gpu` mới đã ghi vào [sổ compute](../logs/compute_budget.csv) với `cu_used = 0`: 2 lượt mã hóa truy vấn BGE-M3 (mỗi lượt 3.510 token), 1 lượt rerank BGE (328.569 token), sinh lựa chọn E2E 69 yêu cầu (80.738 token đầu vào, 2.227 token đầu ra), sinh lại E0/Oracle tại 4.096/batch 6 (E0 36.788/5.868, Oracle 64.206/6.096). Ngoài ra có **2 lượt mã hóa BGE thử chuẩn bị khác** bị lỗi mã hóa trước khi kịp ghi sổ (~25 giây GPU cục bộ, 0 CU) — báo cáo trung thực, không cộng khống vào sổ; tổng `cu_used` toàn sổ vẫn **0,03**.
 - Mô hình NLI/rubric D24 đã có từ trước được đọc lại từ `outputs/day24/verifier_eval` (không chạy lại GPU NLI/rubric); 56 nhãn vẫn `pending_human`.
 - Artifact riêng tư và log GPU nằm trong `outputs/` (không commit), trừ dòng sổ compute được phép commit.
 

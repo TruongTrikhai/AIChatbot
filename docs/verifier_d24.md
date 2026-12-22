@@ -128,7 +128,7 @@ Compute (2 lượt local GPU, `cu_used = 0`): NLI 0,002487 h, 2.844 token vào, 
 
 Kiểm tra toàn vẹn: `configs/split_manifest.sha256` khớp manifest; cả bốn tệp bản sao `data/eval/splits_d17` khớp `sha256`, `bytes` và số dòng trong manifest (120/120/30/30) — chỉ băm, không in nội dung câu hỏi. Lệnh chuẩn `freeze_splits --before-training` bị `PermissionError` ở `data/eval/v1`, nên chưa chạy được bằng đường chính thức; đã kiểm tra tương đương bằng băm (kiểm lại sau khắc phục vẫn đúng; snapshot Dev trong `outputs/day25/snapshot` cũng khớp). Không đọc Blind Test hay Release Adversarial.
 
-Kiểm tra cuối tại máy sau khắc phục: **844/844 pytest đạt** (816 trước khắc phục; 742 test nền D23 vẫn đạt trong bộ đầy đủ), **Ruff sạch** trên `configs src api app tests`, `git diff --check` sạch. Còn một cảnh báo pytest `Unknown config option: cache_dir` có từ trước.
+Kiểm tra cuối tại máy sau khắc phục: **848/848 pytest đạt** (816 trước khắc phục; 742 test nền D23 vẫn đạt trong bộ đầy đủ), **Ruff sạch** trên `configs src api app tests`, `git diff --check` sạch. Còn một cảnh báo pytest `Unknown config option: cache_dir` có từ trước.
 
 ## 9. Phần chưa đạt và rủi ro còn mở
 
