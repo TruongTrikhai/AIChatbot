@@ -155,3 +155,7 @@ Chi tiết đầy đủ ở [báo cáo khắc phục vòng 2](audit_remediation_
 ## 10. Ngày 27 · Gate B vẫn đóng
 
 [Pilot Ngày 26](teacher_selection.md) chưa chọn được teacher để sinh hàng loạt. [Báo cáo kiểm tra mẫu âm](false_negative_audit.md) ghi nhận 60 câu dự thảo, 35 câu cách ly, 25 câu chờ người duyệt và 0 mẫu âm được xác nhận. Rà AI đã chuyển 12 cặp sang nhóm thay thế hoặc bổ trợ. Chưa đủ điều kiện huấn luyện dense hoặc reranker. Không dùng CU trong Ngày 27.
+
+## 11. Ngày 28 · Gate B cho embedding đóng
+
+[Kiểm tra lại và quyết định](dense_gate_d28.md) cùng [số liệu Dev](dense_gate_d28.json) xác nhận chưa có mẫu âm được người duyệt xác nhận. Hợp hai nguồn đủ 75/93 câu trước khi cắt còn 25 đoạn, sau đó đủ 62/93. Tăng độ sâu dense từ 40 lên 80 hoặc 160 vẫn giữ nguyên 62 câu đủ bộ ở ngưỡng 25. Giữ BGE-M3 gốc và BM25 độc lập. Bỏ qua pilot, fine-tune và lập lại chỉ mục. E7 chưa chạy. Ngày 28 dùng 0 CU. Quyết định về reranker dành cho Ngày 29.

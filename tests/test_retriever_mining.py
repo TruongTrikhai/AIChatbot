@@ -154,3 +154,42 @@ def test_group_screen_propagates_duplicate(monkeypatch):
     m.screen(s, ["test", "different"], unit)
     assert all(r["duplicate_flags"] == ["d17_cosine"] for r in s)
     assert s[0]["scenario_group_id"] == s[1]["scenario_group_id"]
+
+
+def test_duplicate_review_decision_rejected(tmp_path):
+    path = tmp_path / "review.json"
+    path.write_text('{"decisions":{"case":{"decision":"related","decision":"wrong_subject"}}}')
+    with pytest.raises(ValueError, match="Repeated"):
+        m.read_review(path)
+
+
+@pytest.mark.parametrize("change", ["omit", "alternate", "role", "extract", "heldout", "duplicate"])
+def test_invalid_sheet_cannot_promote_a_candidate(change):
+    sheet = example()
+    row = sheet["items"][0]
+    if change == "omit":
+        row["source_version_ids"].remove("X_D2_v1")
+    elif change == "alternate":
+        row["acceptable_alternative_evidence_sets"] = []
+    elif change == "role":
+        row["supporting_version_ids"].append("X_D2_v1")
+    elif change == "extract":
+        row["candidate"]["chunk_id"] = "X_D4_v1_c01"
+    elif change == "heldout":
+        vid = m.read(m.CONFIG)["heldout_provisions"][0] + "_K1_v1"
+        row["candidate"]["version_id"] = vid
+        sheet["extracts"][vid] = [{"chunk_id": vid + "_c01"}]
+    else:
+        sheet["items"].append(deepcopy(row))
+    with pytest.raises(ValueError):
+        m.triplets(sheet, {}, signed(sheet))
+
+
+def test_batch_mask_checks_review_and_rejects_duplicate_ids():
+    sheet = example()
+    rows = m.triplets(sheet, {}, signed(sheet))
+    with pytest.raises(ValueError, match="Duplicate"):
+        m.batch_mask([rows[0], deepcopy(rows[0])], {})
+    rows[0]["human_review"]["decision"] = "related"
+    with pytest.raises(ValueError, match="allowlist"):
+        m.batch_mask(rows, {})

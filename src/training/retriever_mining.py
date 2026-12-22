@@ -17,7 +17,7 @@ from src.rag import bm25, dense
 from src.rag.vector_store import rank
 from src.training.teacher_pilot import DOCS, SCENARIOS, digest, freeze, read
 from src.utils.check_e6a import encode
-from src.utils.check_holdout import CONFIG, training_pool
+from src.utils.check_holdout import CONFIG, is_heldout, training_pool
 from src.utils.compute_logger import ComputeRunRecord, append_run, load_runs
 from src.utils.freeze_splits import verify_inputs
 from src.utils.split_audit import MODEL, key
@@ -112,6 +112,10 @@ def index_sources(rows, graph):
         ):
             raise ValueError(f"Invalid provenance or overlapping versions: {vid}")
         by_id[vid].append(r)
+    return active, dict(by_id), article_references(graph)
+
+
+def article_references(graph):
     refs = defaultdict(set)
     for vid, edges in graph.outgoing.items():
         for edge in edges:
@@ -120,7 +124,7 @@ def index_sources(rows, graph):
                 a, b = article(vid), article(target)
                 refs[a].add(b)
                 refs[b].add(a)
-    return active, dict(by_id), refs
+    return refs
 
 
 def resolve(seed, active):
@@ -201,8 +205,27 @@ def screen(items, qs, embedding):
         )
 
 
+def evidence_ids(row):
+    """Reconstruct the protected set instead of trusting the materialized list."""
+    groups = row["required_evidence_sets"]
+    supporting = row["supporting_version_ids"]
+    if (
+        not groups
+        or groups[1:] != row["acceptable_alternative_evidence_sets"]
+        or any(not g or len(g) != len(set(g)) for g in groups)
+        or len({frozenset(g) for g in groups}) != len(groups)
+        or len(supporting) != len(set(supporting))
+    ):
+        raise ValueError("Invalid D27 evidence groups")
+    positive = set().union(*groups)
+    protected = positive.union(supporting)
+    if positive.intersection(supporting) or sorted(protected) != row["source_version_ids"]:
+        raise ValueError("Inconsistent D27 evidence roles")
+    return protected
+
+
 def exclusions(row, refs):
-    protected = set(row["source_version_ids"])
+    protected = evidence_ids(row)
     family = {article(v) for v in protected}
     related = set().union(*(refs.get(a, set()) for a in family))
 
@@ -339,6 +362,16 @@ def cohort(sheet):
     return [r for r in sheet["items"] if not r["duplicate_flags"]]
 
 
+def read_review(path):
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("Repeated review key")
+        return result
+
+    return json.loads(path.read_bytes(), object_pairs_hook=unique)
+
+
 def human_labels(sheet, record):
     """Only complete, explicitly attributed, packet-specific decisions are importable."""
     if record.get("sheet_sha256") != digest(sheet) or record.get("independent_review") is not True:
@@ -346,12 +379,13 @@ def human_labels(sheet, record):
     reviewer = record.get("reviewer")
     if not isinstance(reviewer, str) or len(reviewer.strip()) < 2:
         raise ValueError("Reviewer required")
-    decisions = record["decisions"]
-    if set(decisions) != {r["sample_id"] for r in cohort(sheet)}:
+    decisions = record.get("decisions")
+    if not isinstance(decisions, dict) or set(decisions) != {r["sample_id"] for r in cohort(sheet)}:
         raise ValueError("Incomplete or quarantined review")
     for item in decisions.values():
         if (
-            item.get("decision")
+            not isinstance(item, dict)
+            or item.get("decision")
             not in {"wrong_subject", "wrong_contract", "related", "uncertain", "bad_evidence"}
             or not isinstance(item.get("reason"), str)
             or len(item["reason"].strip()) < 8
@@ -361,10 +395,25 @@ def human_labels(sheet, record):
 
 
 def triplets(sheet, refs, record=None):
+    if len({r["sample_id"] for r in sheet["items"]}) != len(sheet["items"]):
+        raise ValueError("Duplicate sample ID")
+    roots = read(CONFIG)["heldout_provisions"]
     labels = {} if record is None else human_labels(sheet, record)
     result = []
     for r in sheet["items"]:
         v = r["candidate"]["version_id"]
+        for vid in [v, *r["source_version_ids"]]:
+            parts = sheet["extracts"].get(vid)
+            if (
+                is_heldout(vid, roots)
+                or not parts
+                or any(not c["chunk_id"].startswith(vid + "_") for c in parts)
+            ):
+                raise ValueError("Held-out or mismatched extract")
+        if "chunk_id" in r["candidate"] and r["candidate"]["chunk_id"] not in {
+            c["chunk_id"] for c in sheet["extracts"][v]
+        }:
+            raise ValueError("Candidate chunk mismatch")
         if exclusions(r, refs)(v) or r["ai_status"] not in {"ambiguous", "likely_negative"}:
             raise ValueError("Unsafe candidate")
         label = labels.get(r["sample_id"])
@@ -411,11 +460,18 @@ def batch_mask(rows, refs):
         candidate = r["candidate"]["version_id"]
         allowed = r["confirmed_negative_version_ids"]
         blocked = exclusions(r, refs)
-        if allowed and (
-            allowed != [candidate]
-            or blocked(candidate)
-            or r["duplicate_flags"]
-            or r["review_status"] != "confirmed_negative"
+        if r["sample_id"] in mask:
+            raise ValueError("Duplicate batch sample ID")
+        confirmed = r["review_status"] == "confirmed_negative"
+        if allowed != ([candidate] if confirmed else []) or (
+            confirmed
+            and (
+                blocked(candidate)
+                or r["duplicate_flags"]
+                or not r.get("reviewer")
+                or (r.get("human_review") or {}).get("decision")
+                not in {"wrong_subject", "wrong_contract"}
+            )
         ):
             raise ValueError("Invalid negative allowlist")
         mask[r["sample_id"]] = [v in allowed for v in columns]
@@ -501,5 +557,5 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--human-review", type=Path)
     args = cli.parse_args()
-    report = export(*mine(), record=read(args.human_review) if args.human_review else None)
+    report = export(*mine(), record=read_review(args.human_review) if args.human_review else None)
     print(json.dumps(report, indent=2, ensure_ascii=False))
