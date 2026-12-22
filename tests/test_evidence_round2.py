@@ -264,3 +264,38 @@ def test_l4_gate_relevance_skips_pure_transcription_but_blocks_application():
         target_text=lambda vid: condition["verbatim_text"],
     )
     assert not application.ok and application.reason_code == "missing_condition_basis"
+
+
+def test_prohibition_heading_precedes_list_item():
+    parent = row(["Điều 209"], "Điều 209. Các hành vi bị nghiêm cấm")
+    child = row(["Điều 209", "Khoản 1"], "1. Cầm cố hồ sơ bảo hiểm.", parent=parent["provision_id"])
+    result = verify([parent, child], child, question="Có được cầm cố hồ sơ bảo hiểm không?")
+    assert result.ok
+    assert [c.claim_text for c in result.claims] == [
+        parent["verbatim_text"],
+        child["verbatim_text"],
+    ]
+    assert not verify([child], child).ok
+
+
+def test_verbatim_quote_does_not_cover_a_different_scope():
+    quote = row(["Điều 210"], "1. Khi nghỉ hằng năm, người lao động được tạm ứng lương.")
+    for question in (
+        "Tôi làm khoán thì được tạm ứng lương thế nào?",
+        "Hợp đồng thử việc cần ghi những nội dung nào?",
+    ):
+        result = verify([quote], quote, question=question)
+        assert not result.ok and result.reason_code == "question_scope_mismatch"
+        assert not result.claims
+
+
+def test_restricted_scope_accepts_equivalent_worker_description_but_not_negation():
+    parent = row(["Điều 211"], "Điều 211. Chính sách cho lao động là người khuyết tật")
+    child = row(["Điều 211", "Khoản 1"], "1. Hỗ trợ đào tạo.", parent=parent["provision_id"])
+    for status, eligible in [
+        ("là người lao động khuyết tật", True),
+        ("không phải là người lao động khuyết tật", False),
+        ("là người lao động", False),
+    ]:
+        result = verify([parent, child], child, question=f"Tôi {status}, được hỗ trợ gì?")
+        assert result.ok == eligible

@@ -177,7 +177,11 @@ def parse(text: str, today: date, previous: Facts, *, overtime=False, calculatio
         put("worker_group", m[0], m)
     for m in REGION.finditer(s):
         put("work_region", {"i": 1, "ii": 2, "iii": 3, "iv": 4}.get(m[1]) or int(m[1]), m)
+    leave_turn = calculation == "annual_leave" or re.search(r"phép năm|nghỉ (?:hằng|hàng) năm", s)
     for m in TENURE.finditer(s):
+        if leave_turn:
+            # Credited months and completed years are different leave slots.
+            continue
         months = int(m[1]) * (12 if m[2] == "năm" else 1) + int(m[3] or 0)
         put("tenure_months", months if not m[3] or (m[2] == "năm" and int(m[3]) < 12) else None, m)
     for m in SALARY.finditer(s):
@@ -211,7 +215,7 @@ def parse(text: str, today: date, previous: Facts, *, overtime=False, calculatio
         for obs in extraction.observations:
             put(obs.name, obs.value, _Span(obs.start, obs.stop), "")
         errors.update(extraction.ambiguous)
-    if calculation == "annual_leave" or re.search(r"phép năm|nghỉ (?:hằng|hàng) năm", s):
+    if leave_turn:
         extraction = extract_annual_leave(s)
         for obs in extraction.observations:
             put(obs.name, obs.value, _Span(obs.start, obs.stop), "")

@@ -898,3 +898,50 @@ def test_natural_responses_do_not_leak_internal_reason_codes(chunks):
     assert "ngoài phạm vi" in out.user_reply
     esc = pipeline.run("Tôi bị đuổi việc, chứng cứ mâu thuẫn, ai thắng kiện?", DAY)
     assert esc.action == "escalate" and "case_specific_evidence" not in esc.user_reply
+
+
+@pytest.mark.parametrize(
+    ("facts", "expected"),
+    [
+        ("đủ 12 tháng, chưa đủ 5 năm thâm niên", "12"),
+        ("đủ 12 tháng, thâm niên tại công ty 10 năm", "14"),
+        ("đủ 12 tháng, thâm niên tại công ty chưa đủ 5 năm", "12"),
+        ("đủ 12 tháng, chưa làm đủ 5 năm", "12"),
+        ("thâm niên 6 năm, đủ 12 tháng, không làm công việc nặng nhọc", "13"),
+        ("thâm niên 6 năm, đủ 12 tháng, tôi không phải người khuyết tật", "13"),
+        ("thâm niên 6 năm, đủ 12 tháng, không làm việc trong điều kiện đặc biệt nặng nhọc", "13"),
+        ("thâm niên 6 năm, không đủ 12 tháng, chỉ có 6 tháng được tính phép", "6.5"),
+        ("thâm niên 6 năm, chưa đủ 12 tháng, tôi chỉ làm 6 tháng", "6.5"),
+    ],
+)
+def test_leave_negation_and_duration_in_both_flows(chunks, facts, expected):
+    bot = _pipeline(chunks)
+    text = "Tính phép năm. Tôi làm công việc bình thường, " + facts + "."
+    sessions = bot.conversations()
+    key = sessions.open("test")
+    for result in (bot.run(text, DAY), bot.run_turn(sessions, "test", key, text, DAY)):
+        assert _calc_outcome(result) == ("calculate", expected)
+        assert result.calculation.inputs["category"] == "normal"
+
+
+@pytest.mark.parametrize(
+    ("suffix", "expected"),
+    [
+        ("Trước đó tôi tăng ca 0 giờ ban ngày.", ("calculate", "200000")),
+        (
+            "Trước đó tôi không nghĩ mình đã tăng ca ban ngày.",
+            ("clarify", ("prior_daytime_overtime",)),
+        ),
+        (
+            "Trước đó đồng nghiệp tôi đã tăng ca ban ngày còn tôi thì không.",
+            ("clarify", ("prior_daytime_overtime",)),
+        ),
+    ],
+)
+def test_overtime_subject_zero_and_uncertainty(chunks, suffix, expected):
+    bot = _pipeline(chunks)
+    sessions = bot.conversations()
+    key = sessions.open("test")
+    text = BASE_NIGHT + " " + suffix
+    for result in (bot.run(text, DAY), bot.run_turn(sessions, "test", key, text, DAY)):
+        assert _calc_outcome(result) == expected

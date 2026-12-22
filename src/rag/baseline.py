@@ -97,9 +97,99 @@ SYSTEM = (
 )
 
 
+def selection_payload(plan, candidates, *, dialogue=False):
+    return dict(
+        question=plan.query.rewritten_query if dialogue else plan.query.original_query,
+        applicable_date=plan.applicable_date.isoformat(),
+        passages={cid: row["verbatim_text"] for cid, row in candidates.items()},
+        previous_error=None,
+    )
+
+
+def fit_candidates(plan, candidates, count, budget=3500, *, dialogue=False):
+    ordered = dict(candidates)
+    while ordered:
+        payload = selection_payload(plan, ordered, dialogue=dialogue)
+        if count(SYSTEM + json.dumps(payload, ensure_ascii=False)) <= budget:
+            break
+        ordered.popitem()
+    return ordered
+
+
+def _transition_review(plan):
+    text = normalize(plan.scope_question or plan.query.original_query)
+    if "chuyển tiếp" not in text:
+        return False
+    # In a reassignment question the verb can mean continuing to move a worker.
+    # Explicit legal transition language always takes precedence.
+    if re.search(r"\b(?:điều khoản|quy định|chế độ|quy tắc|điều kiện) chuyển tiếp\b", text):
+        return True
+    reassignment = re.search(r"\b(?:điều chuyển|chuyển (?:sang |làm )?công việc khác)\b", text)
+    continued = re.search(
+        r"\b(?:công ty|doanh nghiệp|người sử dụng lao động|điều) chuyển tiếp\b", text
+    )
+    return not (reassignment and continued)
+
+
+def selection_candidates(plan, rows, store, expander, manifest, *, expand=True, dialogue=False):
+    """Apply the same source checks, expansion and prompt budget in serving and Dev."""
+    from src.rag.vector_store import Hit
+
+    if not plan.exact_lookup and _transition_review(plan):
+        return {}, None, "transition_requires_review"
+    when = plan.applicable_date
+    query_date = plan.timing.query_date
+    expansion = None
+    rows = list(rows)
+    if any(store.chunks.get(row["chunk_id"]) != row for row in rows):
+        return {}, None, "source_mismatch"
+    if expand and rows and isinstance(getattr(expander, "graph", None), DatedGraph):
+        if any(not expander.graph.effective(row["version_id"], when) for row in rows):
+            return {}, None, "inactive_version"
+        expansion = expander.expand(
+            [Hit(row, 1.0, {}, {}) for row in rows], when, max_hops=1, budget=1200, **plan.filters
+        )
+        rows.extend(expansion.chunks)
+    docs = {d.doc_number: d for d in manifest.get_effective_documents(when)}
+    candidates = {}
+    required_topics = set(plan.required_topics)
+    reason = "insufficient_evidence"
+    for row in rows:
+        if store.chunks.get(row["chunk_id"]) != row:
+            return {}, expansion, "source_mismatch"
+        doc = docs.get(row["doc_number"])
+        if plan.excluded_topics and doc and set(plan.topics).isdisjoint(doc.topics):
+            continue
+        if doc and len(plan.topics) > 1 and not required_topics.issubset(doc.topics):
+            reason = "incomplete_topic_coverage"
+            continue
+        if not doc or doc.official_source_url != row["source_url"]:
+            reason = "source_mismatch"
+            continue
+        if (
+            doc.is_stale(query_date, manifest.stale_after_days)
+            or doc.last_verified_at.isoformat() != row["last_verified_at"]
+        ):
+            reason = "stale_source"
+            continue
+        candidates[row["chunk_id"]] = row
+
+    if candidates:
+        candidates = fit_candidates(plan, candidates, expander.count, dialogue=dialogue)
+        if not candidates:
+            reason = "context_budget"
+    return candidates, expansion, reason
+
+
 class Baseline:
     def __init__(
-        self, store, expander, generate: Callable[[list, dict], str], *, router=None, calculator=None
+        self,
+        store,
+        expander,
+        generate: Callable[[list, dict], str],
+        *,
+        router=None,
+        calculator=None,
     ):
         self.store = store
         self.expander = expander
@@ -182,6 +272,8 @@ class Baseline:
 
         if not plan.needs_evidence:
             return finish(plan.action, plan.reason)
+        if when is None:
+            return finish("clarify", "missing_or_ambiguous_date", missing_facts=("event_date",))
         text = normalize(question)
         if facts.transition is not None:
             if (
@@ -227,7 +319,7 @@ class Baseline:
             )
             return finish("answer", guidance.reason, claims=claims, **metadata)
         explicit_quote = plan.exact_lookup and bool(re.match(r"^(?:trích|cho xem|đọc)\b", text))
-        if not explicit_quote and "chuyển tiếp" in text:
+        if not explicit_quote and _transition_review(plan):
             return finish("abstain", "transition_requires_review")
         if not explicit_quote and re.search(
             r"(?:nộp|gửi) hồ sơ.*(?:chưa có quyết định|chưa được giải quyết|đang chờ quyết định)",
@@ -286,29 +378,15 @@ class Baseline:
         if not rows:
             return finish("abstain", "insufficient_evidence")
 
-        manifest = self.router.manifest
-        docs = {d.doc_number: d for d in manifest.get_effective_documents(when)}
-        candidates = {}
-        reason = "insufficient_evidence"
-        for row in rows:
-            if self.store.chunks.get(row["chunk_id"]) != row:
-                return finish("abstain", "source_mismatch")
-            doc = docs.get(row["doc_number"])
-            if plan.excluded_topics and doc and set(plan.topics).isdisjoint(doc.topics):
-                continue
-            if doc and len(plan.topics) > 1 and not set(plan.topics).issubset(doc.topics):
-                reason = "incomplete_topic_coverage"
-                continue
-            if not doc or doc.official_source_url != row["source_url"]:
-                reason = "source_mismatch"
-                continue
-            if (
-                doc.is_stale(query_date, manifest.stale_after_days)
-                or doc.last_verified_at.isoformat() != row["last_verified_at"]
-            ):
-                reason = "stale_source"
-                continue
-            candidates[row["chunk_id"]] = row
+        candidates, _, reason = selection_candidates(
+            plan,
+            rows,
+            self.store,
+            self.expander,
+            self.router.manifest,
+            expand=not isinstance(hits, Lookup),
+            dialogue=dialogue,
+        )
 
         if explicit_quote and len(candidates) == 1:
             row = next(iter(candidates.values()))
@@ -324,17 +402,13 @@ class Baseline:
                     source_url=row["source_url"],
                     transition_citations=claim.citations,
                 )
-        if "chuyển tiếp" in text:
+        if _transition_review(plan):
             return finish("abstain", "transition_requires_review")
         for _ in range(2):
             if not candidates:
                 break
-            payload = dict(
-                question=plan.query.rewritten_query if dialogue else plan.query.original_query,
-                applicable_date=when.isoformat(),
-                passages={cid: r["verbatim_text"] for cid, r in candidates.items()},
-                previous_error=attempts[-1] if attempts else None,
-            )
+            payload = selection_payload(plan, candidates, dialogue=dialogue)
+            payload["previous_error"] = attempts[-1] if attempts else None
             user = json.dumps(payload, ensure_ascii=False)
             if self.expander.count(SYSTEM + user) > 3500:
                 return finish("abstain", "context_budget")
@@ -384,7 +458,7 @@ class Baseline:
             self.expander,
             self.calculator.gate,
             self.router.manifest,
-            question=plan.query.original_query,
+            question=plan.scope_question or plan.query.original_query,
             facts=plan.facts,
         )
         if not result.ok:

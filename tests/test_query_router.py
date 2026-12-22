@@ -298,3 +298,42 @@ def test_router_round2_avoids_overclarifying_and_handles_domains(router):
         "Giới hạn nghỉ tối đa trong năm cho một con là bao nhiêu ngày?",
         DAY,
     ).action == "answer"
+
+def test_validity_question_resolves_date_before_retrieving():
+    from datetime import date
+
+    from src.rag.query_router import QueryRouter
+
+    plan = QueryRouter().route(
+        "Từ ngày 01/01/2026, Nghị định 28/2015/NĐ-CP còn hiệu lực không?",
+        date(2026, 12, 20),
+    )
+    assert plan.action == "answer"
+    assert plan.needs_evidence and plan.applicable_date == date(2026, 1, 1)
+
+
+def test_local_scope_keeps_facts_from_excluded_tax_clause():
+    from datetime import date
+
+    from src.rag.query_router import QueryRouter
+
+    text = "Tôi là chủ hộ kinh doanh nộp thuế theo phương pháp kê khai. Tôi thuộc diện BHXH bắt buộc không?"
+    plan = QueryRouter().route(text, date(2026, 12, 20))
+    assert plan.scope_question == text
+    assert "thuế" not in plan.query.original_query
+
+
+def test_context_is_retained_but_separate_requests_still_require_both_topics():
+    from src.rag.query_router import QueryRouter
+
+    router = QueryRouter()
+    focus = router.route("Tôi đã ký hợp đồng lao động. Quy định về lương tối thiểu là gì?", DAY)
+    assert set(focus.topics) == {"contract_probation", "wage_overtime"}
+    assert focus.required_topics == ("wage_overtime",)
+    for text in (
+        "Tôi muốn hỏi về lương. BHXH bắt buộc ra sao?",
+        "Tôi được trả lương thế nào? BHXH bắt buộc ra sao?",
+        "Tôi có hợp đồng lao động. Tôi muốn hỏi về lương và BHXH?",
+    ):
+        plan = router.route(text, DAY)
+        assert len(plan.topics) >= 2 and plan.required_topics == plan.topics

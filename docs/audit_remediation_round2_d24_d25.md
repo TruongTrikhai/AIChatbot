@@ -98,7 +98,7 @@ Còn 4 câu `answer` bị `clarify` do mơ hồ ngày (2 mốc ngày, ngày lễ
 
 ### 3.3 Ablation E2E trên toàn bộ 120 Dev (điểm AI tạm thời, `human_approved=0`)
 
-| Nhánh | Thành công | Overall | Action Acc | Answer Cov | Answer Corr | False Support | False Reject | Abstain | Router (A/D/E) |
+| Nhánh | Thành công | Overall | Action Acc | Answer Cov | Answer Corr | Answer Risk | False Refusal | Abstain | Router (A/D/E) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | R0 lịch sử | 1/120 | 0,83% | 10,00% | 1,67% | 50,00% | 50,00% | 60,22% | 56,67% | 56,7/75,8/60,8% |
 | R1 router + phản hồi trực tiếp | 28/120 | 23,33% | 26,67% | 4,17% | 80,00% | 20,00% | 88,17% | 72,50% | 96,7/94,2/96,7% |
@@ -107,7 +107,7 @@ Còn 4 câu `answer` bị `clarify` do mơ hồ ngày (2 mốc ngày, ngày lễ
 | **R4 đầy đủ** | **83/120** | **69,17%** | **93,33%** | **70,83%** | **69,41%** | **30,59%** | **4,30%** | **7,50%** | **96,7/94,2/96,7%** |
 
 - R4 có 59 A, 24 C, 26 W, 11 Q; 83 thành công gồm 57 answer, 12 clarify, 6 out_of_scope, 3 abstain, 3 escalate, 2 calculate. 26 W là câu đã trả lời nhưng nội dung chưa đủ/sai ý phụ (ví dụ thiếu ngữ cảnh điều khoản cha hoặc chọn đoạn liên quan nhưng chưa trả lời trực tiếp); 11 Q gồm 4 clarify ngày, 4 abstain đúng/thiếu nội dung, 2 abstain generic và 1 clarify generic.
-- R4 Calculator Accuracy 2/2; Clarification Quality 12/13; Citation Validity 0,976 (81/83 câu trả lời có trích dẫn được kiểm chứng; 2 câu còn lại là nhánh trả lời trực tiếp/không trích dẫn); Evidence Completeness trên câu trả lời 49,41% so với bộ căn cứ vàng (một số câu đạt nội dung pháp lý nhưng không trùng bộ version vàng hoặc còn thiếu version cha/con).
+- Đính chính sau audit vòng 2. R4 có 85 câu trả lời, 83 câu mang mã `verified_*` và 2 câu tính toán. Tỷ lệ 83/85 (97,65%) chỉ đếm mã trạng thái. Bộ căn cứ đầy đủ ở 42/85 câu (49,41%). Calculator Accuracy 2/2 và Clarification Quality 12/13. [Báo cáo sau sửa](remediation_d24_d25_round3.md) tách riêng kiểm tra nguồn và mức độ đầy đủ.
 - Chuyển trạng thái so với R0: R4 `before_wrong_after_correct=82`, `both_correct=1`, `both_wrong=37`, `before_correct_after_wrong=0`. R4−R0 delta +68,33 điểm % (CI95 [59,82; 76,23]); R4−R1 +45,83 [36,84; 54,69]; R4−R2 +36,67 [28,18; 45,38]; R3−R0 +1,67 [0,00; 5,22]. R1−R2 −9,17 [-3,42; 22,03] (CI chứa 0).
 - Protocol: R0 khóa v1 kiểm tra đầy đủ protocol legacy; R1–R4 khóa v2 kiểm tra đủ 21 trường gồm system/task/retrieval/model revision/tokenizer revision/seed/context/batch/generation/prompt/schema; tham số dùng chung được so sánh riêng (khớp nhau). Đầu vào inference vật lý chỉ gồm `ngay_hoi`/`cau_hoi` (`outputs/remediation_round2_d24_d25/inputs.json`), nhãn chỉ đọc ở bước chấm sau khi khóa output.
 - Cache mới: 85 yêu cầu chọn đoạn (54 tái sử dụng từ cache cũ sau khi xác minh tương đương protocol hiệu lực theo payload/hash; 31 yêu cầu sinh mới). Không dùng cache khi payload/candidate/model/protocol lệch.
@@ -168,6 +168,8 @@ Toàn 34 ca: NLI graph đúng 31/34 (macro-F1 0,9055, false-support 0/26, false-
 Sẵn sàng ở mức **chuẩn bị pilot có rà soát thủ công** và tiếp tục sửa lỗi chất lượng câu trả lời; **chưa sẵn sàng mở Gate B, chưa sẵn sàng tự động nhận nhãn SFT bằng verifier/calculator, chưa sẵn sàng công bố chất lượng pháp lý**. Điều kiện trước khi mở Gate B/C: (1) người duyệt độc lập 56 nhãn verifier/nhãn claim-level và chốt ngưỡng trên Dev; (2) cải thiện hiển thị ngữ cảnh cha/điều khoản để giảm 26 câu W; (3) xử lý ACL để chạy `freeze_splits`; (4) tiếp tục đo lại có khóa đầu ra và báo cáo trung thực false-support/false-rejection.
 
 ## 8. Hướng dẫn tái lập cho Codex
+
+Các lệnh dưới đây ghi lại quy trình tại commit `e2f2541`. Với mã hiện tại, dùng [quy trình mới có bước review](remediation_d24_d25_round3.md).
 
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 -m pytest -q --tb=short

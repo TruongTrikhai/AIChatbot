@@ -100,6 +100,64 @@ def _failed(reason_code, level="L4", *, nodes=(), notes=(), review_urls=(), toke
     )
 
 
+# A selector may quote the right statute but a different legal situation.
+# These are applicability guards for extracts, not a semantic entailment score.
+_OPERATIVE_HEADING = re.compile(
+    r"\b(?:nghiêm cấm|bị cấm|không được|phạt tiền|hành vi vi phạm|phải thông báo|"
+    r"không áp dụng|được phép|không được phép|các trường hợp|quy định riêng)\b"
+)
+_SCOPE_TERMS = (
+    (r"\bthử việc\b", r"\bthử việc\b"),
+    (r"\b(?:làm khoán|lương khoán|giao khoán|theo khoán)\b", r"\bkhoán\b"),
+    (r"\bchủ hộ kinh doanh\b", r"\bchủ hộ kinh doanh\b"),
+    (r"\bphương pháp kê khai\b", r"\bkê khai\b"),
+    (r"\bcầm cố\b", r"\bcầm cố\b"),
+    (r"\b(?:phép năm|nghỉ (?:hằng|hàng) năm)\b", r"\b(?:phép năm|nghỉ (?:hằng|hàng) năm)\b"),
+    (r"\b(?:ghi|lập|có phải lập) biên bản\b", r"\bbiên bản\b"),
+    (r"\bthời hiệu\b", r"\bthời hiệu\b"),
+    (
+        r"\b(?:hưởng|trả|tính) (?:tiền )?(?:lương|mức) (?:làm thêm|tăng ca)\b",
+        r"\b(?:làm thêm|tăng ca)\b",
+    ),
+)
+_RESTRICTED_SCOPE = re.compile(
+    r"\b(?:giúp việc gia đình|người lao động cao tuổi|người lao động chưa thành niên|"
+    r"lao động là người khuyết tật|lao động là người nước ngoài)\b"
+)
+
+
+def _plain(text):
+    return " ".join(text.casefold().split())
+
+
+def _answers_scope(question, nodes):
+    """Reject known scope mismatches. Hidden citations cannot satisfy a user-facing answer."""
+    query = _plain(question or "")
+    if not query or re.match(r"^(?:trích|đọc|tra cứu|cho xem)\s+(?:nguyên văn\s+)?điều \d", query):
+        return True
+    visible = _plain(" ".join(n.row["verbatim_text"] for n in nodes if n.render))
+    primary = _plain(nodes[0].row["verbatim_text"])
+    if "chấm dứt hợp đồng" in query and "chấm dứt hợp đồng" not in visible:
+        return False
+    for node in nodes:
+        if node.relation == "parent":
+            scope = _RESTRICTED_SCOPE.search(_plain(node.row["verbatim_text"]))
+            if scope:
+                subject = re.escape(scope[0])
+                if scope[0] == "lao động là người khuyết tật":
+                    subject = r"(?:người|lao động(?: là người)?) khuyết tật"
+                if not re.search(rf"\b{subject}\b", query) or re.search(
+                    rf"\b(?:không|chưa) (?:phải )?(?:là )?(?:người )?{subject}\b", query
+                ):
+                    return False
+    if "một hợp đồng" in query and "nhiều hợp đồng" in primary:
+        return False
+    return all(
+        not re.search(trigger, query) or re.search(required, visible)
+        for trigger, required in _SCOPE_TERMS
+    )
+
+
 def _composite_judge(claim, question, facts, passages):
     quotes = [citation.quote.strip() for citation in claim.citations]
     if not quotes or not quotes[0]:
@@ -194,7 +252,7 @@ def verify_evidence(
     question = plan.query.original_query if question is None else question
     if type(when) is not date:
         return _failed("unresolved_date", "L2")
-    if primary_row.get("chunk_id") not in candidates and primary_row.get("chunk_id") not in store.chunks:
+    if primary_row.get("chunk_id") not in candidates:
         return _failed("not_retrieved", "L1")
     if store.chunks.get(primary_row["chunk_id"]) != primary_row:
         return _failed("source_mismatch", "L1")
@@ -362,22 +420,31 @@ def verify_evidence(
     if error:
         return _failed(error, "L1" if error != "evidence_token_budget" else "L4")
 
-    # Structural parent context is never treated as a missing legal exception.
+    # A point may depend on both its introductory clause and the article title.
+    # Read up to two ancestors, with the same date, source and token checks.
     parent_pid = graph.nodes.get(primary_vid, {}).get("parent_provision_id")
-    if parent_pid:
+    for depth in range(2):
+        if not parent_pid:
+            break
         active_parents = [
-            vid
-            for vid in graph.versions.get(parent_pid, ())
-            if graph.effective(vid, when)
+            vid for vid in graph.versions.get(parent_pid, ()) if graph.effective(vid, when)
         ]
-        if len(active_parents) == 1:
-            error = add_version(
-                active_parents[0], "parent", required=False, render=False
+        if len(active_parents) != 1 or active_parents[0] in seen_versions:
+            return _failed("missing_parent_context", nodes=nodes)
+        parent = active_parents[0]
+        parent_text = _plain(text_for_version(parent))
+        if not parent_text:
+            return _failed("missing_parent_context", nodes=nodes)
+        operative = bool(_OPERATIVE_HEADING.search(parent_text)) or (
+            depth == 0 and (
+                parent_text.endswith(":") or not parent_text.startswith("điều ")
+                or "nghỉ hằng năm" in parent_text or "nghỉ hàng năm" in parent_text
             )
-            if error and error != "over_budget_optional":
-                notes.append(("parent", error))
-        else:
-            notes.append(("parent", "missing_or_ambiguous_parent"))
+        )
+        error = add_version(parent, "parent", required=False, render=operative)
+        if error:
+            return _failed("missing_parent_context", nodes=nodes)
+        parent_pid = graph.nodes.get(parent, {}).get("parent_provision_id")
 
     # Active child provisions complete an enumerated parent clause.
     child_versions = []
@@ -625,6 +692,9 @@ def _verify_composite(
         key=lambda item: (RELATION_PRIORITY.get(item[1].relation, 99), item[0]),
     )
     ordered_nodes = tuple(node for _, node in ordered)
+    if not _answers_scope(question, ordered_nodes):
+        return _failed("question_scope_mismatch", "L3", nodes=ordered_nodes, notes=notes,
+                       tokens=tokens, steps=steps)
     citations = tuple(
         Citation(
             chunk_id=node.row["chunk_id"],
@@ -715,6 +785,7 @@ def _verify_composite(
     )
     render_nodes = [node for node in ordered_nodes if node.render] or [ordered_nodes[0]]
     claims = []
+    # Keep the primary as the verified claim, but read introductory material first.
     primary_claim = render_nodes[0]
     claims.append(
         CheckedClaim(
@@ -745,6 +816,14 @@ def _verify_composite(
                 level="L4",
             )
         )
+    intro = [i for i, node in enumerate(render_nodes) if node.relation == "parent"]
+    if intro:
+        # Parents were collected nearest first. Preserve chunk order within a version.
+        parents = list(dict.fromkeys(render_nodes[i].row["version_id"] for i in intro))
+        claims = [
+            claims[i] for vid in reversed(parents) for i in intro
+            if render_nodes[i].row["version_id"] == vid
+        ] + [c for i, c in enumerate(claims) if i not in intro]
     return EvidenceResult(
         True,
         reason_code,

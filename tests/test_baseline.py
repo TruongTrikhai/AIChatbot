@@ -19,7 +19,9 @@ QUERY = "Tôi hỏi về tiền lương thử việc."
 @pytest.fixture()
 def pipeline():
     doc = next(d for d in load_legal_manifest().documents if d.doc_number == "45/2019/QH14")
-    row = source(99, "Đây là câu thử nghiệm.", doc=doc.doc_number, start="2026-01-01")
+    row = source(
+        99, "Đây là câu thử nghiệm về tiền lương thử việc.", doc=doc.doc_number, start="2026-01-01"
+    )
     row.update(
         source_url=doc.official_source_url,
         last_verified_at=doc.last_verified_at.isoformat(),
@@ -38,7 +40,7 @@ def pipeline():
 def test_happy_path_uses_only_verified_text_and_metadata(pipeline):
     result = pipeline.run(QUERY, DAY)
     assert result.action == "answer"
-    assert result.answer == "Đây là câu thử nghiệm."
+    assert result.answer == "Đây là câu thử nghiệm về tiền lương thử việc."
     assert result.attempts == ("verified_extract",)
     assert result.temporal_scope == "document"
     assert Response.model_validate_json(result.model_dump_json()) == result
@@ -48,6 +50,28 @@ def test_happy_path_uses_only_verified_text_and_metadata(pipeline):
     assert checked.claim_text == checked.citations[0].quote
     assert pipeline.expander.expand.call_args.kwargs == dict(budget=1200, max_hops=1)
     assert not result.model_copy(update={"action": "abstain"}).answer
+
+
+def test_work_reassignment_and_transition_provisions_are_distinct(pipeline):
+    from src.rag.baseline import selection_candidates
+
+    work = "Tôi bị chuyển sang công việc khác. Công ty chuyển tiếp có cần tôi đồng ý không?"
+    legal = work + " Có quy định chuyển tiếp không?"
+    for question, review in [(work, False), (legal, True)]:
+        plan = pipeline.router.route(question, DAY)
+        assert plan.action == "answer"
+        candidates, _, reason = selection_candidates(
+            plan,
+            list(pipeline.store.chunks.values()),
+            pipeline.store,
+            pipeline.expander,
+            pipeline.router.manifest,
+        )
+        assert (reason == "transition_requires_review") == review
+        assert bool(candidates) != review
+        result = pipeline.run(question, DAY)
+        assert (result.reason_code == "transition_requires_review") == review
+    assert pipeline.generate.call_count == 1
 
 
 def test_exact_bypasses_ranking(pipeline):

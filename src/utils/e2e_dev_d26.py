@@ -22,7 +22,11 @@ import time
 from urllib.request import ProxyHandler, Request, build_opener
 
 from src.rag import bm25
-from src.rag.baseline import Baseline
+from src.rag.baseline import (
+    Baseline,
+    selection_candidates,
+    selection_payload as _selection_payload,
+)
 from src.rag.conversation import clarification
 from src.rag.query_router import QueryRouter
 from src.training import dev_generate, evaluator
@@ -494,34 +498,6 @@ def _active(chunk, when):
     return start <= when.toordinal() < stop
 
 
-def _selection_payload(plan, candidates):
-    payload = dict(
-        question=plan.query.original_query,
-        applicable_date=plan.applicable_date.isoformat(),
-        passages={cid: row["verbatim_text"] for cid, row in candidates.items()},
-        previous_error=None,
-    )
-    return payload
-
-
-def _fit_candidates(plan, candidates, count, budget=3500):
-    """Keep the reranked seeds first; trim only the tail if the selector prompt is too long."""
-    from src.rag.baseline import SYSTEM
-    import json as _json
-
-    ordered = dict(candidates)
-    while ordered:
-        payload = _selection_payload(plan, ordered)
-        user = _json.dumps(payload, ensure_ascii=False)
-        if count(SYSTEM + user) <= budget:
-            break
-        last = next(reversed(ordered))
-        if len(ordered) == 1:
-            break
-        del ordered[last]
-    return ordered
-
-
 def build_contexts(rows, store, expander, encoder, rerank_scorer, router=None):
     """Small deterministic helper used by tests; real phases use prepare_phase."""
     router = router or QueryRouter()
@@ -577,15 +553,13 @@ def build_contexts(rows, store, expander, encoder, rerank_scorer, router=None):
                 key=lambda hit: -hit.score,
             )
             seed = scored[:5]
-            expansion = expander.expand(
-                seed, plan.applicable_date, max_hops=1, budget=1200, **plan.filters
+            candidates, _, reason = selection_candidates(
+                plan, [hit.chunk for hit in seed], store, expander, router.manifest
             )
-            candidates = {hit.chunk["chunk_id"]: hit.chunk for hit in seed}
-            for row in expansion.chunks:
-                if plan.excluded_topics and set(plan.topics).isdisjoint(row["topic_tags"]):
-                    continue
-                candidates.setdefault(row["chunk_id"], row)
-            candidates = _fit_candidates(plan, candidates, expander.count)
+            entry["trace"].update(
+                seed_ids=[hit.chunk["chunk_id"] for hit in seed],
+                lookup_reason=None if candidates else reason,
+            )
             entry["candidates"] = list(candidates)
         contexts.append(entry)
     return records, plans, contexts
@@ -818,6 +792,7 @@ def _execute_row(entry, plan, store, expander, baseline, generate_cached, select
             meta["rule_id"] = result.rule_id
             meta["result"] = result.result
             meta["basis_ids"] = list(result.legal_basis_ids)
+            meta["citation_chunks"] = [b.chunk_id for b in result.basis]
             meta["reason_code"] = "calculated_" + result.rule_id
     elif plan.action == "answer" and plan.needs_evidence and entry["candidates"]:
         branch = "retrieval_generation_verifier"
@@ -866,11 +841,14 @@ def _execute_row(entry, plan, store, expander, baseline, generate_cached, select
                     {node.relation for node in verified.nodes}
                 )
                 meta["evidence_nodes"] = len(verified.nodes)
+                meta["citation_chunks"] = list(dict.fromkeys(
+                    cite.chunk_id for claim in verified.claims for cite in claim.citations
+                ))
     elif plan.action == "answer" and plan.needs_evidence and not entry["candidates"]:
         trace = entry.get("trace", {})
         status = trace.get("lookup_status")
-        reason = trace.get("lookup_reason") or plan.reason
-        branch = "exact_lookup"
+        reason = trace.get("lookup_reason") or "insufficient_evidence"
+        branch = "exact_lookup" if plan.exact_lookup else "retrieval_empty"
         if status == "clarify":
             text = user_text("clarify", reason)
         else:
@@ -879,8 +857,11 @@ def _execute_row(entry, plan, store, expander, baseline, generate_cached, select
     else:
         text = user_text(action, plan.reason)
         meta["reason_code"] = plan.reason
-    if branch == "direct":
-        latency_s = time.perf_counter() - started
+    # Cached inference wall time is distinct from execution of this replay.
+    meta["selector_latency_s"] = latency_s if branch == "retrieval_generation_verifier" else None
+    processing_s = time.perf_counter() - started
+    meta["post_retrieval_processing_s"] = processing_s
+    latency_s += processing_s
     output = dict(
         index=index,
         input_sha256=entry["input_sha256"],
@@ -1129,31 +1110,17 @@ def prepare_phase(rows=None):
                         )
                 scored = sorted(scored, key=lambda hit: -hit.score)
                 seed = scored[:5]
-                expansion = expander.expand(
-                    seed,
-                    plan.applicable_date,
-                    max_hops=1,
-                    budget=1200,
-                    **plan.filters,
+                candidates, expansion, reason = selection_candidates(
+                    plan, [h.chunk for h in seed], store, expander, router.manifest
                 )
-                candidates = {}
-                for hit in seed:
-                    row = store.chunks[hit.chunk["chunk_id"]]
-                    if not _active(row, plan.applicable_date):
-                        raise ValueError("Inactive reranked candidate")
-                    candidates[row["chunk_id"]] = row
-                for row in expansion.chunks:
-                    if not _active(row, plan.applicable_date):
-                        raise ValueError("Inactive expansion candidate")
-                    if store.chunks.get(row["chunk_id"]) != row:
-                        raise ValueError("Expansion candidate differs from store")
-                    if plan.excluded_topics and set(plan.topics).isdisjoint(row["topic_tags"]):
-                        continue
-                    candidates.setdefault(row["chunk_id"], row)
-                candidates = _fit_candidates(plan, candidates, expander.count)
+                if expansion is None:
+                    entry["trace"] = dict(branch="retrieve", lookup_reason=reason)
+                    contexts.append(entry)
+                    continue
                 entry["candidates"] = list(candidates)
                 entry["trace"] = dict(
                     branch="retrieve",
+                    lookup_reason=None if candidates else reason,
                     fused_candidates=len(hits),
                     reranked_seeds=len(seed),
                     seed_ids=[hit.chunk["chunk_id"] for hit in seed],

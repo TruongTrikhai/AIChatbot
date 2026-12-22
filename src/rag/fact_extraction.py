@@ -65,7 +65,7 @@ HYPOTHETICAL = re.compile(
 UNCERTAIN = re.compile(
     r"\b(?:có thể|có lẽ|chắc là|chắc có|hình như|không rõ|chưa rõ|"
     r"không biết|chưa biết|chưa xác định|không nhớ|chưa nhớ|không chắc|"
-    r"chưa chắc|phân vân)\b"
+    r"chưa chắc|phân vân|không nghĩ|không dám chắc)\b"
 )
 QUESTION_TAIL = re.compile(
     r"\b(?:phải\s+)?(?:không|chưa|đúng\s+không|phải\s+không)\s*$"
@@ -126,29 +126,20 @@ AMOUNT = re.compile(
     r"(\d{1,3}(?:[ .]\d{3})+|\d+(?:[.,]\d+)?)\s*"
     r"(triệu|tr|nghìn|ngàn|k|vnd|vnđ|đồng|đ|₫)(?!\w)"
 )
-LEAVE_MONTHS = re.compile(
-    r"\b(?:làm(?: việc)?(?: được| đủ)?|được tính|nguồn|phép năm)\s*(\d{1,2})\s*tháng\b"
-)
-EXPLICIT_MONTHS = re.compile(
-    r"\b(?:số tháng(?: làm việc| được tính)?|credited_months|thời gian làm việc)\s*"
-    r"(?:là|bằng|:)?\s*(\d{1,2})\s*tháng\b"
-)
 FULL_YEAR = re.compile(
     r"\b(?:đủ cả năm|đủ năm|trọn năm|trọn 12 tháng|đủ 12 tháng|cả năm nay|"
     r"trọn một năm|đủ một năm|12 tháng của năm)\b"
 )
 YEARS_COMPLETED = re.compile(
-    r"\b(?:thâm niên(?:\s+liên tục)?(?:\s+tại[^,.]+)?\s*(?:là|được)?\s*(\d+)\s*năm(?:\s*tròn)?|"
+    r"\b(?:thâm niên(?:\s+liên tục)?"
+    r"(?:\s+tại(?:(?!\b(?:không|chưa|chẳng|chả|dưới|gần|hơn|khoảng)\b)[^\d,.;]){1,70})?"
+    r"\s*(?:là|được)?\s*(\d+)\s*năm(?:\s*tròn)?|"
     r"làm(?: việc)?(?:\s+liên tục)?(?:\s+đủ)?\s*(\d+)\s*năm(?:\s+tròn)?|"
     r"đủ\s*(\d+)\s*năm(?:\s+tròn)?(?:\s+làm việc)?|"
     r"(\d+)\s*năm\s*(?:tròn|làm việc|liên tục))\b"
 )
 SENIORITY_DAYS = re.compile(
     r"\b(?:thâm niên|tăng thêm|thêm)\s*(?:là|được)?\s*(\d{1,2})\s*ngày\b"
-)
-CATEGORY_SPECIAL_NEG = re.compile(
-    r"\b(?:không|chưa|chẳng)\s*(?:phải|thuộc|nằm trong)?\s*"
-    r"(?:nhóm|loại|diện)?\s*đặc biệt(?:\s+nặng nhọc)?\b"
 )
 CATEGORY_SPECIAL = re.compile(
     r"\b(?:đặc biệt nặng nhọc(?:,\s*độc hại(?:,\s*nguy hiểm)?)?|"
@@ -266,6 +257,31 @@ def _negative_prefix(text, low, start):
     # A negation belongs to this action only when it starts in the same clause
     # after any preceding action/time cue boundary.
     return bool(NEGATION.search(prefix))
+
+
+OTHER_WORKER = re.compile(
+    r"\b(?:đồng nghiệp|bạn (?:tôi|của tôi)|người khác|nhân viên khác|chồng tôi|vợ tôi)\b"
+)
+
+
+def _prior_action_value(text, action, low, stop, negated):
+    """Keep duration and actor attached to the prior action, not the current shift."""
+    prefix = text[low:action.start()]
+    if OTHER_WORKER.search(prefix):
+        return None, "unknown_worker"
+    duration = HOURS_AFTER.match(text, action.start(), stop)
+    if not duration:
+        duration = next(
+            (m for m in HOURS_BEFORE.finditer(text, low, action.end()) if m.end() == action.end()),
+            None,
+        )
+    if duration:
+        hours = Decimal(duration[1].replace(",", "."))
+        if not hours:
+            return (None, "conflict") if negated else (False, "zero_hours")
+        if negated or not bounded_positive_decimal(hours):
+            return None, "uncertain_duration"
+    return not negated, "definite"
 
 
 def extract_overtime(text: str, *, context: bool = False) -> OvertimeExtraction:
@@ -431,7 +447,7 @@ def extract_overtime(text: str, *, context: bool = False) -> OvertimeExtraction:
                 elif uncertain:
                     value, reason = None, "uncertain"
                 else:
-                    value, reason = (not negated), "definite"
+                    value, reason = _prior_action_value(text, action, low, sentence_stop, negated)
                 prior_events.append(
                     _Event(
                         True,
@@ -790,124 +806,92 @@ class LeaveExtraction:
     context: dict = field(default_factory=dict)
 
 
+_LEAVE_NEGATIVE = re.compile(
+    r"\b(?:không|chưa|chẳng|chả)(?! chỉ\b)(?:\s+(?:phải|là|được|có|làm|việc|trong|"
+    r"thuộc|nhóm|loại|diện|nghề|công|điều|kiện|đủ|tròn|một|người|lao|động)){0,9}\s*$"
+)
+_MONTHS = re.compile(r"\b(\d{1,2})\s*tháng\b")
+
+
+def _denied(text, start):
+    return bool(_LEAVE_NEGATIVE.search(text[max(0, start - 85) : start]))
+
+
 def extract_annual_leave(text: str) -> LeaveExtraction:
     text = " ".join(text.casefold().split())
     observations = []
     spans = []
     ambiguous = set()
-    context = {}
 
-    if FULL_YEAR.search(text) or re.search(r"\btrọn\s+12\s+tháng\b", text):
-        observations.append(
-            Observation("credited_months", 12, FULL_YEAR.search(text).start() if FULL_YEAR.search(text) else 0, FULL_YEAR.search(text).end() if FULL_YEAR.search(text) else 0)
-        )
-        match = FULL_YEAR.search(text) or re.search(r"\btrọn\s+12\s+tháng\b", text)
-        spans.append((match.start(), match.end()))
-    else:
-        months = None
-        for pattern in (EXPLICIT_MONTHS, LEAVE_MONTHS):
-            match = pattern.search(text)
-            if match:
-                months = int(match.group(1))
-                spans.append((match.start(), match.end()))
-                break
-        if months is not None:
-            if 1 <= months <= 12:
-                observations.append(
-                    Observation("credited_months", months, spans[-1][0], spans[-1][1])
-                )
-            else:
-                ambiguous.add("credited_months")
-                observations.append(
-                    Observation("credited_months", None, spans[-1][0], spans[-1][1], True)
-                )
-        else:
-            match = re.search(r"\b(\d{1,2})\s*tháng\b", text)
-            if match and re.search(r"\b(?:làm|phép|tính)\b", text[max(0, match.start() - 30) : match.end() + 20]):
-                months = int(match.group(1))
-                if 1 <= months <= 12:
-                    observations.append(
-                        Observation("credited_months", months, match.start(), match.end())
-                    )
-                    spans.append((match.start(), match.end()))
-                else:
-                    ambiguous.add("credited_months")
+    def observe(name, value, match):
+        observations.append(Observation(name, value, *match.span()))
+        spans.append(match.span())
 
-    # Category: negative "không đặc biệt" does not negate hazardous classification.
-    special_neg = CATEGORY_SPECIAL_NEG.search(text)
-    special = [m for m in CATEGORY_SPECIAL.finditer(text)]
-    special_pos = []
-    for match in special:
-        if special_neg and special_neg.start() <= match.start() < special_neg.end():
+    # A negated upper bound is not an assertion of the bound itself.
+    for match in FULL_YEAR.finditer(text):
+        if not _denied(text, match.start()):
+            observe("credited_months", 12, match)
+    for match in _MONTHS.finditer(text):
+        if _denied(text, match.start()):
             continue
-        # "không thuộc nhóm đặc biệt" appears separately; exclude overlapping negative cue.
-        if special_neg and any(
-            abs(match.start() - special_neg.end()) <= 2 for _ in (0,)
+        before = text[max(0, match.start() - 45) : match.start()]
+        after = text[match.end() : match.end() + 28]
+        if not (
+            re.search(r"(?:làm|tính|phép|tháng|thời gian)[^,.;]*$", before)
+            or re.match(r"\s*(?:được tính|làm việc|tính phép)", after)
         ):
             continue
-        special_pos.append(match)
-    hazard = [
-        m
-        for m in CATEGORY_HAZARD.finditer(text)
-        if not any(m.start() < sp.end() and m.end() > sp.start() for sp in special_pos)
-    ]
-    # Remove hazard matches wholly inside a negative special phrase.
-    hazard = [
-        m
-        for m in hazard
-        if not (special_neg and m.start() >= special_neg.start() and m.end() <= special_neg.end())
-    ]
-    if special_pos:
-        observations.append(
-            Observation("category", "especially_hazardous", special_pos[0].start(), special_pos[0].end())
-        )
-        spans.append((special_pos[0].start(), special_pos[0].end()))
-    elif hazard:
-        observations.append(
-            Observation("category", "hazardous", hazard[0].start(), hazard[0].end())
-        )
-        spans.append((hazard[0].start(), hazard[0].end()))
-    else:
-        match = CATEGORY_MINOR_DISABLED.search(text)
-        if match:
-            observations.append(
-                Observation(
-                    "category",
-                    "minor_or_disabled",
-                    match.start(),
-                    match.end(),
-                )
-            )
-            spans.append((match.start(), match.end()))
+        if re.search(r"(?:thâm niên|năm)\s*$", before):
+            continue
+        months = int(match[1])
+        if 1 <= months <= 12:
+            observe("credited_months", months, match)
         else:
-            match = CATEGORY_NORMAL.search(text)
-            if match:
-                observations.append(
-                    Observation("category", "normal", match.start(), match.end())
-                )
-                spans.append((match.start(), match.end()))
+            ambiguous.add("credited_months")
 
-    # Completed years and/or explicit extra seniority days.
-    years = YEARS_COMPLETED.search(text)
-    if years:
-        raw = next(value for value in years.groups() if value is not None)
-        observations.append(
-            Observation("completed_years", int(raw), years.start(), years.end())
-        )
-        spans.append((years.start(), years.end()))
-    days = SENIORITY_DAYS.search(text)
-    if days:
-        observations.append(
-            Observation("seniority_days", int(days.group(1)), days.start(), days.end())
-        )
-        spans.append((days.start(), days.end()))
+    # Do not match a shorter category inside a negated longer one.
+    categories = {}
+    special = list(CATEGORY_SPECIAL.finditer(text))
+    for name, pattern in (
+        ("especially_hazardous", CATEGORY_SPECIAL),
+        ("hazardous", CATEGORY_HAZARD),
+        ("minor_or_disabled", CATEGORY_MINOR_DISABLED),
+        ("normal", CATEGORY_NORMAL),
+    ):
+        for m in pattern.finditer(text):
+            if name == "hazardous" and any(
+                m.start() < sp.end() and sp.start() < m.end() for sp in special
+            ):
+                continue
+            if not _denied(text, m.start()):
+                categories[name] = m
+    # Worker status can coexist with ordinary work.
+    if "normal" in categories and any("hazardous" in k for k in categories):
+        ambiguous.add("category")
+    if categories:
+        name = next(iter(categories))
+        observe("category", name, categories[name])
 
-    context["text"] = text
+    for match in YEARS_COMPLETED.finditer(text):
+        raw = next(v for v in match.groups() if v is not None)
+        if len(raw) > 2:
+            ambiguous.add("completed_years")
+        elif _denied(text, match.start()):
+            if int(raw) <= 5 and re.match(r"(?:làm (?:việc )?(?:liên tục )?)?đủ\b", match[0]):
+                observe("seniority_days", 0, match)
+        else:
+            observe("completed_years", int(raw), match)
+    for match in SENIORITY_DAYS.finditer(text):
+        if not _denied(text, match.start()):
+            observe("seniority_days", int(match[1]), match)
+    for name in {item.name for item in observations}:
+        if len({item.value for item in observations if item.name == name}) > 1:
+            ambiguous.add(name)
     return LeaveExtraction(
         observations=tuple(observations),
         spans=tuple(sorted(set(spans))),
         ambiguous=frozenset(ambiguous),
-        context=context,
+        context={"text": text},
     )
 
 
@@ -985,4 +969,5 @@ def merge_leave_observations(facts, extraction: LeaveExtraction):
                 updates[name] = None
             else:
                 updates[name] = value
+    updates.update(dict.fromkeys(extraction.ambiguous))
     return replace(facts, **updates)

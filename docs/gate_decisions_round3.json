@@ -1,0 +1,471 @@
+{
+  "arms": {
+    "R0": {
+      "abstention_rate": 0.5666666666666667,
+      "action_accuracy": 0.1,
+      "answer_correctness": 0.5,
+      "answer_coverage": 0.016666666666666666,
+      "answer_outputs": 2,
+      "answer_risk": 0.5,
+      "calculator_accuracy": 0.0,
+      "clarification_quality": 0.0,
+      "complete_required_outputs": 1,
+      "end_to_end_latency": null,
+      "evidence_completeness_all_required": 0.010752688172043012,
+      "evidence_completeness_on_answers": 1.0,
+      "false_refusal_rate": 0.6021505376344086,
+      "lock": {
+        "outputs_sha256": "a308b62c555ab8e6975aeab605dcfbad3156129b6a4c6515504e81c1ddb23bd8",
+        "protocol_sha256": null,
+        "run_id": null,
+        "schema": "d26-e2e-output-lock-v1"
+      },
+      "marks": {
+        "A": 1,
+        "Q": 118,
+        "W": 1
+      },
+      "output_tokens": 2227,
+      "overall_success": 0.008333333333333333,
+      "prompt_tokens": 80738,
+      "provenance": {
+        "old_verified_legacy_v1": 120
+      },
+      "required_answer_outputs": 1,
+      "reviewer": {
+        "human_approved": 0,
+        "name": "deepseek_ai",
+        "reviewer_type": "legacy"
+      },
+      "router_action_accuracy": 0.5666666666666667,
+      "router_evidence_accuracy": 0.6083333333333333,
+      "router_temporal_accuracy": 0.7583333333333333,
+      "selector_latency": null,
+      "source_integrity_count": 2,
+      "source_integrity_rate": 1.0,
+      "successes": 1,
+      "verified_answer_outputs": 2
+    },
+    "R1": {
+      "abstention_rate": 0.725,
+      "action_accuracy": 0.26666666666666666,
+      "answer_correctness": 0.8,
+      "answer_coverage": 0.041666666666666664,
+      "answer_outputs": 5,
+      "answer_risk": 0.2,
+      "calculator_accuracy": 0.0,
+      "clarification_quality": 0.9230769230769231,
+      "complete_required_outputs": 3,
+      "end_to_end_latency": null,
+      "evidence_completeness_all_required": 0.03225806451612903,
+      "evidence_completeness_on_answers": 0.6,
+      "false_refusal_rate": 0.8817204301075269,
+      "lock": {
+        "outputs_sha256": "975fe7c9440ceda072883e3b573a5b9cc2385b8faf796f51168727a984ad40c2",
+        "protocol_sha256": "353463c0db8ca0cb13531a4ac9ff79624673bff0c9990560512cc5eb8a002f3c",
+        "run_id": "d24-d25-final-R1-353463c0db8c-d3b33afe5d6c",
+        "schema": "d26-e2e-output-lock-v2"
+      },
+      "marks": {
+        "A": 4,
+        "C": 24,
+        "Q": 91,
+        "W": 1
+      },
+      "output_tokens": 2527,
+      "overall_success": 0.23333333333333334,
+      "prompt_tokens": 91771,
+      "provenance": {
+        "codex_ai_with_round2_exact_matches": 120
+      },
+      "required_answer_outputs": 5,
+      "reviewer": {
+        "human_approved": 0,
+        "name": "codex_ai_with_round2_exact_matches",
+        "reviewer_type": "ai"
+      },
+      "router_action_accuracy": 0.9666666666666667,
+      "router_evidence_accuracy": 0.9666666666666667,
+      "router_temporal_accuracy": 0.95,
+      "selector_latency": null,
+      "source_integrity_count": 5,
+      "source_integrity_rate": 1.0,
+      "successes": 28,
+      "verified_answer_outputs": 5
+    },
+    "R2": {
+      "abstention_rate": 0.09166666666666666,
+      "action_accuracy": 0.49166666666666664,
+      "answer_correctness": 0.6101694915254238,
+      "answer_coverage": 0.49166666666666664,
+      "answer_outputs": 59,
+      "answer_risk": 0.3898305084745763,
+      "calculator_accuracy": 0.0,
+      "clarification_quality": 0.0,
+      "complete_required_outputs": 28,
+      "end_to_end_latency": null,
+      "evidence_completeness_all_required": 0.3010752688172043,
+      "evidence_completeness_on_answers": 0.5714285714285714,
+      "false_refusal_rate": 0.08602150537634409,
+      "lock": {
+        "outputs_sha256": "a3c08cd61f3ae3d17a9a446ceb4b44b831b42c820bfb2b3fd0487d23ae9219a1",
+        "protocol_sha256": "353463c0db8ca0cb13531a4ac9ff79624673bff0c9990560512cc5eb8a002f3c",
+        "run_id": "d24-d25-final-R2-353463c0db8c-d3b33afe5d6c",
+        "schema": "d26-e2e-output-lock-v2"
+      },
+      "marks": {
+        "A": 36,
+        "Q": 61,
+        "W": 23
+      },
+      "output_tokens": 2227,
+      "overall_success": 0.3,
+      "prompt_tokens": 80738,
+      "provenance": {
+        "codex_ai_with_round2_exact_matches": 120
+      },
+      "required_answer_outputs": 49,
+      "reviewer": {
+        "human_approved": 0,
+        "name": "codex_ai_with_round2_exact_matches",
+        "reviewer_type": "ai"
+      },
+      "router_action_accuracy": 0.5666666666666667,
+      "router_evidence_accuracy": 0.6083333333333333,
+      "router_temporal_accuracy": 0.7583333333333333,
+      "selector_latency": null,
+      "source_integrity_count": 59,
+      "source_integrity_rate": 1.0,
+      "successes": 36,
+      "verified_answer_outputs": 59
+    },
+    "R3": {
+      "abstention_rate": 0.5666666666666667,
+      "action_accuracy": 0.11666666666666667,
+      "answer_correctness": 0.75,
+      "answer_coverage": 0.03333333333333333,
+      "answer_outputs": 4,
+      "answer_risk": 0.25,
+      "calculator_accuracy": 1.0,
+      "clarification_quality": 0.0,
+      "complete_required_outputs": 3,
+      "end_to_end_latency": null,
+      "evidence_completeness_all_required": 0.03225806451612903,
+      "evidence_completeness_on_answers": 1.0,
+      "false_refusal_rate": 0.6021505376344086,
+      "lock": {
+        "outputs_sha256": "16b31fb4ee76df91469334c5bd44bca0054cd68455e32a263fb913c68b642cdb",
+        "protocol_sha256": "353463c0db8ca0cb13531a4ac9ff79624673bff0c9990560512cc5eb8a002f3c",
+        "run_id": "d24-d25-final-R3-353463c0db8c-d3b33afe5d6c",
+        "schema": "d26-e2e-output-lock-v2"
+      },
+      "marks": {
+        "A": 3,
+        "Q": 116,
+        "W": 1
+      },
+      "output_tokens": 2227,
+      "overall_success": 0.025,
+      "prompt_tokens": 80738,
+      "provenance": {
+        "codex_ai_with_round2_exact_matches": 120
+      },
+      "required_answer_outputs": 3,
+      "reviewer": {
+        "human_approved": 0,
+        "name": "codex_ai_with_round2_exact_matches",
+        "reviewer_type": "ai"
+      },
+      "router_action_accuracy": 0.5666666666666667,
+      "router_evidence_accuracy": 0.6083333333333333,
+      "router_temporal_accuracy": 0.7583333333333333,
+      "selector_latency": null,
+      "source_integrity_count": 4,
+      "source_integrity_rate": 1.0,
+      "successes": 3,
+      "verified_answer_outputs": 2
+    },
+    "R4": {
+      "abstention_rate": 0.21666666666666667,
+      "action_accuracy": 0.7916666666666666,
+      "answer_correctness": 0.7058823529411765,
+      "answer_coverage": 0.5666666666666667,
+      "answer_outputs": 68,
+      "answer_risk": 0.29411764705882354,
+      "calculator_accuracy": 1.0,
+      "clarification_quality": 0.9230769230769231,
+      "complete_required_outputs": 38,
+      "end_to_end_latency": null,
+      "evidence_completeness_all_required": 0.40860215053763443,
+      "evidence_completeness_on_answers": 0.5588235294117647,
+      "false_refusal_rate": 0.22580645161290322,
+      "lock": {
+        "outputs_sha256": "8c8786935b576767f66470f1b1b753902bfe06d38ef9e3ef8bd3a3fec65c7ef2",
+        "protocol_sha256": "353463c0db8ca0cb13531a4ac9ff79624673bff0c9990560512cc5eb8a002f3c",
+        "run_id": "d24-d25-final-R4-353463c0db8c-d3b33afe5d6c",
+        "schema": "d26-e2e-output-lock-v2"
+      },
+      "marks": {
+        "A": 48,
+        "C": 24,
+        "Q": 28,
+        "W": 20
+      },
+      "output_tokens": 2527,
+      "overall_success": 0.6,
+      "prompt_tokens": 91771,
+      "provenance": {
+        "codex_ai_with_round2_exact_matches": 120
+      },
+      "required_answer_outputs": 68,
+      "reviewer": {
+        "human_approved": 0,
+        "name": "codex_ai_with_round2_exact_matches",
+        "reviewer_type": "ai"
+      },
+      "router_action_accuracy": 0.9666666666666667,
+      "router_evidence_accuracy": 0.9666666666666667,
+      "router_temporal_accuracy": 0.95,
+      "selector_latency": {
+        "p50_s": 21.93259315000023,
+        "p95_s": 52.96583782999976
+      },
+      "source_integrity_count": 68,
+      "source_integrity_rate": 1.0,
+      "successes": 72,
+      "verified_answer_outputs": 66
+    }
+  },
+  "contrasts": {
+    "R1_minus_R0": {
+      "ci95": [
+        0.15454545454545454,
+        0.29411764705882354
+      ],
+      "delta": 0.225,
+      "transitions": {
+        "before_wrong_after_correct": 27,
+        "both_correct": 1,
+        "both_wrong": 92
+      }
+    },
+    "R2_minus_R0": {
+      "ci95": [
+        0.20967741935483872,
+        0.37606837606837606
+      ],
+      "delta": 0.29166666666666663,
+      "transitions": {
+        "before_wrong_after_correct": 35,
+        "both_correct": 1,
+        "both_wrong": 84
+      }
+    },
+    "R2_minus_R1": {
+      "ci95": [
+        -0.05833333333333332,
+        0.1926605504587156
+      ],
+      "delta": 0.06666666666666665,
+      "transitions": {
+        "before_correct_after_wrong": 27,
+        "before_wrong_after_correct": 35,
+        "both_correct": 1,
+        "both_wrong": 57
+      }
+    },
+    "R3_minus_R0": {
+      "ci95": [
+        0.0,
+        0.05217391304347826
+      ],
+      "delta": 0.01666666666666667,
+      "transitions": {
+        "before_wrong_after_correct": 2,
+        "both_correct": 1,
+        "both_wrong": 117
+      }
+    },
+    "R3_minus_R1": {
+      "ci95": [
+        -0.28688524590163933,
+        -0.125
+      ],
+      "delta": -0.20833333333333334,
+      "transitions": {
+        "before_correct_after_wrong": 27,
+        "before_wrong_after_correct": 2,
+        "both_correct": 1,
+        "both_wrong": 90
+      }
+    },
+    "R3_minus_R2": {
+      "ci95": [
+        -0.36607142857142855,
+        -0.18180171277997387
+      ],
+      "delta": -0.27499999999999997,
+      "transitions": {
+        "before_correct_after_wrong": 35,
+        "before_wrong_after_correct": 2,
+        "both_correct": 1,
+        "both_wrong": 82
+      }
+    },
+    "R4_minus_R0": {
+      "ci95": [
+        0.5081967213114754,
+        0.6724137931034483
+      ],
+      "delta": 0.5916666666666667,
+      "transitions": {
+        "before_wrong_after_correct": 71,
+        "both_correct": 1,
+        "both_wrong": 48
+      }
+    },
+    "R4_minus_R1": {
+      "ci95": [
+        0.2796610169491525,
+        0.456140350877193
+      ],
+      "delta": 0.36666666666666664,
+      "transitions": {
+        "before_wrong_after_correct": 44,
+        "both_correct": 28,
+        "both_wrong": 48
+      }
+    },
+    "R4_minus_R2": {
+      "ci95": [
+        0.21697327044025158,
+        0.38596491228070173
+      ],
+      "delta": 0.3,
+      "transitions": {
+        "before_correct_after_wrong": 3,
+        "before_wrong_after_correct": 39,
+        "both_correct": 33,
+        "both_wrong": 45
+      }
+    },
+    "R4_minus_R3": {
+      "ci95": [
+        0.48780487804878053,
+        0.6557442622950819
+      ],
+      "delta": 0.575,
+      "transitions": {
+        "before_wrong_after_correct": 69,
+        "both_correct": 3,
+        "both_wrong": 48
+      }
+    }
+  },
+  "date": "2026-12-22",
+  "day": "D24-25",
+  "gate_a": {
+    "blind_or_release_accessed": false,
+    "d26_started": false,
+    "decision": "R4 đạt 72/120 theo điểm AI (R0 đạt 1/120). Chờ duyệt độc lập. Giữ Gate B đóng.",
+    "fine_tuned": false,
+    "gate_b_open": false
+  },
+  "human_review": {
+    "human_approved": 0,
+    "note": "Điểm AI tạm thời. R0 giữ điểm cũ đã xác minh hash.",
+    "performed": false,
+    "verifier_pending_human": 56
+  },
+  "n": 120,
+  "protocol_validation": {
+    "expected_legacy_protocol_matches": true,
+    "expected_new_protocol_sha256": "353463c0db8ca0cb13531a4ac9ff79624673bff0c9990560512cc5eb8a002f3c",
+    "note": "R0 historical lock v1 validated with full legacy selection protocol. R1-R4 branch locks v2 validated against the full extended selection protocol (system/task/retrieval/model/tokenizer/seed/context/batch/generation/prompt/schema) and compared separately on shared fields.",
+    "shared_parameters": {
+      "R0": {
+        "context": 4096,
+        "gpu_layers": 18,
+        "kv": "q8_0",
+        "max_new_tokens": 192,
+        "model": "Qwen/Qwen2.5-7B-Instruct-GGUF",
+        "parallel": 6,
+        "precision": "Q4_K_M",
+        "revision": "bb5d59e06d9551d752d08b292a50eb208b07ab1f",
+        "runtime": "llama.cpp b13548 Vulkan1",
+        "seed": 20261217,
+        "temperature": 0,
+        "threads": 8
+      },
+      "R1": {
+        "context": 4096,
+        "gpu_layers": 18,
+        "kv": "q8_0",
+        "max_new_tokens": 192,
+        "model": "Qwen/Qwen2.5-7B-Instruct-GGUF",
+        "parallel": 6,
+        "precision": "Q4_K_M",
+        "revision": "bb5d59e06d9551d752d08b292a50eb208b07ab1f",
+        "runtime": "llama.cpp b13548 Vulkan1",
+        "seed": 20261217,
+        "temperature": 0,
+        "threads": 8
+      },
+      "R2": {
+        "context": 4096,
+        "gpu_layers": 18,
+        "kv": "q8_0",
+        "max_new_tokens": 192,
+        "model": "Qwen/Qwen2.5-7B-Instruct-GGUF",
+        "parallel": 6,
+        "precision": "Q4_K_M",
+        "revision": "bb5d59e06d9551d752d08b292a50eb208b07ab1f",
+        "runtime": "llama.cpp b13548 Vulkan1",
+        "seed": 20261217,
+        "temperature": 0,
+        "threads": 8
+      },
+      "R3": {
+        "context": 4096,
+        "gpu_layers": 18,
+        "kv": "q8_0",
+        "max_new_tokens": 192,
+        "model": "Qwen/Qwen2.5-7B-Instruct-GGUF",
+        "parallel": 6,
+        "precision": "Q4_K_M",
+        "revision": "bb5d59e06d9551d752d08b292a50eb208b07ab1f",
+        "runtime": "llama.cpp b13548 Vulkan1",
+        "seed": 20261217,
+        "temperature": 0,
+        "threads": 8
+      },
+      "R4": {
+        "context": 4096,
+        "gpu_layers": 18,
+        "kv": "q8_0",
+        "max_new_tokens": 192,
+        "model": "Qwen/Qwen2.5-7B-Instruct-GGUF",
+        "parallel": 6,
+        "precision": "Q4_K_M",
+        "revision": "bb5d59e06d9551d752d08b292a50eb208b07ab1f",
+        "runtime": "llama.cpp b13548 Vulkan1",
+        "seed": 20261217,
+        "temperature": 0,
+        "threads": 8
+      }
+    }
+  },
+  "resources": {
+    "colab_balance_cu": null,
+    "cu_used": 0.0,
+    "kaggle_jobs": 0,
+    "new_gpu_hours": 0.062395,
+    "note": "Giờ GPU mới chỉ tính theo các dòng nhật ký của thư mục chạy này."
+  },
+  "run": "d24-d25-final",
+  "schema": "gate-decisions-round2-v2",
+  "verifier": {
+    "report": "gate_decisions_round2.json",
+    "source": "historical_round2"
+  }
+}

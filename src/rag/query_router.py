@@ -165,10 +165,32 @@ class Decision:
     facts: Facts = Facts()
     exact_lookup: bool = False
     excluded_topics: tuple[tuple[str, str], ...] = ()
+    # Local applicability checks also need facts in clauses omitted from retrieval.
+    scope_question: str = ""
 
     @property
     def applicable_date(self):
         return self.timing.applicable_date
+
+    @property
+    def required_topics(self):
+        """Keep all topics unless a single final question follows declarative background."""
+        if len(self.topics) < 2 or self.exact_lookup or self.excluded_topics or self.excluded_domains:
+            return self.topics
+        text = normalize(self.query.original_query)
+        background, _, question = text.rpartition(". ")
+        if not background or not question.endswith("?") or text.count("?") != 1:
+            return self.topics
+        if re.search(
+            r"\b(?:hỏi|hãy|muốn biết|giải thích|tư vấn|cho biết|tính giúp|đề nghị|"
+            r"bao nhiêu|bao lâu|thế nào|khi nào|ra sao|được không|hay không)\b",
+            background,
+        ):
+            return self.topics
+        requested = _matches(_scope(_mask_negated_topics(question)), TOPICS)
+        if len(requested) == 1 and requested[0] in self.topics:
+            return requested
+        return self.topics
 
     @property
     def filters(self):
@@ -424,6 +446,7 @@ class QueryRouter:
                 facts,
                 exact,
                 excluded,
+                scope_question=text,
             )
 
         article = bool(re.search(r"\bđiều\s*\d+", s))
@@ -450,17 +473,15 @@ class QueryRouter:
         )
         if _outside_dominant(s, topics, domains) and not document:
             return decision("out_of_scope", "unsupported_domain")
-        if not topics and not exact:
+        validity_query = (
+            not domains
+            and re.search(r"\b(?:nghị định|thông tư)\b", s)
+            and re.search(r"hiệu lực|áp dụng", s)
+        )
+        # A question about validity still requires a resolved date before retrieval.
+        if not topics and not exact and not validity_query:
             if domains or not LABOR_CONTEXT.search(s):
-                if re.search(r"\b(?:nghị định|thông tư)\b", s) and re.search(
-                    r"hiệu lực|áp dụng|còn hiệu lực", s
-                ) and not domains:
-                    return decision("answer", "in_scope")
                 return decision("out_of_scope", "unsupported_domain")
-            if re.search(r"\b(?:nghị định|thông tư)\b", s) and re.search(
-                r"hiệu lực|còn hiệu lực", s
-            ):
-                return decision("answer", "in_scope")
             return decision("clarify", "unclear_request", ("topic",))
         if DISPUTE.search(s):
             return decision("escalate", "case_specific_evidence")
