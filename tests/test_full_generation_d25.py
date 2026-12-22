@@ -267,6 +267,37 @@ def test_load_marks_rejects_legacy_missing_or_unknown_mark(monkeypatch):
         d25.load_marks(rows, preds)
 
 
+def test_verify_manifest_recomputes_hashes_profiles_and_requests():
+    rows = [row("a")]
+    rankings = {"a": ["c1"]}
+    chunks = {"c1": chunk("v1", "nội dung")}
+    requests = d25.records_for(rows, rankings, chunks)
+    profiles = d25.context_profiles(rows, rankings, chunks)
+    manifest = dict(
+        dev_sha256=d25.fingerprint(rows),
+        rankings_sha256=d25.fingerprint(rankings),
+        requests_sha256=d25.fingerprint(requests),
+        protocol=dev_generate.protocol(context=4096, batch=6, retrieval="E6-best"),
+        context=d25.context_summary(profiles),
+    )
+    d25.verify_manifest(rows, manifest, profiles, requests, rankings=rankings, chunks=chunks)
+    bad_manifest = dict(manifest, dev_sha256="0" * 64)
+    with pytest.raises(ValueError):
+        d25.verify_manifest(
+            rows, bad_manifest, profiles, requests, rankings=rankings, chunks=chunks
+        )
+    bad_requests = [dict(requests[0], cau_hoi="Câu khác")]
+    with pytest.raises(ValueError):
+        d25.verify_manifest(
+            rows, manifest, profiles, bad_requests, rankings=rankings, chunks=chunks
+        )
+    bad_profiles = {"a": "partial"}
+    with pytest.raises(ValueError):
+        d25.verify_manifest(
+            rows, manifest, bad_profiles, requests, rankings=rankings, chunks=chunks
+        )
+
+
 def test_context_accounting_and_prompt_budget_separate_json_cost():
     records = [
         dict(ngay_hoi="2024-01-01", cau_hoi="Hỏi", can_cu=[]),

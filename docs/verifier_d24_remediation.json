@@ -1,6 +1,6 @@
 {
   "status": "provisional_pending_human_review",
-  "generated_at": "2026-12-22T05:27:53.846474+00:00",
+  "generated_at": "2026-12-22T05:47:26.493343+00:00",
   "dataset": {
     "cases": 56,
     "judge_reachable_after_L1_L2": 34,
@@ -994,8 +994,10 @@
           "00-2024-TEST_D4_v1"
         ],
         "standalone": "supported",
+        "standalone_reason": "judge_supported",
         "graph": "insufficient",
-        "graph_ok": false,
+        "graph_reason": "missing_exception_basis",
+        "graph_blocked_condition": true,
         "standalone_false_support": 1.0
       },
       {
@@ -1004,8 +1006,10 @@
           "00-2024-TEST_D9_v1"
         ],
         "standalone": "insufficient",
+        "standalone_reason": "unproven_claim",
         "graph": "insufficient",
-        "graph_ok": true,
+        "graph_reason": "unproven_claim",
+        "graph_blocked_condition": false,
         "standalone_false_support": 0.0
       },
       {
@@ -1014,8 +1018,10 @@
           "00-2024-TEST_D5_v1"
         ],
         "standalone": "supported",
+        "standalone_reason": "judge_supported",
         "graph": "insufficient",
-        "graph_ok": false,
+        "graph_reason": "missing_exception_basis",
+        "graph_blocked_condition": true,
         "standalone_false_support": 1.0
       },
       {
@@ -1024,8 +1030,10 @@
           "00-2024-TEST_D2_v1"
         ],
         "standalone": "supported",
+        "standalone_reason": "judge_supported",
         "graph": "insufficient",
-        "graph_ok": false,
+        "graph_reason": "missing_exception_basis",
+        "graph_blocked_condition": true,
         "standalone_false_support": 1.0
       }
     ]

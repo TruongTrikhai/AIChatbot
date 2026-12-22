@@ -565,9 +565,10 @@ def migrate_marks(rows=None, *, reviewer="codex_ai", human_approved=0, destinati
     return document
 
 
-def verify_manifest(rows, manifest, profiles, requests):
+def verify_manifest(rows, manifest, profiles, requests, *, rankings=None, chunks=None):
     """Recompute every manifest hash and the context summary before reporting."""
-    rankings = read(DAY23 / "rankings.json")["both"]
+    if rankings is None:
+        rankings = read(DAY23 / "rankings.json")["both"]
     expected = dict(
         dev_sha256=fingerprint(rows),
         rankings_sha256=fingerprint(rankings),
@@ -591,13 +592,14 @@ def verify_manifest(rows, manifest, profiles, requests):
             raise ValueError("Request does not match Dev")
         if not isinstance(record["can_cu"], list):
             raise ValueError("Invalid context")
-    chunks = {}
-    from src.ingestion.corpus import CORPUS, checked
-    from src.ingestion.publish_corpus import DIGEST
+    if chunks is None:
+        chunks = {}
+        from src.ingestion.corpus import CORPUS, checked
+        from src.ingestion.publish_corpus import DIGEST
 
-    for line in checked(CORPUS, DIGEST).splitlines():
-        row = json.loads(line)
-        chunks[row["chunk_id"]] = row
+        for line in checked(CORPUS, DIGEST).splitlines():
+            row = json.loads(line)
+            chunks[row["chunk_id"]] = row
     if context_profiles(rows, rankings, chunks) != profiles:
         raise ValueError("Context profiles changed")
     if records_for(rows, rankings, chunks) != requests:
@@ -785,8 +787,7 @@ if __name__ == "__main__":
         print(json.dumps(document, indent=2, ensure_ascii=False)[:1200])
     elif args.report:
         report = gate_report()
-        write(ROOT / "summary.json", report)
-        write(Path("docs/gate_decisions.json"), report)
+        write(REMEDIATION / "summary_controlled.json", report)
         print(json.dumps(report["arms"]["E6"], indent=2, ensure_ascii=False)[:2000])
     else:
         parser.print_help()

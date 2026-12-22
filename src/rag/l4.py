@@ -70,6 +70,7 @@ class L4Gate:
 
     def review_versions(self, evidence_ids, texts, when: date) -> L4Report:
         """Return ok=False when a source is missing/empty or a condition is unresolved."""
+        evidence_ids = tuple(evidence_ids)
         covered = set(evidence_ids)
         for version_id in evidence_ids:
             if version_id not in texts:
