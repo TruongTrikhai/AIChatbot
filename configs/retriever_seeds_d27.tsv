@@ -1,0 +1,61 @@
+topic	group	required	alternatives	support	query
+contract_probation	tuyen	L11.1,L11.2	-	-	Xưởng may tuyển thợ qua đơn vị dịch vụ việc làm được không và ứng viên có phải chịu chi phí tuyển dụng không?
+contract_probation	thongtin	L16.1,L16.2	-	-	Khi giao kết hợp đồng, bên nào phải nói thật về điều kiện làm việc và bên nào phải khai trung thực về trình độ của mình?
+contract_probation	giayto	L17,L17.1,L17.2	-	-	Nhân sự yêu cầu nộp bản gốc bằng nghề và đặt cọc tiền để thực hiện hợp đồng. Hai yêu cầu này có được phép không?
+contract_probation	nguyentac	L15,L15.1,L15.2	-	-	Giao kết hợp đồng lao động phải tuân theo những nguyên tắc nào và quyền tự do thỏa thuận bị giới hạn bởi những gì?
+contract_probation	banthoigian	L32.1,L32.2	-	-	Làm việc không trọn thời gian được xác định theo tiêu chuẩn nào và thỏa thuận khi nào?
+contract_probation	chothue	L52.1	-	-	Khi doanh nghiệp cho thuê lại nhân công, người thợ ký hợp đồng với ai và chịu sự điều hành của bên nào?
+contract_probation	boiduong	L60.1,L60.2	-	-	Hằng năm, doanh nghiệp có trách nhiệm gì về kinh phí bồi dưỡng nghề và phải thông báo kết quả cho cơ quan nào?
+contract_probation	tapnghe	L61.2,L61.5	-	-	Cửa hàng nhận người tập nghề để vào làm cho mình. Tập nghề kéo dài tối đa bao lâu và nếu trực tiếp lao động thì tiền lương do ai thỏa thuận?
+contract_probation	daotao	L62.3	-	-	Đưa nhân viên đi đào tạo ở nước ngoài thì vé đi lại và tiền sinh hoạt có được xếp vào chi phí đào tạo không?
+contract_probation	caotuoi	L149.1,L149.2	-	-	Với người lao động cao tuổi đang nhận lương hưu, có thể ký liên tiếp hợp đồng xác định thời hạn không và quyền lợi hưu trí khi ký hợp đồng mới ra sao?
+wage_overtime	cautruc	L90.1,L90.2	-	-	Tiền lương theo thỏa thuận gồm những thành phần nào và riêng mức lương chức danh có được thấp hơn mức tối thiểu không?
+wage_overtime	congbo	L91.4,L92.1	-	-	Cơ quan nào tư vấn chính sách tiền lương cho Chính phủ và cơ quan nào quyết định công bố mức lương tối thiểu?
+wage_overtime	donvi	L91.2	-	-	Sàn lương được phân chia theo vùng hay theo ngành và được ấn định theo các đơn vị thời gian nào?
+wage_overtime	dieuChinh	L91.3	-	-	Khi điều chỉnh lương tối thiểu có tính đến chỉ số giá tiêu dùng và khả năng chi trả của doanh nghiệp không?
+wage_overtime	thangbang	L93.3	-	-	Tại nơi có tổ chức đại diện người lao động, việc lấy ý kiến và công khai thang bảng lương được thực hiện thế nào trước khi áp dụng?
+wage_overtime	traGop	L97.1	-	-	Tôi trả công thợ theo tuần và muốn gộp vài tuần thanh toán một lần. Phải thỏa thuận với ai và khoảng cách tối đa là bao lâu?
+wage_overtime	luongdem	L106,L98.2	-	-	Ca đêm thông thường được xác định từ giờ nào đến giờ nào và mức trả thêm tối thiểu so với ban ngày là bao nhiêu phần trăm?
+wage_overtime	lamthem	L107.1	-	-	Ngoài thời giờ ấn định trong luật, có dùng thỏa ước tập thể và nội quy để xác định đâu là giờ làm thêm không?
+wage_overtime	caithau	L100,L100.1	-	-	Nơi sử dụng người cai thầu cần giữ thông tin nào về người đó để bảo đảm việc trả lương cho thợ?
+wage_overtime	nangbac	L103	-	-	Muốn tra chế độ nâng bậc và phụ cấp của mình thì ngoài hợp đồng tôi có thể xem các văn bản nội bộ nào?
+leave	khaica	R63.1	-	-	Ca làm việc được tính từ lúc nhận nhiệm vụ tới lúc nào và giờ nghỉ giữa ca có nằm trong khoảng đó không?
+leave	tochuc	R63.2	-	-	Để được coi là tổ chức làm việc theo ca thì tối thiểu phải có bao nhiêu người hoặc nhóm thay phiên ở một vị trí và xét trong khoảng nào?
+leave	duongdi	L113.6,R67.1	-	-	Đi tàu hỏa về quê nghỉ phép năm thì phần ngày đi đường được tính thêm theo điều kiện nào và tiền tàu xe do ai quyết định?
+leave	thanhtoan	L113.3,R67.3	-	-	Nhân viên bị mất việc còn dư ngày phép năm có được thanh toán không và lấy lương hợp đồng của tháng nào làm căn cứ?
+leave	omLaoDong	R65,R65.5,R65.6	-	-	Khi quy đổi thời gian làm việc để tính nghỉ hằng năm, giới hạn cộng dồn nghỉ do tai nạn lao động khác nghỉ ốm thế nào?
+leave	ngung	R65,R65.9,R65.10	-	-	Để tính phép năm, thời gian ngừng việc không do lỗi của tôi và thời gian đình chỉ rồi được kết luận không vi phạm có được ghi nhận không?
+leave	ngoaikieu	L112.2	-	-	Người nước ngoài làm việc ở Việt Nam được nghỉ thêm những ngày nào gắn với đất nước họ?
+leave	thaisan	L139.3,L140	-	-	Sau khi nghỉ thai sản, lao động nữ muốn nghỉ thêm không lương cần làm gì và nếu trở lại mà việc cũ không còn thì được bố trí ra sao?
+leave	nuoicon	L137.4	-	-	Thời gian nghỉ mỗi ngày khi hành kinh và khi nuôi con dưới một tuổi khác nhau thế nào, các khoảng nghỉ đó có được hưởng lương không?
+leave	tuoi	L146.1,L146.2	-	-	So sánh số giờ làm tối đa trong tuần của người chưa đủ 15 tuổi và người từ đủ 15 đến chưa đủ 18 tuổi.
+termination	phanloai	L122.2,L122.3	-	-	Với một vi phạm có được cộng nhiều hình thức kỷ luật không và nếu phát hiện nhiều vi phạm cùng lúc thì chọn hình thức nào?
+termination	cam	L127,L127.1,L127.2	-	-	Khi kỷ luật nhân viên có được xúc phạm danh dự hoặc lấy việc trừ lương thay cho kỷ luật không?
+termination	giam	L126.2	-	-	Người bị kéo dài kỳ nâng lương có thể được xét rút ngắn sau khi chấp hành được bao nhiêu thời gian và với điều kiện gì?
+termination	boithuong	L130.1	-	-	Ngoài mức thiệt hại thực tế, việc ấn định trách nhiệm bồi thường có cần xét hoàn cảnh gia đình và tài sản của nhân viên không?
+termination	thoihieu	R72.1	-	-	Riêng thời hiệu thông thường để xử lý bồi thường do làm hỏng dụng cụ là bao lâu và bắt đầu từ lúc nào?
+termination	khieunai	L131	-	-	Nếu thấy quyết định tạm đình chỉ công việc không thỏa đáng, người bị đình chỉ có thể khiếu nại hoặc yêu cầu giải quyết theo cách nào?
+termination	noiquy	L118.3,L118.4	-	-	Khi sửa nội quy, nơi đã có tổ chức đại diện người lao động phải hỏi ý kiến ai rồi thông báo và niêm yết thế nào?
+termination	traPhep	L40,L40.1,L40.3	-	L62.3	Người lao động tự ý đơn phương chấm dứt hợp đồng trái pháp luật còn được trợ cấp thôi việc không và có phải hoàn trả chi phí đào tạo không?
+termination	trocap	L46.2,L47.2	-	-	Đối chiếu những khoảng thời gian phải trừ khỏi thời gian làm việc thực tế khi xét trợ cấp mất việc và trợ cấp thôi việc.
+termination	hinhthuc	L124,L124.1,L124.2,L124.3,L124.4	-	-	Hãy liệt kê đầy đủ các hình thức xử lý kỷ luật lao động từ khiển trách đến sa thải.
+social_insurance	dientu	S26.1,S26.2	-	-	Các bên đủ điều kiện giao dịch BHXH điện tử thì thực hiện với ai và giao dịch này có giá trị pháp lý so với giao dịch giấy ra sao?
+social_insurance	hanDienTu	S26.3	-	-	Cơ quan bảo hiểm xã hội phải bảo đảm điều kiện giao dịch điện tử chậm nhất vào mốc nào?
+social_insurance	conOm	S44.3	-	-	Nghỉ việc hưởng chế độ chăm sóc con ốm thì tính cả ngày nghỉ lễ và ngày nghỉ hằng tuần không?
+social_insurance	duongsuc	S46.1,S46.3	-	-	Sau khi nghỉ hưởng chế độ ốm đau, phải chưa phục hồi trong khoảng nào mới xét dưỡng sức và mỗi ngày hưởng bao nhiêu phần trăm mức tham chiếu?
+social_insurance	hosoom	S48.1	-	-	Đi làm trở lại sau đợt ốm, tôi có hạn bao lâu để chuyển hồ sơ ốm đau cho bên sử dụng lao động?
+social_insurance	xulyom	S48.2,S48.3	-	-	Trong quy trình giải quyết chế độ ốm đau, doanh nghiệp và cơ quan BHXH có bao nhiêu ngày làm việc ở từng bước kể từ khi nhận đủ hồ sơ?
+social_insurance	huu	S67.1,S67.2	-	-	Việc điều chỉnh lương hưu dựa trên chỉ số nào và nhóm hưởng lương hưu thấp nghỉ trước năm nào được chú ý để thu hẹp chênh lệch?
+social_insurance	trocapMe	S95.1,S95.2	-	-	Trong chế độ BHXH tự nguyện, trợ cấp thai sản cho mỗi con được sinh ra ở mức nào và do nguồn ngân sách nào bảo đảm?
+social_insurance	hannop	S97.1,S97.2	-	-	Với trợ cấp thai sản tự nguyện, thời hạn nộp hồ sơ kể từ ngày sinh và thời hạn giải quyết kể từ khi nhận đủ giấy tờ là bao lâu?
+social_insurance	maiTang	S85,S85.2	-	-	Trợ cấp mai táng theo bảo hiểm xã hội bắt buộc bằng bao nhiêu lần mức tham chiếu và căn cứ vào tháng nào?
+unemployment_insurance	dongDu	U33.7	T6.1	-	Khi chấm dứt hợp đồng, ai có nghĩa vụ đóng đủ bảo hiểm thất nghiệp cho nhân viên để kịp giải quyết chế độ?
+unemployment_insurance	tuyenMoi	U33.6	T5.1	-	Doanh nghiệp tuyển mới người khuyết tật được giảm phần đóng BHTN của doanh nghiệp trong thời gian tối đa bao lâu?
+unemployment_insurance	dangky	T5.1,T5.2	-	U33.6	Để được giảm đóng BHTN khi nhận mới người khuyết tật, công ty đăng ký với cơ quan nào và được giảm từ tỷ lệ nào xuống tỷ lệ nào?
+unemployment_insurance	tamgiam	U34.3	-	-	Khi nhân viên đang tham gia BHTN bị tạm giam, hai bên xử lý việc đóng thế nào nếu sau đó nhân viên được truy lĩnh đủ lương?
+unemployment_insurance	baocao	U40.1	T21.1	-	Trong thời gian nhận trợ cấp thất nghiệp, người hưởng phải báo tình hình tìm việc cho tổ chức nào và theo chu kỳ nào?
+unemployment_insurance	phuchoi	U41.2,U41.3	-	U40.1	Không báo tìm việc hằng tháng dẫn đến tạm dừng trợ cấp thất nghiệp thì tháng bị dừng có được nhận tiền không và điều kiện hưởng tiếp là gì?
+unemployment_insurance	quy	U43.1,U43.2	-	-	Quỹ bảo hiểm thất nghiệp có độc lập với ngân sách nhà nước không và định kỳ Kiểm toán nhà nước báo cáo kết quả kiểm toán quỹ cho ai?
+unemployment_insurance	thutuc	T10.1,T10.2	-	-	Đề nghị tư vấn giới thiệu việc làm thì cần ghi phiếu theo mẫu số nào và có thể chuyển hồ sơ bằng những cách nào?
+unemployment_insurance	tuvan	T10.3	-	-	Khi tiếp nhận hồ sơ tư vấn giới thiệu việc làm, tổ chức dịch vụ việc làm công xét những yếu tố nào để giới thiệu việc làm cho người lao động?
+unemployment_insurance	chuyentinh	U41.1,T20.1	-	-	Người hưởng trợ cấp thất nghiệp có quyền chuyển nơi hưởng không và để chuyển tỉnh thì cần đã hưởng tối thiểu mấy tháng?

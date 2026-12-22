@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>D27 · Rà soát căn cứ truy xuất</title>
+<style>
+body{font:16px/1.55 system-ui;background:#f3f6f8;color:#162a3b;margin:0}
+main,header,footer{max-width:1000px;margin:auto;padding:1em}
+article,footer{background:white;border:1px solid #cad7df;border-radius:12px;margin-bottom:20px;padding:1.5em}
+nav{position:sticky;top:0;background:#16364a;color:white;padding:.7em;text-align:center}
+input,button,select,textarea{font:inherit;padding:.5em;border:1px solid #8799a8;border-radius:6px;max-width:100%;box-sizing:border-box}
+button{background:#087560;color:white;cursor:pointer}button:disabled{opacity:.5}
+textarea{width:100%;margin-top:8px}small,a{color:#205674}p{white-space:pre-wrap}
+section{border-left:4px solid #187866;background:#f1f8f6;padding:10px;margin:10px 0}
+section:last-of-type{background:#fff6e7;border-color:#d09635}h2{font-size:1.15em}
+</style>
+<header><h1>Rà soát căn cứ truy xuất · Ngày 27</h1>
+Đối chiếu theo ngày 22/12/2026. Mỗi phương án màu xanh phải tự đủ căn cứ. Đoạn bổ trợ chỉ cung cấp ngữ cảnh.
+Chỉ chọn sai chủ thể hoặc sai loại hợp đồng khi các căn cứ đã đủ và đoạn màu vàng chắc chắn không hỗ trợ câu trả lời.
+Nếu còn nghi ngờ, chọn chưa rõ. Ghi lý do cho từng câu. Tệp xuất chỉ lưu trên máy.
+</header>
+<nav><select id="filter"><option value="">Tất cả chủ đề</option></select>　<span id="progress"></span>　<a href="#end" style="color:white">Đến phần xuất tệp</a></nav>
+<main></main>
+<footer id="end"><input id="author" placeholder="Tên người duyệt" required>
+<label><input type="checkbox" id="sign">Tôi đã tự đối chiếu từng câu và căn cứ.</label>
+<button disabled id="save">Xuất JSON</button><p id="info"></p></footer>
+<script type="application/json" id="packet">__PACKET__</script>
+<script>
+const byId=id=>document.getElementById(id), data=JSON.parse(byId('packet').textContent);
+const storeKey='D27-'+data.sheet_sha256, form={}, topics={contract_probation:'Hợp đồng',wage_overtime:'Tiền lương',leave:'Nghỉ ngơi',termination:'Chấm dứt và kỷ luật',social_insurance:'BHXH',unemployment_insurance:'BHTN'};
+let cache={};
+try{cache=JSON.parse(localStorage.getItem(storeKey))||{}}catch{}
+const add=(parent,tag,text='')=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el};
+for(const [code,name] of Object.entries(topics))byId('filter').add(new Option(name,code));
+function update(){
+ let n=0;
+ for(const [id,{answer,note}] of Object.entries(form)){
+  cache[id]={decision:answer.value,reason:note.value.trim()};
+  if(answer.value && Array.from(note.value.trim()).length>=8)n++;
+ }
+ byId('progress').textContent=n+' / '+data.items.length+' câu đã ghi lý do';
+ byId('save').disabled=n!==data.items.length||!byId('sign').checked||byId('author').value.trim().length<2;
+ try{localStorage.setItem(storeKey,JSON.stringify(cache))}catch{byId('info').textContent='Trình duyệt không lưu bản nháp. Giữ tab mở đến khi xuất JSON.'}
+}
+data.items.forEach((r,i)=>{
+ const box=add(document.querySelector('main'),'article'), id=r.sample_id;
+ box.dataset.topic=r.topic; add(box,'small',(i+1)+' · '+topics[r.topic]+' · '+id);
+ add(box,'h2',r.query_text);
+ function show(title,ids){
+  const panel=add(box,'section'); add(panel,'strong',title);
+  for(const v of ids)for(const c of data.extracts[v]){
+   const line=add(panel,'p'),link=add(line,'a',v+' · '+c.hierarchy_path.join(' / '));
+   link.href=c.source_url;link.target='_blank';link.rel='noopener noreferrer';
+   add(panel,'p',c.verbatim_text.trim());
+  }
+ }
+ r.required_evidence_sets.forEach((set,j)=>show(j?'Phương án thay thế '+j:'Căn cứ chính',set));
+ if(r.supporting_version_ids.length)show('Bổ trợ',r.supporting_version_ids);
+ show('Đoạn cần đánh giá · hạng '+r.candidate.rank,[r.candidate.version_id]);
+ const answer=add(box,'select'),note=add(box,'textarea');
+ for(const [value,text] of Object.entries({'':'Chọn kết luận',wrong_subject:'Đủ căn cứ · đoạn sai chủ thể hoặc đối tượng áp dụng',wrong_contract:'Đủ căn cứ · đoạn sai loại hợp đồng',related:'Đoạn có thể thay thế hoặc hỗ trợ',uncertain:'Chưa rõ',bad_evidence:'Câu hỏi hoặc căn cứ cần sửa'}))answer.add(new Option(text,value));
+ answer.value=cache[id]?.decision||'';note.value=cache[id]?.reason||'';note.placeholder='Lý do cụ thể, ít nhất 8 ký tự';
+ form[id]={answer,note};
+});
+byId('filter').onchange=e=>document.querySelectorAll('article').forEach(el=>el.hidden=!!e.target.value&&el.dataset.topic!==e.target.value);
+document.addEventListener('input',update);update();
+byId('save').onclick=()=>{
+ const record={reviewer:byId('author').value.trim(),sheet_sha256:data.sheet_sha256,independent_review:byId('sign').checked,decisions:cache};
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:'application/json'}));
+ link.download='review_d27.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+};
+</script></html>

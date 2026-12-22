@@ -1,0 +1,305 @@
+[
+  {
+    "sheet_sha256": "850629c3f5d7fe6e9e053dd4d21f03317481110bd9e993d73726f2c26a5e4107",
+    "decisions": {
+      "d27-tuyen": [
+        "ambiguous",
+        "Phiếu giới thiệu việc làm có thể bổ trợ cho việc tuyển qua trung gian."
+      ],
+      "d27-thongtin": [
+        "likely_negative",
+        "Hợp đồng đào tạo nghề có đối tượng và mục đích giao kết khác."
+      ],
+      "d27-giayto": [
+        "likely_negative",
+        "Điều kiện cấp phép doanh nghiệp dịch vụ khác yêu cầu đối với ứng viên."
+      ],
+      "d27-nguyentac": [
+        "ambiguous",
+        "Nguyên tắc chung có phần trùng nguyên tắc giao kết hợp đồng."
+      ],
+      "d27-banthoigian": [
+        "ambiguous",
+        "Quy định riêng cho người cao tuổi có đề cập chế độ làm không trọn thời gian."
+      ],
+      "d27-chothue": [
+        "alternative",
+        "Cùng nêu bên giao kết hợp đồng và bên điều hành công việc."
+      ],
+      "d27-boiduong": [
+        "ambiguous",
+        "Phương án hỗ trợ duy trì việc làm khác trách nhiệm đào tạo thường niên, cần rà phạm vi."
+      ],
+      "d27-tapnghe": [
+        "likely_negative",
+        "Thỏa ước hết hạn khác thỏa thuận trả lương người tập nghề."
+      ],
+      "d27-daotao": [
+        "likely_negative",
+        "Xử phạt về báo cáo khác thành phần chi phí đào tạo."
+      ],
+      "d27-caotuoi": [
+        "likely_negative",
+        "Chấm dứt do điều trị bệnh khác giao kết với người đang hưởng hưu."
+      ],
+      "d27-cautruc": [
+        "support",
+        "Hỗ trợ phần giới hạn lương cho người hưởng lương tháng."
+      ],
+      "d27-congbo": [
+        "likely_negative",
+        "Xử lý khi thay đổi địa bàn khác thẩm quyền công bố."
+      ],
+      "d27-donvi": [
+        "alternative",
+        "Bảng theo vùng xác nhận cả mức tháng và giờ."
+      ],
+      "d27-dieuChinh": [
+        "likely_negative",
+        "Hệ số điều chỉnh căn cứ đóng BHXH khác điều chỉnh lương tối thiểu."
+      ],
+      "d27-thangbang": [
+        "likely_negative",
+        "Tham vấn nội quy khác tham vấn thang bảng lương."
+      ],
+      "d27-traGop": [
+        "ambiguous",
+        "Nội dung trả lương theo tuần liên quan hình thức nhưng chưa rõ kỳ hạn."
+      ],
+      "d27-luongdem": [
+        "likely_negative",
+        "Sàn lương giờ khác phụ trội khi làm đêm."
+      ],
+      "d27-lamthem": [
+        "support",
+        "Nội dung về thời giờ trong nội quy bổ trợ căn cứ xác định làm thêm."
+      ],
+      "d27-caithau": [
+        "likely_negative",
+        "Nhà thầu tuyển lao động nước ngoài khác chủ chính dùng cai thầu."
+      ],
+      "d27-nangbac": [
+        "ambiguous",
+        "Thương lượng tập thể có thể dẫn đến thỏa thuận về nâng lương."
+      ],
+      "d27-khaica": [
+        "ambiguous",
+        "Nội quy về nghỉ giữa ca có liên quan đến ranh giới ca làm việc."
+      ],
+      "d27-tochuc": [
+        "likely_negative",
+        "Địa bàn lương tối thiểu khác luân phiên người theo ca."
+      ],
+      "d27-duongdi": [
+        "likely_negative",
+        "Giúp việc thôi việc về nơi cư trú khác đi lại trong kỳ nghỉ phép."
+      ],
+      "d27-thanhtoan": [
+        "likely_negative",
+        "Lương ngoại tệ để đóng bảo hiểm khác thanh toán phép tồn."
+      ],
+      "d27-omLaoDong": [
+        "likely_negative",
+        "Điều chuyển công việc khác cộng thời gian tính phép."
+      ],
+      "d27-ngung": [
+        "likely_negative",
+        "Nghỉ chờ việc giai đoạn cũ khác ngày được tính phép năm."
+      ],
+      "d27-ngoaikieu": [
+        "likely_negative",
+        "Phép tăng theo thâm niên khác ngày lễ theo quốc tịch."
+      ],
+      "d27-thaisan": [
+        "likely_negative",
+        "Chế độ nhờ mang thai hộ khác bố trí việc khi quay lại."
+      ],
+      "d27-nuoicon": [
+        "likely_negative",
+        "Nhận con nuôi khác nghỉ trong ngày khi nuôi con."
+      ],
+      "d27-tuoi": [
+        "likely_negative",
+        "Danh mục công việc cấm khác giới hạn giờ trong tuần."
+      ],
+      "d27-phanloai": [
+        "ambiguous",
+        "Xử lý vi phạm chung có liên quan đến kỷ luật nhưng chưa nêu cách chọn hình thức."
+      ],
+      "d27-cam": [
+        "support",
+        "Xử phạt hành vi xâm phạm danh dự bổ trợ một vế của câu hỏi."
+      ],
+      "d27-giam": [
+        "likely_negative",
+        "Thời hiệu xử lý khác rút ngắn thời gian chấp hành."
+      ],
+      "d27-boithuong": [
+        "ambiguous",
+        "Mất tài sản có thể liên quan phạm vi trách nhiệm vật chất."
+      ],
+      "d27-thoihieu": [
+        "ambiguous",
+        "Nội quy bồi thường liên quan đến thiệt hại dụng cụ."
+      ],
+      "d27-khieunai": [
+        "alternative",
+        "Cùng nêu người bị đình chỉ và các kênh yêu cầu giải quyết."
+      ],
+      "d27-noiquy": [
+        "likely_negative",
+        "Phương án sử dụng lao động khác thủ tục sửa nội quy."
+      ],
+      "d27-traPhep": [
+        "likely_negative",
+        "Phương án duy trì việc làm khác hoàn trả do chấm dứt trái luật."
+      ],
+      "d27-trocap": [
+        "support",
+        "Xác nhận khoảng thời gian đóng BHTN bị loại ở cả hai khoản trợ cấp."
+      ],
+      "d27-hinhthuc": [
+        "ambiguous",
+        "Sa thải là một phần của danh sách cần truy xuất."
+      ],
+      "d27-dientu": [
+        "likely_negative",
+        "Dịch vụ việc làm điện tử khác giao dịch bảo hiểm xã hội."
+      ],
+      "d27-hanDienTu": [
+        "ambiguous",
+        "Định nghĩa giao dịch BHXH điện tử liên quan phạm vi nghĩa vụ."
+      ],
+      "d27-conOm": [
+        "likely_negative",
+        "Nghỉ thai sản khác nghỉ chăm con ốm."
+      ],
+      "d27-duongsuc": [
+        "likely_negative",
+        "Dưỡng sức sau sinh khác sau ốm dù trùng tỷ lệ."
+      ],
+      "d27-hosoom": [
+        "likely_negative",
+        "Dưỡng sức khác thời hạn nộp hồ sơ ốm đau."
+      ],
+      "d27-xulyom": [
+        "likely_negative",
+        "Giải quyết thai sản bắt buộc khác hồ sơ ốm đau."
+      ],
+      "d27-huu": [
+        "likely_negative",
+        "Điều chỉnh lương đóng bảo hiểm khác điều chỉnh lương hưu."
+      ],
+      "d27-trocapMe": [
+        "ambiguous",
+        "Điều kiện cha mẹ hưởng trợ cấp có thể bổ trợ phạm vi chế độ."
+      ],
+      "d27-hannop": [
+        "likely_negative",
+        "Hồ sơ thai sản bắt buộc khác trợ cấp tự nguyện."
+      ],
+      "d27-maiTang": [
+        "ambiguous",
+        "Câu chữ giống nhau giữa hai chế độ, cần kiểm tra chương trước khi phân biệt."
+      ],
+      "d27-dongDu": [
+        "likely_negative",
+        "Đóng BHXH bắt buộc khác đóng đủ BHTN."
+      ],
+      "d27-tuyenMoi": [
+        "likely_negative",
+        "Hạn chế sử dụng lao động khuyết tật khác giảm mức đóng."
+      ],
+      "d27-dangky": [
+        "likely_negative",
+        "Giấy tờ về khuyết tật trong hồ sơ tử tuất khác đăng ký giảm đóng."
+      ],
+      "d27-tamgiam": [
+        "likely_negative",
+        "Quy tắc tạm giam cho BHXH bắt buộc khác BHTN."
+      ],
+      "d27-baocao": [
+        "support",
+        "Hệ quả không thông báo có nhắc cả chu kỳ và nơi thông báo."
+      ],
+      "d27-phuchoi": [
+        "support",
+        "Hỗ trợ điều kiện tiếp tục hưởng sau khi thông báo lại."
+      ],
+      "d27-quy": [
+        "likely_negative",
+        "Quỹ hưu trí bổ sung khác quỹ thất nghiệp."
+      ],
+      "d27-thutuc": [
+        "ambiguous",
+        "Nhóm dịch vụ cùng phạm vi nhưng thiếu thủ tục cụ thể."
+      ],
+      "d27-tuvan": [
+        "ambiguous",
+        "Danh mục dịch vụ có thể liên quan phạm vi tư vấn."
+      ],
+      "d27-chuyentinh": [
+        "likely_negative",
+        "Công thức tính mức hưởng khác điều kiện chuyển tỉnh."
+      ]
+    }
+  },
+  {
+    "sheet_sha256": "3acf294d02d26a08b14c2eb352b89cf0ee1823039a28428e35c54b3911b9556d",
+    "decisions": {
+      "d27-chothue": [
+        "alternative",
+        "Nêu cả giao kết với doanh nghiệp cho thuê lại và điều hành bởi bên thuê lại."
+      ],
+      "d27-cautruc": [
+        "ambiguous",
+        "Rà soát hợp đồng sau điều chỉnh lương có thể liên quan mức tối thiểu."
+      ],
+      "d27-donvi": [
+        "likely_negative",
+        "Đơn vị trả lương theo thời gian khác đơn vị xác lập sàn lương."
+      ],
+      "d27-lamthem": [
+        "ambiguous",
+        "Quy định đồng ý làm thêm liên quan nhưng không phải định nghĩa giờ làm thêm."
+      ],
+      "d27-cam": [
+        "likely_negative",
+        "Kỷ luật sa thải với giúp việc gia đình khác điều cấm đối với người sử dụng lao động."
+      ],
+      "d27-khieunai": [
+        "likely_negative",
+        "Khiếu nại về BHXH khác khiếu nại đình chỉ công việc."
+      ],
+      "d27-trocap": [
+        "likely_negative",
+        "Bảo lưu để hưởng thất nghiệp khác loại trừ thời gian tính trợ cấp mất việc."
+      ],
+      "d27-baocao": [
+        "support",
+        "Ghi nhận nghĩa vụ báo hằng tháng nhưng chưa làm rõ nơi đang hưởng."
+      ],
+      "d27-phuchoi": [
+        "support",
+        "Quy định tạm dừng gắn với việc không thông báo, bổ trợ bối cảnh hưởng tiếp."
+      ]
+    }
+  },
+  {
+    "sheet_sha256": "c7fc63228aacb9982d3eae32104ba22e54f25b55893c67f62e9aa71228379eb9",
+    "decisions": {
+      "d27-chothue": [
+        "likely_negative",
+        "Hợp đồng cho thuê giữa hai doanh nghiệp khác hợp đồng lao động với người thợ."
+      ],
+      "d27-baocao": [
+        "likely_negative",
+        "Thông báo không nhận tiền khác thông báo tìm việc định kỳ."
+      ],
+      "d27-phuchoi": [
+        "likely_negative",
+        "Không đến nhận tiền sau khi hết hạn khác tạm dừng do không báo tìm việc."
+      ]
+    }
+  }
+]

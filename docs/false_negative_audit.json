@@ -1,0 +1,153 @@
+{
+  "eligible_chunks": 6072,
+  "filters": {
+    "unlabeled": 901,
+    "known_evidence": 95,
+    "reference": 118,
+    "same_article": 75,
+    "too_short": 11
+  },
+  "review_rounds": [
+    {
+      "ambiguous": 16,
+      "likely_negative": 35,
+      "alternative": 3,
+      "support": 6
+    },
+    {
+      "alternative": 1,
+      "ambiguous": 2,
+      "likely_negative": 4,
+      "support": 2
+    },
+    {
+      "likely_negative": 3
+    }
+  ],
+  "sheet_sha256": "e2b1f1d88895a144976ae842dbddf8ded1d861f8f72a169ab2a2b0686b5d16aa",
+  "all": {
+    "n": 60,
+    "multi": 36,
+    "alternatives": 7,
+    "groups": 46,
+    "ai": {
+      "ambiguous": 18,
+      "likely_negative": 42
+    },
+    "status": {
+      "pending_human": 25,
+      "quarantined": 35
+    }
+  },
+  "screened": {
+    "n": 25,
+    "multi": 17,
+    "alternatives": 3,
+    "groups": 22,
+    "ai": {
+      "ambiguous": 13,
+      "likely_negative": 12
+    },
+    "status": {
+      "pending_human": 25
+    }
+  },
+  "by_topic": {
+    "contract_probation": {
+      "n": 10,
+      "multi": 8,
+      "alternatives": 2,
+      "groups": 10,
+      "ai": {
+        "ambiguous": 4,
+        "likely_negative": 6
+      },
+      "status": {
+        "pending_human": 7,
+        "quarantined": 3
+      }
+    },
+    "leave": {
+      "n": 10,
+      "multi": 6,
+      "alternatives": 0,
+      "groups": 7,
+      "ai": {
+        "ambiguous": 1,
+        "likely_negative": 9
+      },
+      "status": {
+        "quarantined": 8,
+        "pending_human": 2
+      }
+    },
+    "social_insurance": {
+      "n": 10,
+      "multi": 7,
+      "alternatives": 0,
+      "groups": 8,
+      "ai": {
+        "likely_negative": 7,
+        "ambiguous": 3
+      },
+      "status": {
+        "quarantined": 7,
+        "pending_human": 3
+      }
+    },
+    "termination": {
+      "n": 10,
+      "multi": 6,
+      "alternatives": 1,
+      "groups": 10,
+      "ai": {
+        "ambiguous": 4,
+        "likely_negative": 6
+      },
+      "status": {
+        "quarantined": 6,
+        "pending_human": 4
+      }
+    },
+    "unemployment_insurance": {
+      "n": 10,
+      "multi": 5,
+      "alternatives": 3,
+      "groups": 5,
+      "ai": {
+        "likely_negative": 8,
+        "ambiguous": 2
+      },
+      "status": {
+        "quarantined": 7,
+        "pending_human": 3
+      }
+    },
+    "wage_overtime": {
+      "n": 10,
+      "multi": 4,
+      "alternatives": 1,
+      "groups": 8,
+      "ai": {
+        "ambiguous": 4,
+        "likely_negative": 6
+      },
+      "status": {
+        "quarantined": 4,
+        "pending_human": 6
+      }
+    }
+  },
+  "flags": {
+    "d17_cosine": 30,
+    "pilot_cosine": 11,
+    "pilot_masked_chars": 1
+  },
+  "cross_query_counts": {
+    "unlabeled": 1809,
+    "same_article": 12,
+    "reference": 3
+  },
+  "gate_b": "closed",
+  "training_enabled": false
+}

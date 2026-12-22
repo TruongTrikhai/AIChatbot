@@ -151,3 +151,7 @@ Chi tiết đầy đủ ở [báo cáo khắc phục vòng 2](audit_remediation_
 ## 9. Sau audit vòng 2 Ngày 24–25
 
 [Báo cáo sau sửa](remediation_d24_d25_round3.md) và [số liệu tổng hợp](gate_decisions_round3.json) ghi nhận R4 đạt 72/120 theo đánh giá AI tạm thời, giảm từ 83/120. Số câu đã trả lời nhưng sai hoặc thiếu ý giảm từ 26 xuống 20. Tỷ lệ từ chối nhầm tăng từ 4,30% lên 22,58%. Phát lại khớp 120 phản hồi và 80 yêu cầu chọn đoạn. Đã xác minh thành công bộ chia dữ liệu bằng `freeze_splits --before-training`. Giữ Gate B đóng trong khi chờ rà nội dung và 56 nhãn verifier.
+
+## 10. Ngày 27 · Gate B vẫn đóng
+
+[Pilot Ngày 26](teacher_selection.md) chưa chọn được teacher để sinh hàng loạt. [Báo cáo kiểm tra mẫu âm](false_negative_audit.md) ghi nhận 60 câu dự thảo, 35 câu cách ly, 25 câu chờ người duyệt và 0 mẫu âm được xác nhận. Rà AI đã chuyển 12 cặp sang nhóm thay thế hoặc bổ trợ. Chưa đủ điều kiện huấn luyện dense hoặc reranker. Không dùng CU trong Ngày 27.
