@@ -20,6 +20,11 @@ from src.rag.expansion import CONDITION
 
 CONDITION_KINDS = {"condition", "exception"}
 REFERENCE_KINDS = {"internal_clause", "cross_document", "implementing_guideline"}
+CONDITION_DISCOVERY = re.compile(
+    r"\b(?:điều kiện|chỉ khi|nếu|trừ khi|trừ trường hợp|miễn là|với điều kiện|"
+    r"ngoại lệ|ngoại trừ|không áp dụng)\b",
+    re.I,
+)
 
 
 @dataclass(frozen=True)
@@ -28,6 +33,7 @@ class L4Report:
     reason_code: str
     edges_checked: int
     tokens: int
+    conditions: tuple[tuple[str, str | None], ...] = ()
 
 
 class L4Gate:
@@ -57,18 +63,25 @@ class L4Gate:
             return True
         if kind in REFERENCE_KINDS:
             end = edge.get("normalized_start") or 0
-            prefix = text[max(0, end - 100) : end]
+            prefix = text[max(0, end - 140) : end]
             window = re.split(r"[.;:]", prefix)[-1]
-            return bool(CONDITION.search(window))
+            return bool(CONDITION_DISCOVERY.search(window) or CONDITION.search(window))
         return False
 
     def review_versions(self, evidence_ids, texts, when: date) -> L4Report:
-        """Return ok=False when a condition/exception target is missing or unresolvable."""
+        """Return ok=False when a source is missing/empty or a condition is unresolved."""
         covered = set(evidence_ids)
+        for version_id in evidence_ids:
+            if version_id not in texts:
+                return L4Report(False, "l4_source_missing", 0, 0)
+            text = texts[version_id]
+            if not isinstance(text, str) or not text.strip():
+                return L4Report(False, "l4_source_empty", 0, 0)
         tokens = 0
         edges_checked = 0
+        conditions = []
         for version_id in evidence_ids:
-            text = texts.get(version_id, "")
+            text = texts[version_id]
             tokens += int(self.count(text))
             if tokens > self.token_budget:
                 return L4Report(False, "l4_token_budget", edges_checked, tokens)
@@ -79,8 +92,27 @@ class L4Gate:
                 if not self._is_condition(edge, text):
                     continue
                 target = edge.get("target_version_id")
+                conditions.append((version_id, target))
                 if not target or edge.get("resolve_status") != "resolved":
-                    return L4Report(False, "missing_exception_basis", edges_checked, tokens)
+                    return L4Report(
+                        False,
+                        "missing_exception_basis",
+                        edges_checked,
+                        tokens,
+                        tuple(conditions),
+                    )
                 if target not in covered:
-                    return L4Report(False, "missing_exception_basis", edges_checked, tokens)
-        return L4Report(True, "l4_conditions_covered", edges_checked, tokens)
+                    return L4Report(
+                        False,
+                        "missing_exception_basis",
+                        edges_checked,
+                        tokens,
+                        tuple(conditions),
+                    )
+        return L4Report(
+            True, "l4_conditions_covered", edges_checked, tokens, tuple(conditions)
+        )
+
+    def discover_conditions(self, evidence_ids, texts, when: date):
+        """Expose condition edges found by the gate, including missing-source errors."""
+        return self.review_versions(evidence_ids, texts, when)

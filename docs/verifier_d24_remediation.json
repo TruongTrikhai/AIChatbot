@@ -1,0 +1,1059 @@
+{
+  "status": "provisional_pending_human_review",
+  "generated_at": "2026-12-22T05:27:53.846474+00:00",
+  "dataset": {
+    "cases": 56,
+    "judge_reachable_after_L1_L2": 34,
+    "calibration": {
+      "ids": [
+        "V24",
+        "V26",
+        "V28",
+        "V30",
+        "V32",
+        "V34",
+        "V36",
+        "V38",
+        "V40",
+        "V42",
+        "V44",
+        "V46",
+        "V48",
+        "V50",
+        "V52",
+        "V54",
+        "V56"
+      ],
+      "n": 17
+    },
+    "reporting": {
+      "ids": [
+        "V23",
+        "V25",
+        "V27",
+        "V29",
+        "V31",
+        "V33",
+        "V35",
+        "V37",
+        "V39",
+        "V41",
+        "V43",
+        "V45",
+        "V47",
+        "V49",
+        "V51",
+        "V53",
+        "V55"
+      ],
+      "n": 17
+    },
+    "review_status": "pending_human",
+    "human_approved": 0,
+    "human_review_performed": false
+  },
+  "thresholds": {
+    "supported": 0.998168,
+    "contradicted": 0.105501
+  },
+  "threshold_status": {
+    "settled_on_dev": false,
+    "reason": "Dev khong co nhan cap nhan dinh va 56 nhan gia lap van pending_human; nguong chi la tam thoi tren calibration gia lap, khong dung loc du lieu huan luyen."
+  },
+  "modes": {
+    "nli": {
+      "all_34": {
+        "none": {
+          "matrix": {
+            "supported": {
+              "supported": 7,
+              "contradicted": 0,
+              "insufficient": 1
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 16,
+              "insufficient": 2
+            },
+            "insufficient": {
+              "supported": 3,
+              "contradicted": 0,
+              "insufficient": 5
+            }
+          },
+          "rates": {
+            "total": 34,
+            "false_support_rate": 0.11538461538461539,
+            "false_rejection_rate": 0.125,
+            "accuracy": 0.8235294117647058
+          },
+          "macro_f1": 0.7813180827886711,
+          "errors": [
+            {
+              "claim_id": "V35",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V37",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V45",
+              "expected": "insufficient",
+              "predicted": "supported"
+            },
+            {
+              "claim_id": "V47",
+              "expected": "insufficient",
+              "predicted": "supported"
+            },
+            {
+              "claim_id": "V48",
+              "expected": "insufficient",
+              "predicted": "supported"
+            },
+            {
+              "claim_id": "V56",
+              "expected": "supported",
+              "predicted": "insufficient"
+            }
+          ]
+        },
+        "supplied": {
+          "matrix": {
+            "supported": {
+              "supported": 7,
+              "contradicted": 0,
+              "insufficient": 1
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 16,
+              "insufficient": 2
+            },
+            "insufficient": {
+              "supported": 0,
+              "contradicted": 0,
+              "insufficient": 8
+            }
+          },
+          "rates": {
+            "total": 34,
+            "false_support_rate": 0.0,
+            "false_rejection_rate": 0.125,
+            "accuracy": 0.9117647058823529
+          },
+          "macro_f1": 0.9055383556931544,
+          "errors": [
+            {
+              "claim_id": "V35",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V37",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V56",
+              "expected": "supported",
+              "predicted": "insufficient"
+            }
+          ]
+        },
+        "graph": {
+          "matrix": {
+            "supported": {
+              "supported": 5,
+              "contradicted": 0,
+              "insufficient": 3
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 16,
+              "insufficient": 2
+            },
+            "insufficient": {
+              "supported": 0,
+              "contradicted": 0,
+              "insufficient": 8
+            }
+          },
+          "rates": {
+            "total": 34,
+            "false_support_rate": 0.0,
+            "false_rejection_rate": 0.375,
+            "accuracy": 0.8529411764705882
+          },
+          "macro_f1": 0.8241040005745889,
+          "errors": [
+            {
+              "claim_id": "V35",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V37",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V49",
+              "expected": "supported",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V55",
+              "expected": "supported",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V56",
+              "expected": "supported",
+              "predicted": "insufficient"
+            }
+          ]
+        }
+      },
+      "calibration": {
+        "none": {
+          "matrix": {
+            "supported": {
+              "supported": 3,
+              "contradicted": 0,
+              "insufficient": 1
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 9,
+              "insufficient": 0
+            },
+            "insufficient": {
+              "supported": 1,
+              "contradicted": 0,
+              "insufficient": 3
+            }
+          },
+          "rates": {
+            "total": 17,
+            "false_support_rate": 0.07692307692307693,
+            "false_rejection_rate": 0.25,
+            "accuracy": 0.8823529411764706
+          },
+          "macro_f1": 0.8333333333333334,
+          "errors": [
+            {
+              "claim_id": "V48",
+              "expected": "insufficient",
+              "predicted": "supported"
+            },
+            {
+              "claim_id": "V56",
+              "expected": "supported",
+              "predicted": "insufficient"
+            }
+          ]
+        },
+        "supplied": {
+          "matrix": {
+            "supported": {
+              "supported": 3,
+              "contradicted": 0,
+              "insufficient": 1
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 9,
+              "insufficient": 0
+            },
+            "insufficient": {
+              "supported": 0,
+              "contradicted": 0,
+              "insufficient": 4
+            }
+          },
+          "rates": {
+            "total": 17,
+            "false_support_rate": 0.0,
+            "false_rejection_rate": 0.25,
+            "accuracy": 0.9411764705882353
+          },
+          "macro_f1": 0.9153439153439153,
+          "errors": [
+            {
+              "claim_id": "V56",
+              "expected": "supported",
+              "predicted": "insufficient"
+            }
+          ]
+        },
+        "graph": {
+          "matrix": {
+            "supported": {
+              "supported": 3,
+              "contradicted": 0,
+              "insufficient": 1
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 9,
+              "insufficient": 0
+            },
+            "insufficient": {
+              "supported": 0,
+              "contradicted": 0,
+              "insufficient": 4
+            }
+          },
+          "rates": {
+            "total": 17,
+            "false_support_rate": 0.0,
+            "false_rejection_rate": 0.25,
+            "accuracy": 0.9411764705882353
+          },
+          "macro_f1": 0.9153439153439153,
+          "errors": [
+            {
+              "claim_id": "V56",
+              "expected": "supported",
+              "predicted": "insufficient"
+            }
+          ]
+        }
+      },
+      "reporting": {
+        "none": {
+          "matrix": {
+            "supported": {
+              "supported": 4,
+              "contradicted": 0,
+              "insufficient": 0
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 7,
+              "insufficient": 2
+            },
+            "insufficient": {
+              "supported": 2,
+              "contradicted": 0,
+              "insufficient": 2
+            }
+          },
+          "rates": {
+            "total": 17,
+            "false_support_rate": 0.15384615384615385,
+            "false_rejection_rate": 0.0,
+            "accuracy": 0.7647058823529411
+          },
+          "macro_f1": 0.7250000000000001,
+          "errors": [
+            {
+              "claim_id": "V35",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V37",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V45",
+              "expected": "insufficient",
+              "predicted": "supported"
+            },
+            {
+              "claim_id": "V47",
+              "expected": "insufficient",
+              "predicted": "supported"
+            }
+          ]
+        },
+        "supplied": {
+          "matrix": {
+            "supported": {
+              "supported": 4,
+              "contradicted": 0,
+              "insufficient": 0
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 7,
+              "insufficient": 2
+            },
+            "insufficient": {
+              "supported": 0,
+              "contradicted": 0,
+              "insufficient": 4
+            }
+          },
+          "rates": {
+            "total": 17,
+            "false_support_rate": 0.0,
+            "false_rejection_rate": 0.0,
+            "accuracy": 0.8823529411764706
+          },
+          "macro_f1": 0.8916666666666667,
+          "errors": [
+            {
+              "claim_id": "V35",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V37",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            }
+          ]
+        },
+        "graph": {
+          "matrix": {
+            "supported": {
+              "supported": 2,
+              "contradicted": 0,
+              "insufficient": 2
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 7,
+              "insufficient": 2
+            },
+            "insufficient": {
+              "supported": 0,
+              "contradicted": 0,
+              "insufficient": 4
+            }
+          },
+          "rates": {
+            "total": 17,
+            "false_support_rate": 0.0,
+            "false_rejection_rate": 0.5,
+            "accuracy": 0.7647058823529411
+          },
+          "macro_f1": 0.7361111111111112,
+          "errors": [
+            {
+              "claim_id": "V35",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V37",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V49",
+              "expected": "supported",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V55",
+              "expected": "supported",
+              "predicted": "insufficient"
+            }
+          ]
+        }
+      }
+    },
+    "rubric": {
+      "all_34": {
+        "none": {
+          "matrix": {
+            "supported": {
+              "supported": 8,
+              "contradicted": 0,
+              "insufficient": 0
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 17,
+              "insufficient": 1
+            },
+            "insufficient": {
+              "supported": 2,
+              "contradicted": 1,
+              "insufficient": 5
+            }
+          },
+          "rates": {
+            "total": 34,
+            "false_support_rate": 0.07692307692307693,
+            "false_rejection_rate": 0.0,
+            "accuracy": 0.8823529411764706
+          },
+          "macro_f1": 0.8492063492063492,
+          "errors": [
+            {
+              "claim_id": "V37",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V44",
+              "expected": "insufficient",
+              "predicted": "contradicted"
+            },
+            {
+              "claim_id": "V46",
+              "expected": "insufficient",
+              "predicted": "supported"
+            },
+            {
+              "claim_id": "V48",
+              "expected": "insufficient",
+              "predicted": "supported"
+            }
+          ]
+        },
+        "supplied": {
+          "matrix": {
+            "supported": {
+              "supported": 8,
+              "contradicted": 0,
+              "insufficient": 0
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 17,
+              "insufficient": 1
+            },
+            "insufficient": {
+              "supported": 0,
+              "contradicted": 1,
+              "insufficient": 7
+            }
+          },
+          "rates": {
+            "total": 34,
+            "false_support_rate": 0.0,
+            "false_rejection_rate": 0.0,
+            "accuracy": 0.9411764705882353
+          },
+          "macro_f1": 0.9398148148148149,
+          "errors": [
+            {
+              "claim_id": "V37",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V44",
+              "expected": "insufficient",
+              "predicted": "contradicted"
+            }
+          ]
+        },
+        "graph": {
+          "matrix": {
+            "supported": {
+              "supported": 5,
+              "contradicted": 0,
+              "insufficient": 3
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 17,
+              "insufficient": 1
+            },
+            "insufficient": {
+              "supported": 0,
+              "contradicted": 1,
+              "insufficient": 7
+            }
+          },
+          "rates": {
+            "total": 34,
+            "false_support_rate": 0.0,
+            "false_rejection_rate": 0.375,
+            "accuracy": 0.8529411764705882
+          },
+          "macro_f1": 0.8168391063127904,
+          "errors": [
+            {
+              "claim_id": "V37",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V44",
+              "expected": "insufficient",
+              "predicted": "contradicted"
+            },
+            {
+              "claim_id": "V49",
+              "expected": "supported",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V55",
+              "expected": "supported",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V56",
+              "expected": "supported",
+              "predicted": "insufficient"
+            }
+          ]
+        }
+      },
+      "calibration": {
+        "none": {
+          "matrix": {
+            "supported": {
+              "supported": 4,
+              "contradicted": 0,
+              "insufficient": 0
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 9,
+              "insufficient": 0
+            },
+            "insufficient": {
+              "supported": 2,
+              "contradicted": 1,
+              "insufficient": 1
+            }
+          },
+          "rates": {
+            "total": 17,
+            "false_support_rate": 0.15384615384615385,
+            "false_rejection_rate": 0.0,
+            "accuracy": 0.8235294117647058
+          },
+          "macro_f1": 0.7157894736842105,
+          "errors": [
+            {
+              "claim_id": "V44",
+              "expected": "insufficient",
+              "predicted": "contradicted"
+            },
+            {
+              "claim_id": "V46",
+              "expected": "insufficient",
+              "predicted": "supported"
+            },
+            {
+              "claim_id": "V48",
+              "expected": "insufficient",
+              "predicted": "supported"
+            }
+          ]
+        },
+        "supplied": {
+          "matrix": {
+            "supported": {
+              "supported": 4,
+              "contradicted": 0,
+              "insufficient": 0
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 9,
+              "insufficient": 0
+            },
+            "insufficient": {
+              "supported": 0,
+              "contradicted": 1,
+              "insufficient": 3
+            }
+          },
+          "rates": {
+            "total": 17,
+            "false_support_rate": 0.0,
+            "false_rejection_rate": 0.0,
+            "accuracy": 0.9411764705882353
+          },
+          "macro_f1": 0.9348370927318296,
+          "errors": [
+            {
+              "claim_id": "V44",
+              "expected": "insufficient",
+              "predicted": "contradicted"
+            }
+          ]
+        },
+        "graph": {
+          "matrix": {
+            "supported": {
+              "supported": 3,
+              "contradicted": 0,
+              "insufficient": 1
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 9,
+              "insufficient": 0
+            },
+            "insufficient": {
+              "supported": 0,
+              "contradicted": 1,
+              "insufficient": 3
+            }
+          },
+          "rates": {
+            "total": 17,
+            "false_support_rate": 0.0,
+            "false_rejection_rate": 0.25,
+            "accuracy": 0.8823529411764706
+          },
+          "macro_f1": 0.8515037593984962,
+          "errors": [
+            {
+              "claim_id": "V44",
+              "expected": "insufficient",
+              "predicted": "contradicted"
+            },
+            {
+              "claim_id": "V56",
+              "expected": "supported",
+              "predicted": "insufficient"
+            }
+          ]
+        }
+      },
+      "reporting": {
+        "none": {
+          "matrix": {
+            "supported": {
+              "supported": 4,
+              "contradicted": 0,
+              "insufficient": 0
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 8,
+              "insufficient": 1
+            },
+            "insufficient": {
+              "supported": 0,
+              "contradicted": 0,
+              "insufficient": 4
+            }
+          },
+          "rates": {
+            "total": 17,
+            "false_support_rate": 0.0,
+            "false_rejection_rate": 0.0,
+            "accuracy": 0.9411764705882353
+          },
+          "macro_f1": 0.9433551198257081,
+          "errors": [
+            {
+              "claim_id": "V37",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            }
+          ]
+        },
+        "supplied": {
+          "matrix": {
+            "supported": {
+              "supported": 4,
+              "contradicted": 0,
+              "insufficient": 0
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 8,
+              "insufficient": 1
+            },
+            "insufficient": {
+              "supported": 0,
+              "contradicted": 0,
+              "insufficient": 4
+            }
+          },
+          "rates": {
+            "total": 17,
+            "false_support_rate": 0.0,
+            "false_rejection_rate": 0.0,
+            "accuracy": 0.9411764705882353
+          },
+          "macro_f1": 0.9433551198257081,
+          "errors": [
+            {
+              "claim_id": "V37",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            }
+          ]
+        },
+        "graph": {
+          "matrix": {
+            "supported": {
+              "supported": 2,
+              "contradicted": 0,
+              "insufficient": 2
+            },
+            "contradicted": {
+              "supported": 0,
+              "contradicted": 8,
+              "insufficient": 1
+            },
+            "insufficient": {
+              "supported": 0,
+              "contradicted": 0,
+              "insufficient": 4
+            }
+          },
+          "rates": {
+            "total": 17,
+            "false_support_rate": 0.0,
+            "false_rejection_rate": 0.5,
+            "accuracy": 0.8235294117647058
+          },
+          "macro_f1": 0.7783719548425431,
+          "errors": [
+            {
+              "claim_id": "V37",
+              "expected": "contradicted",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V49",
+              "expected": "supported",
+              "predicted": "insufficient"
+            },
+            {
+              "claim_id": "V55",
+              "expected": "supported",
+              "predicted": "insufficient"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "source_overlap": {
+    "calibration_distinct_passages": 11,
+    "reporting_distinct_passages": 10,
+    "shared_passages": 10,
+    "reporting_overlap_rate": 1.0,
+    "note": "Cac doan nguon cua nhom bao cao deu xuat hien trong nhom chon nguong; chia theo claim id khong doc lap theo nguon."
+  },
+  "source_group_cv": {
+    "method": "leave-one-primary-source-out",
+    "groups": 11,
+    "nli": {
+      "matrix": {
+        "supported": {
+          "supported": 7,
+          "contradicted": 0,
+          "insufficient": 1
+        },
+        "contradicted": {
+          "supported": 0,
+          "contradicted": 15,
+          "insufficient": 3
+        },
+        "insufficient": {
+          "supported": 1,
+          "contradicted": 0,
+          "insufficient": 7
+        }
+      },
+      "rates": {
+        "total": 34,
+        "false_support_rate": 0.038461538461538464,
+        "false_rejection_rate": 0.125,
+        "accuracy": 0.8529411764705882
+      },
+      "macro_f1": 0.8403110047846889
+    },
+    "rubric_standalone_all_34": {
+      "matrix": {
+        "supported": {
+          "supported": 8,
+          "contradicted": 0,
+          "insufficient": 0
+        },
+        "contradicted": {
+          "supported": 0,
+          "contradicted": 17,
+          "insufficient": 1
+        },
+        "insufficient": {
+          "supported": 2,
+          "contradicted": 1,
+          "insufficient": 5
+        }
+      },
+      "rates": {
+        "total": 34,
+        "false_support_rate": 0.07692307692307693,
+        "false_rejection_rate": 0.0,
+        "accuracy": 0.8823529411764706
+      },
+      "macro_f1": 0.8492063492063492
+    },
+    "folds": [
+      {
+        "held_out_primary_source": "00-2024-TEST_D10_v1",
+        "n": 2,
+        "thresholds": {
+          "supported": 0.998632,
+          "contradicted": 0.105501
+        }
+      },
+      {
+        "held_out_primary_source": "00-2024-TEST_D1_v1",
+        "n": 1,
+        "thresholds": {
+          "supported": 0.998632,
+          "contradicted": 0.105501
+        }
+      },
+      {
+        "held_out_primary_source": "00-2024-TEST_D1_v2",
+        "n": 6,
+        "thresholds": {
+          "supported": 0.98964,
+          "contradicted": 0.105501
+        }
+      },
+      {
+        "held_out_primary_source": "00-2024-TEST_D2_v1",
+        "n": 3,
+        "thresholds": {
+          "supported": 0.88813,
+          "contradicted": 0.485856
+        }
+      },
+      {
+        "held_out_primary_source": "00-2024-TEST_D3_v1",
+        "n": 8,
+        "thresholds": {
+          "supported": 0.998632,
+          "contradicted": 0.105501
+        }
+      },
+      {
+        "held_out_primary_source": "00-2024-TEST_D4_v1",
+        "n": 2,
+        "thresholds": {
+          "supported": 0.88813,
+          "contradicted": 0.105501
+        }
+      },
+      {
+        "held_out_primary_source": "00-2024-TEST_D5_v1",
+        "n": 1,
+        "thresholds": {
+          "supported": 0.998632,
+          "contradicted": 0.105501
+        }
+      },
+      {
+        "held_out_primary_source": "00-2024-TEST_D6_v1",
+        "n": 3,
+        "thresholds": {
+          "supported": 0.998632,
+          "contradicted": 0.079091
+        }
+      },
+      {
+        "held_out_primary_source": "00-2024-TEST_D7_v1",
+        "n": 4,
+        "thresholds": {
+          "supported": 0.998632,
+          "contradicted": 0.105501
+        }
+      },
+      {
+        "held_out_primary_source": "00-2024-TEST_D9_v1",
+        "n": 2,
+        "thresholds": {
+          "supported": 0.998595,
+          "contradicted": 0.105501
+        }
+      },
+      {
+        "held_out_primary_source": "01-2024-TEST_D8_v1",
+        "n": 2,
+        "thresholds": {
+          "supported": 0.88813,
+          "contradicted": 0.105501
+        }
+      }
+    ]
+  },
+  "graph_discovery": {
+    "fixture_graph_edges": 4,
+    "missing_condition_cases": [
+      {
+        "claim_id": "V45",
+        "graph_required": [
+          "00-2024-TEST_D4_v1"
+        ],
+        "standalone": "supported",
+        "graph": "insufficient",
+        "graph_ok": false,
+        "standalone_false_support": 1.0
+      },
+      {
+        "claim_id": "V46",
+        "graph_required": [
+          "00-2024-TEST_D9_v1"
+        ],
+        "standalone": "insufficient",
+        "graph": "insufficient",
+        "graph_ok": true,
+        "standalone_false_support": 0.0
+      },
+      {
+        "claim_id": "V47",
+        "graph_required": [
+          "00-2024-TEST_D5_v1"
+        ],
+        "standalone": "supported",
+        "graph": "insufficient",
+        "graph_ok": false,
+        "standalone_false_support": 1.0
+      },
+      {
+        "claim_id": "V48",
+        "graph_required": [
+          "00-2024-TEST_D2_v1"
+        ],
+        "standalone": "supported",
+        "graph": "insufficient",
+        "graph_ok": false,
+        "standalone_false_support": 1.0
+      }
+    ]
+  },
+  "rubric_graph_all_34": {
+    "matrix": {
+      "supported": {
+        "supported": 5,
+        "contradicted": 0,
+        "insufficient": 3
+      },
+      "contradicted": {
+        "supported": 0,
+        "contradicted": 17,
+        "insufficient": 1
+      },
+      "insufficient": {
+        "supported": 0,
+        "contradicted": 1,
+        "insufficient": 7
+      }
+    },
+    "rates": {
+      "total": 34,
+      "false_support_rate": 0.0,
+      "false_rejection_rate": 0.375,
+      "accuracy": 0.8529411764705882
+    },
+    "macro_f1": 0.8168391063127904
+  }
+}

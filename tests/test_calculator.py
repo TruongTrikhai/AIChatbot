@@ -587,6 +587,38 @@ def test_l4_gate_fails_closed_on_unresolved_and_budgets():
     assert cheap.review_versions(("A",), {"A": "a"}, DAY).reason_code == "l4_token_budget"
 
 
+def test_l4_gate_missing_or_empty_source_text_has_distinct_error():
+    from src.rag.l4 import L4Gate
+
+    gate = L4Gate(_Graph({"A": [_edge()]}), count=lambda text: 1)
+    missing = gate.review_versions(("A",), {}, DAY)
+    assert (missing.ok, missing.reason_code, missing.edges_checked, missing.tokens) == (
+        False,
+        "l4_source_missing",
+        0,
+        0,
+    )
+    empty = gate.review_versions(("A",), {"A": "   "}, DAY)
+    assert (empty.ok, empty.reason_code, empty.edges_checked, empty.tokens) == (
+        False,
+        "l4_source_empty",
+        0,
+        0,
+    )
+
+
+@pytest.mark.parametrize("cue", ["trừ khi", "miễn là", "với điều kiện", "ngoại trừ"])
+def test_l4_gate_discovers_added_condition_cues(cue):
+    from src.rag.l4 import L4Gate
+
+    text = f"Áp dụng {cue} có xác nhận của cơ quan"
+    start = len(text)
+    gate = L4Gate(_Graph({"A": [_edge(kind="internal_clause", start=start)]}), count=lambda t: 1)
+    report = gate.review_versions(("A",), {"A": text}, DAY)
+    assert report.reason_code == "missing_exception_basis"
+    assert report.conditions == (("A", "B"),)
+
+
 def test_calculator_gate_blocks_uncovered_condition_and_passes_covered(chunks):
     from src.rag.l4 import L4Gate
 

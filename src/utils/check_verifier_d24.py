@@ -458,11 +458,238 @@ def phase_summarize():
     }, ensure_ascii=False, indent=2))
 
 
+def _passages_for(samples):
+    return {
+        row["claim"]["claim_id"]: {
+            CORPUS[cite["chunk_id"]]["verbatim_text"] for cite in row["claim"]["citations"]
+        }
+        for row in samples
+    }
+
+
+def _thresholds_from(rows, scores):
+    candidates = sorted(
+        {0.0, 0.5, 1.0}
+        | {
+            round(value, 6)
+            for row in rows
+            for value in (
+                scores[row["claim"]["claim_id"]]["supported"],
+                scores[row["claim"]["claim_id"]]["contradicted"],
+            )
+        }
+    )
+    best = None
+    for supported in candidates:
+        for contradicted in candidates:
+            thresholds = Thresholds(supported=supported, contradicted=contradicted)
+            report, _ = evaluate(rows, judge=_judge_factory(scores, thresholds))
+            f1 = macro_f1(report["matrix"])
+            key = (
+                round(f1, 9),
+                -report["false_support_rate"],
+                -report["false_rejection_rate"],
+                supported,
+                contradicted,
+            )
+            if best is None or key > best[0]:
+                best = (key, thresholds)
+    return best[1]
+
+
+def _mode_block(rows, judge):
+    output = {}
+    for mode in ("none", "supplied", "graph"):
+        report, predictions = evaluate(rows, judge=judge, requirements=mode)
+        errors = [
+            {
+                "claim_id": row["claim"]["claim_id"],
+                "expected": row["expected"],
+                "predicted": prediction["verdict"],
+            }
+            for row, prediction in zip(rows, predictions, strict=True)
+            if row["expected"] != prediction["verdict"]
+        ]
+        block = _matrix_block(
+            [row["expected"] for row in rows],
+            [prediction["verdict"] for prediction in predictions],
+        )
+        block["errors"] = errors
+        output[mode] = block
+    return output
+
+
+def remediation_report():
+    """Recompute D24 judge-only, supplied-condition and graph-discovery results."""
+    from src.utils.verifier_cases import fixture_graph
+
+    samples = cases()
+    semantic_ids = _semantic_ids(samples)
+    calibration_ids, reporting_ids = split_ids(semantic_ids)
+    semantic_rows = [s for s in samples if s["claim"]["claim_id"] in set(semantic_ids)]
+    by_id = {s["claim"]["claim_id"]: s for s in semantic_rows}
+    cal_rows = [by_id[cid] for cid in calibration_ids]
+    report_rows = [by_id[cid] for cid in reporting_ids]
+    nli = json.loads((OUT / "nli_scores.json").read_text(encoding="utf-8"))
+    scores = {item["claim_id"]: item["scores"] for item in nli["items"]}
+    rubric = json.loads((OUT / "rubric_predictions.json").read_text(encoding="utf-8"))
+    rubric_history = {item["claim_id"]: item["verdict"] for item in rubric["history"]}
+    old_summary = json.loads((OUT / "summary.json").read_text(encoding="utf-8"))
+    thresholds = Thresholds(**old_summary["nli"]["thresholds"])
+    nli_judge = _judge_factory(scores, thresholds)
+
+    def rubric_judge(claim, question, facts, passages):
+        return rubric_history[claim.claim_id]
+
+    # Source overlap between calibration and reporting splits.
+    passages = _passages_for(semantic_rows)
+    calibration_sources = set().union(*(passages[cid] for cid in calibration_ids))
+    reporting_sources = set().union(*(passages[cid] for cid in reporting_ids))
+    shared_sources = calibration_sources & reporting_sources
+
+    # Leave-one-primary-source-out CV for NLI threshold selection.
+    primary = {
+        row["claim"]["claim_id"]: row["claim"]["evidence_version_ids"][0]
+        for row in semantic_rows
+    }
+    groups = sorted(set(primary.values()))
+    cv_expected, cv_pred = [], []
+    fold_details = []
+    for group in groups:
+        held = [row for row in semantic_rows if primary[row["claim"]["claim_id"]] == group]
+        train = [row for row in semantic_rows if primary[row["claim"]["claim_id"]] != group]
+        fold_thresholds = _thresholds_from(train, scores)
+        _, fold_predictions = evaluate(
+            held, judge=_judge_factory(scores, fold_thresholds)
+        )
+        cv_expected.extend(row["expected"] for row in held)
+        cv_pred.extend(prediction["verdict"] for prediction in fold_predictions)
+        fold_details.append(
+            {
+                "held_out_primary_source": group,
+                "n": len(held),
+                "thresholds": fold_thresholds.model_dump(),
+            }
+        )
+    _, rubric_graph_predictions = evaluate(
+        semantic_rows, judge=rubric_judge, requirements="graph"
+    )
+    graph_rows = []
+    for row in semantic_rows:
+        if row["group"] != "missing_condition":
+            continue
+        _, graph_prediction = evaluate(
+            [row],
+            judge=_judge_factory(scores, thresholds),
+            requirements="graph",
+        )
+        standalone_report, standalone_prediction = evaluate(
+            [row],
+            judge=_judge_factory(scores, thresholds),
+            requirements="none",
+        )
+        graph_rows.append(
+            {
+                "claim_id": row["claim"]["claim_id"],
+                "graph_required": sorted(row["required"]),
+                "standalone": standalone_prediction[0]["verdict"],
+                "standalone_reason": standalone_prediction[0]["reason_code"],
+                "graph": graph_prediction[0]["verdict"],
+                "graph_reason": graph_prediction[0]["reason_code"],
+                "graph_blocked_condition": (
+                    graph_prediction[0]["reason_code"] == "missing_exception_basis"
+                ),
+                "standalone_false_support": standalone_report["false_support_rate"],
+            }
+        )
+
+    report = {
+        "status": "provisional_pending_human_review",
+        "generated_at": _now().isoformat(),
+        "dataset": {
+            "cases": len(samples),
+            "judge_reachable_after_L1_L2": len(semantic_ids),
+            "calibration": {"ids": calibration_ids, "n": len(calibration_ids)},
+            "reporting": {"ids": reporting_ids, "n": len(reporting_ids)},
+            "review_status": "pending_human",
+            "human_approved": 0,
+            "human_review_performed": False,
+        },
+        "thresholds": thresholds.model_dump(),
+        "threshold_status": {
+            "settled_on_dev": False,
+            "reason": (
+                "Dev khong co nhan cap nhan dinh va 56 nhan gia lap van pending_human; "
+                "nguong chi la tam thoi tren calibration gia lap, khong dung loc du lieu huan luyen."
+            ),
+        },
+        "modes": {
+            "nli": {
+                "all_34": _mode_block(semantic_rows, nli_judge),
+                "calibration": _mode_block(cal_rows, nli_judge),
+                "reporting": _mode_block(report_rows, nli_judge),
+            },
+            "rubric": {
+                "all_34": _mode_block(semantic_rows, rubric_judge),
+                "calibration": _mode_block(cal_rows, rubric_judge),
+                "reporting": _mode_block(report_rows, rubric_judge),
+            },
+        },
+        "source_overlap": {
+            "calibration_distinct_passages": len(calibration_sources),
+            "reporting_distinct_passages": len(reporting_sources),
+            "shared_passages": len(shared_sources),
+            "reporting_overlap_rate": (
+                len(shared_sources) / len(reporting_sources)
+                if reporting_sources
+                else 0.0
+            ),
+            "note": (
+                "Cac doan nguon cua nhom bao cao deu xuat hien trong nhom chon nguong; "
+                "chia theo claim id khong doc lap theo nguon."
+            ),
+        },
+        "source_group_cv": {
+            "method": "leave-one-primary-source-out",
+            "groups": len(groups),
+            "nli": _matrix_block(cv_expected, cv_pred),
+            "rubric_standalone_all_34": _matrix_block(
+                [row["expected"] for row in semantic_rows],
+                [
+                    rubric_history[row["claim"]["claim_id"]]
+                    for row in semantic_rows
+                ],
+            ),
+            "folds": fold_details,
+        },
+        "graph_discovery": {
+            "fixture_graph_edges": len(fixture_graph().outgoing),
+            "missing_condition_cases": graph_rows,
+        },
+        "rubric_graph_all_34": _matrix_block(
+            [row["expected"] for row in semantic_rows],
+            [prediction["verdict"] for prediction in rubric_graph_predictions],
+        ),
+    }
+    out_dir = ROOT / "outputs/remediation_d24_d25/verifier_eval"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    _write_json(out_dir / "summary_remediation.json", report)
+    _write_json(ROOT / "docs/verifier_d24_remediation.json", report)
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--phase", choices=["nli", "rubric", "summarize"], default="nli")
+    parser.add_argument(
+        "--phase", choices=["nli", "rubric", "summarize", "remediation"], default="nli"
+    )
     args = parser.parse_args()
-    {"nli": phase_nli, "rubric": phase_rubric, "summarize": phase_summarize}[args.phase]()
+    {
+        "nli": phase_nli,
+        "rubric": phase_rubric,
+        "summarize": phase_summarize,
+        "remediation": remediation_report,
+    }[args.phase]()
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 from datetime import date
 import json
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -127,6 +128,44 @@ def test_source_digest_checked_even_when_injected_store_and_candidate_match():
         DEADLINE["chunk_id"]: dict(DEADLINE, verbatim_text=DEADLINE["verbatim_text"] + " extra")
     }
     assert Verifier(data).check(claim_for(DEADLINE), data, DAY).reason_code == "source_mismatch"
+
+
+def test_fixture_graph_blocks_v45_and_v47_without_supplied_requirements():
+    rows = {r["claim"]["claim_id"]: r for r in SAMPLES}
+    selected = [rows["V45"], rows["V47"]]
+    _, standalone = evaluate(selected, requirements="none")
+    assert [p["verdict"] for p in standalone] == ["supported", "supported"]
+    report, graph = evaluate(selected, requirements="graph")
+    assert [p["verdict"] for p in graph] == ["insufficient", "insufficient"]
+    assert all(p["reason_code"] == "missing_exception_basis" for p in graph)
+    assert report["false_support_rate"] == 0.0
+
+
+def test_real_reference_graph_discovers_severance_condition():
+    from src.rag.l4 import L4Gate
+
+    graph_path = Path("data/processed/backlog/reference_graph.json")
+    corpus_path = Path("data/processed/corpus_v1.jsonl")
+    if not graph_path.exists() or not corpus_path.exists():
+        pytest.skip("Local pinned reference graph/corpus unavailable")
+    from src.ingestion.dated_references import DatedGraph
+
+    source = "45-2019-QH14_D46_K1_v1"
+    target = "45-2019-QH14_D36_K1_de_v1"
+    texts = {source: "", target: ""}
+    with corpus_path.open(encoding="utf-8") as stream:
+        for line in stream:
+            row = json.loads(line)
+            if row["version_id"] in texts:
+                texts[row["version_id"]] += row["verbatim_text"]
+    gate = L4Gate(DatedGraph.load(graph_path), count=lambda text: len(text.split()))
+    missing = gate.review_versions((source,), {source: texts[source]}, DAY)
+    assert missing.reason_code == "missing_exception_basis"
+    assert missing.conditions == ((source, target),)
+    assert gate.review_versions(
+        (source, target), {source: texts[source], target: texts[target]}, DAY
+    ).ok
+    assert gate.review_versions((source,), {}, DAY).reason_code == "l4_source_missing"
 
 
 def test_semantic_hook_sees_all_evidence_and_cannot_override_missing_condition():

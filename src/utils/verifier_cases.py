@@ -62,6 +62,46 @@ CORPUS = {
         TRANSITION,
     )
 }
+GRAPH_EDGES = (
+    (TICKETS, PAUSE, "exception"),
+    (VALUE, EXCHANGE, "condition"),
+    (DEADLINE, SIGNATURES, "condition"),
+    (PAUSE, TICKETS, "condition"),
+)
+
+
+def fixture_graph():
+    """Independent test graph for graph-discovered conditions (not fixture labels)."""
+    from src.ingestion.dated_references import DatedGraph
+
+    nodes = {row["version_id"]: row for row in CORPUS.values()}
+    edges = [
+        dict(
+            source_version_id=source["version_id"],
+            target_provision_id=target["provision_id"],
+            target_version_id=target["version_id"],
+            reference_type=kind,
+            resolve_status="resolved",
+            reason=None,
+        )
+        for source, target, kind in GRAPH_EDGES
+    ]
+    return DatedGraph(nodes, edges)
+
+
+def graph_requirements(item, gate):
+    """Discover condition targets from the graph rather than item['required']."""
+    from src.rag.l4 import L4Gate
+
+    claim = Claim.model_validate_json(json.dumps(item["claim"]))
+    when = date.fromisoformat(item["applicable_date"])
+    texts = {}
+    for vid, cite in zip(claim.evidence_version_ids, claim.citations, strict=True):
+        row = CORPUS.get(cite.chunk_id)
+        texts[vid] = row["verbatim_text"] if row else ""
+    report = L4Gate(gate).review_versions(claim.evidence_version_ids, texts, when)
+    targets = tuple(dict.fromkeys(t for _, t in report.conditions if t))
+    return targets, report
 
 
 def cases():
@@ -210,30 +250,53 @@ def cases():
     return rows
 
 
-def evaluate(samples, judge=extractive):
+def evaluate(samples, judge=extractive, *, requirements="supplied"):
+    """Evaluate fixtures; requirements selects supplied, none (standalone) or graph."""
+    if requirements not in {"supplied", "none", "graph"}:
+        raise ValueError("Unknown requirements mode")
     verifier = Verifier(CORPUS)
+    gate = fixture_graph() if requirements == "graph" else None
     matrix = {x: dict.fromkeys(LABELS, 0) for x in LABELS}
     predictions = []
     for item in samples:
         claim = Claim.model_validate_json(json.dumps(item["claim"]))
         retrieved = {cid: CORPUS[cid] for cid in item["retrieved"]}
+        if requirements == "supplied":
+            required = item["required"]
+        elif requirements == "none":
+            required = ()
+        else:
+            required, report = graph_requirements(item, gate)
+            if not report.ok and report.reason_code in {
+                "l4_source_missing",
+                "l4_source_empty",
+            }:
+                required = ("__L4_SOURCE_UNAVAILABLE__",)
+            elif not report.ok and not required:
+                required = ("__L4_UNRESOLVED_CONDITION__",)
         result = verifier.check(
             claim,
             retrieved,
             date.fromisoformat(item["applicable_date"]),
-            required=item["required"],
+            required=required,
             question=item["question"],
             judge=judge,
         )
         matrix[item["expected"]][result.verdict] += 1
         predictions.append(result.model_dump(mode="json"))
     positives = sum(matrix["supported"].values())
+    negatives = len(samples) - positives
     return dict(
         groups=Counter(r["group"] for r in samples),
         matrix=matrix,
-        false_support_rate=sum(matrix[x]["supported"] for x in LABELS[1:])
-        / (len(samples) - positives),
-        false_rejection_rate=1 - matrix["supported"]["supported"] / positives,
+        false_support_rate=(
+            sum(matrix[x]["supported"] for x in LABELS[1:]) / negatives
+            if negatives
+            else 0.0
+        ),
+        false_rejection_rate=(
+            1 - matrix["supported"]["supported"] / positives if positives else 0.0
+        ),
     ), predictions
 
 
