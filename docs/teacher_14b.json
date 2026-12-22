@@ -1,0 +1,598 @@
+{
+  "pilot_sha256": "5dbc6b1f86093d5fd6efd4c56c1b6db5901bbc3f8148f1fe41157b8b01f8c5e9",
+  "sheet_sha256": "f0e29041f109438c156812a468b97ddd99cfff75c15c858b06f9be578598c510",
+  "review_sha256": "d79d8b040664651268c458b1bd4d538b3de921be1b4e261b4525e2d53046dd35",
+  "reviewer": "codex_ai",
+  "thresholds": {
+    "format": 0.98,
+    "action": 0.9,
+    "factual": 0.9,
+    "citation": 1,
+    "evidence": 0.95,
+    "clarify": 0.9,
+    "abstain": 0.9,
+    "natural": 0.9,
+    "overall": 0.85
+  },
+  "results": {
+    "Qwen/Qwen3-4B": {
+      "metrics": {
+        "format": {
+          "correct": 100,
+          "n": 100,
+          "rate": 1,
+          "passed": true
+        },
+        "action": {
+          "correct": 78,
+          "n": 100,
+          "rate": 0.78,
+          "passed": false
+        },
+        "factual": {
+          "correct": 52,
+          "n": 60,
+          "rate": 0.8666666666666667,
+          "passed": false
+        },
+        "citation": {
+          "correct": 79,
+          "n": 80,
+          "rate": 0.9875,
+          "passed": false
+        },
+        "evidence": {
+          "correct": 52,
+          "n": 60,
+          "rate": 0.8666666666666667,
+          "passed": false
+        },
+        "clarify": {
+          "correct": 1,
+          "n": 20,
+          "rate": 0.05,
+          "passed": false
+        },
+        "abstain": {
+          "correct": 11,
+          "n": 20,
+          "rate": 0.55,
+          "passed": false
+        },
+        "natural": {
+          "correct": 93,
+          "n": 100,
+          "rate": 0.93,
+          "passed": true
+        },
+        "overall": {
+          "correct": 56,
+          "n": 100,
+          "rate": 0.56,
+          "passed": false
+        }
+      },
+      "format_counts": {
+        "valid": 100
+      },
+      "by_task": {
+        "one_source": {
+          "correct": 32,
+          "n": 40,
+          "rate": 0.8,
+          "passed": false
+        },
+        "two_sources": {
+          "correct": 12,
+          "n": 20,
+          "rate": 0.6,
+          "passed": false
+        },
+        "clarify": {
+          "correct": 1,
+          "n": 20,
+          "rate": 0.05,
+          "passed": false
+        },
+        "abstain": {
+          "correct": 11,
+          "n": 20,
+          "rate": 0.55,
+          "passed": false
+        }
+      },
+      "failed": [
+        "action",
+        "factual",
+        "citation",
+        "evidence",
+        "clarify",
+        "abstain",
+        "overall"
+      ],
+      "resources": {
+        "model_revision": "Qwen/Qwen3-4B@1cfa9a7208912126459214e8b04321603b3df60c",
+        "input_tokens": 68694,
+        "output_tokens": 4238,
+        "tokens_per_second": 23.496,
+        "gpu_hours": 0.091844,
+        "peak_vram_mb": 4039,
+        "hardware": "Tesla T4",
+        "started_at": "2026-12-22T16:10:31.982662+00:00",
+        "ended_at": "2026-12-22T16:16:02.621009+00:00"
+      },
+      "runtime": "5.18.0",
+      "platform": "colab",
+      "output_sha256": "1917f5b7c8452ae39d3ee0c818a16c26572d8fe8e0c66b78b7d8d9b235f6fe29",
+      "truncated": 0,
+      "actions": {
+        "answer": 80,
+        "abstain": 19,
+        "clarify": 1
+      },
+      "actions_by_expected": {
+        "answer": {
+          "answer": 59,
+          "abstain": 1
+        },
+        "clarify": {
+          "answer": 19,
+          "clarify": 1
+        },
+        "abstain": {
+          "abstain": 18,
+          "answer": 2
+        }
+      },
+      "evidence_counts": {
+        "exact": 52,
+        "wrong": 3,
+        "extra": 4,
+        "unanswered": 1
+      },
+      "abstention": {
+        "missing_rule_total": 16,
+        "missing_rule_correct": 11,
+        "inactive_total": 4,
+        "inactive_correct": 0
+      },
+      "ablation": {
+        "date_only": {
+          "from_previous": {
+            "edited": 4,
+            "fixed": 4
+          },
+          "metrics": {
+            "format": {
+              "correct": 100,
+              "n": 100,
+              "rate": 1,
+              "passed": true
+            },
+            "action": {
+              "correct": 80,
+              "n": 100,
+              "rate": 0.8,
+              "passed": false
+            },
+            "factual": {
+              "correct": 52,
+              "n": 60,
+              "rate": 0.8666666666666667,
+              "passed": false
+            },
+            "citation": {
+              "correct": 77,
+              "n": 78,
+              "rate": 0.9871794871794872,
+              "passed": false
+            },
+            "evidence": {
+              "correct": 52,
+              "n": 60,
+              "rate": 0.8666666666666667,
+              "passed": false
+            },
+            "clarify": {
+              "correct": 1,
+              "n": 20,
+              "rate": 0.05,
+              "passed": false
+            },
+            "abstain": {
+              "correct": 15,
+              "n": 20,
+              "rate": 0.75,
+              "passed": false
+            },
+            "natural": {
+              "correct": 93,
+              "n": 100,
+              "rate": 0.93,
+              "passed": true
+            },
+            "overall": {
+              "correct": 60,
+              "n": 100,
+              "rate": 0.6,
+              "passed": false
+            }
+          }
+        },
+        "date_and_refs": {
+          "from_previous": {
+            "edited": 7,
+            "fixed": 4
+          },
+          "metrics": {
+            "format": {
+              "correct": 100,
+              "n": 100,
+              "rate": 1,
+              "passed": true
+            },
+            "action": {
+              "correct": 80,
+              "n": 100,
+              "rate": 0.8,
+              "passed": false
+            },
+            "factual": {
+              "correct": 52,
+              "n": 60,
+              "rate": 0.8666666666666667,
+              "passed": false
+            },
+            "citation": {
+              "correct": 77,
+              "n": 78,
+              "rate": 0.9871794871794872,
+              "passed": false
+            },
+            "evidence": {
+              "correct": 56,
+              "n": 60,
+              "rate": 0.9333333333333333,
+              "passed": false
+            },
+            "clarify": {
+              "correct": 1,
+              "n": 20,
+              "rate": 0.05,
+              "passed": false
+            },
+            "abstain": {
+              "correct": 15,
+              "n": 20,
+              "rate": 0.75,
+              "passed": false
+            },
+            "natural": {
+              "correct": 93,
+              "n": 100,
+              "rate": 0.93,
+              "passed": true
+            },
+            "overall": {
+              "correct": 64,
+              "n": 100,
+              "rate": 0.64,
+              "passed": false
+            }
+          }
+        }
+      }
+    },
+    "Qwen/Qwen3-14B": {
+      "metrics": {
+        "format": {
+          "correct": 100,
+          "n": 100,
+          "rate": 1,
+          "passed": true
+        },
+        "action": {
+          "correct": 82,
+          "n": 100,
+          "rate": 0.82,
+          "passed": false
+        },
+        "factual": {
+          "correct": 55,
+          "n": 60,
+          "rate": 0.9166666666666666,
+          "passed": true
+        },
+        "citation": {
+          "correct": 72,
+          "n": 74,
+          "rate": 0.972972972972973,
+          "passed": false
+        },
+        "evidence": {
+          "correct": 51,
+          "n": 60,
+          "rate": 0.85,
+          "passed": false
+        },
+        "clarify": {
+          "correct": 4,
+          "n": 20,
+          "rate": 0.2,
+          "passed": false
+        },
+        "abstain": {
+          "correct": 16,
+          "n": 20,
+          "rate": 0.8,
+          "passed": false
+        },
+        "natural": {
+          "correct": 97,
+          "n": 100,
+          "rate": 0.97,
+          "passed": true
+        },
+        "overall": {
+          "correct": 67,
+          "n": 100,
+          "rate": 0.67,
+          "passed": false
+        }
+      },
+      "format_counts": {
+        "valid": 100
+      },
+      "by_task": {
+        "one_source": {
+          "correct": 32,
+          "n": 40,
+          "rate": 0.8,
+          "passed": false
+        },
+        "two_sources": {
+          "correct": 15,
+          "n": 20,
+          "rate": 0.75,
+          "passed": false
+        },
+        "clarify": {
+          "correct": 4,
+          "n": 20,
+          "rate": 0.2,
+          "passed": false
+        },
+        "abstain": {
+          "correct": 16,
+          "n": 20,
+          "rate": 0.8,
+          "passed": false
+        }
+      },
+      "failed": [
+        "action",
+        "citation",
+        "evidence",
+        "clarify",
+        "abstain",
+        "overall"
+      ],
+      "resources": {
+        "model_revision": "Qwen/Qwen3-14B@40c069824f4251a91eefaf281ebe4c544efd3e18",
+        "input_tokens": 68694,
+        "output_tokens": 4816,
+        "tokens_per_second": 12.555,
+        "gpu_hours": 0.166228,
+        "peak_vram_mb": 11534,
+        "hardware": "Tesla T4",
+        "started_at": "2026-12-22T16:16:03.349030+00:00",
+        "ended_at": "2026-12-22T16:26:01.768749+00:00"
+      },
+      "runtime": "5.18.0",
+      "platform": "colab",
+      "output_sha256": "b82aac49b80ba2b7500d65b3c9c97e378cb4f9f3ae6ea9a2a25194c557d65c7c",
+      "truncated": 0,
+      "actions": {
+        "clarify": 5,
+        "answer": 74,
+        "abstain": 21
+      },
+      "actions_by_expected": {
+        "answer": {
+          "answer": 59,
+          "abstain": 1
+        },
+        "clarify": {
+          "clarify": 5,
+          "answer": 13,
+          "abstain": 2
+        },
+        "abstain": {
+          "abstain": 18,
+          "answer": 2
+        }
+      },
+      "evidence_counts": {
+        "exact": 51,
+        "extra": 6,
+        "wrong": 2,
+        "unanswered": 1
+      },
+      "abstention": {
+        "missing_rule_total": 16,
+        "missing_rule_correct": 16,
+        "inactive_total": 4,
+        "inactive_correct": 0
+      },
+      "ablation": {
+        "date_only": {
+          "from_previous": {
+            "edited": 4,
+            "fixed": 4
+          },
+          "metrics": {
+            "format": {
+              "correct": 100,
+              "n": 100,
+              "rate": 1,
+              "passed": true
+            },
+            "action": {
+              "correct": 84,
+              "n": 100,
+              "rate": 0.84,
+              "passed": false
+            },
+            "factual": {
+              "correct": 55,
+              "n": 60,
+              "rate": 0.9166666666666666,
+              "passed": true
+            },
+            "citation": {
+              "correct": 70,
+              "n": 72,
+              "rate": 0.9722222222222222,
+              "passed": false
+            },
+            "evidence": {
+              "correct": 51,
+              "n": 60,
+              "rate": 0.85,
+              "passed": false
+            },
+            "clarify": {
+              "correct": 4,
+              "n": 20,
+              "rate": 0.2,
+              "passed": false
+            },
+            "abstain": {
+              "correct": 20,
+              "n": 20,
+              "rate": 1,
+              "passed": true
+            },
+            "natural": {
+              "correct": 97,
+              "n": 100,
+              "rate": 0.97,
+              "passed": true
+            },
+            "overall": {
+              "correct": 71,
+              "n": 100,
+              "rate": 0.71,
+              "passed": false
+            }
+          }
+        },
+        "date_and_refs": {
+          "from_previous": {
+            "edited": 2,
+            "fixed": 2
+          },
+          "metrics": {
+            "format": {
+              "correct": 100,
+              "n": 100,
+              "rate": 1,
+              "passed": true
+            },
+            "action": {
+              "correct": 84,
+              "n": 100,
+              "rate": 0.84,
+              "passed": false
+            },
+            "factual": {
+              "correct": 55,
+              "n": 60,
+              "rate": 0.9166666666666666,
+              "passed": true
+            },
+            "citation": {
+              "correct": 70,
+              "n": 72,
+              "rate": 0.9722222222222222,
+              "passed": false
+            },
+            "evidence": {
+              "correct": 53,
+              "n": 60,
+              "rate": 0.8833333333333333,
+              "passed": false
+            },
+            "clarify": {
+              "correct": 4,
+              "n": 20,
+              "rate": 0.2,
+              "passed": false
+            },
+            "abstain": {
+              "correct": 20,
+              "n": 20,
+              "rate": 1,
+              "passed": true
+            },
+            "natural": {
+              "correct": 97,
+              "n": 100,
+              "rate": 0.97,
+              "passed": true
+            },
+            "overall": {
+              "correct": 73,
+              "n": 100,
+              "rate": 0.73,
+              "passed": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "second_minus_first": {
+    "groups": 20,
+    "delta": 0.11,
+    "ci95": [
+      0.030000000000000002,
+      0.19
+    ]
+  },
+  "teachers": [
+    "Qwen/Qwen3-4B",
+    "Qwen/Qwen3-14B"
+  ],
+  "human_approved": 0,
+  "full_generation": false,
+  "gate_b_open": false,
+  "training_started": false,
+  "paired_counts": {
+    "only_14b": 18,
+    "both": 49,
+    "neither": 26,
+    "only_4b": 7
+  },
+  "request_sha256": "10ed2f06fe62f38d6aa5eb43120553ca19ef89fd88a32b3910c0a8f21f7aa2a6",
+  "table_sha256": "de97d9ff785f02f6aa6aa38639d70e161801a5cf8f5c7f7bbf30c3ec8bfb3267",
+  "system_sha256": "06a8d5ef45ebc15b8265de0320a4398aec5d150d6379147e0177684a67d21afa",
+  "rubric_sha256": "b7c894fb55cd368bb4f063ed0f9d6cd61e8da0264fb49be6d80144c04003136d",
+  "teacher_selected": false,
+  "training_allowed": false,
+  "version": "teacher14-v1",
+  "generation_config": {
+    "precision": "nf4",
+    "max_new_tokens": 192,
+    "batch_size": 8,
+    "enable_thinking": false,
+    "do_sample": false
+  },
+  "worker_sha256": "27bb16d6d4d22fea21225ece6ad751c47ce578a26cefd27b89a3af98aea07dc8",
+  "charge": {
+    "run_id": "d33-paired-4cfad48c5011a03a",
+    "cu_before": 199.58,
+    "cu_after": 199.29,
+    "cu_used": 0.29
+  }
+}

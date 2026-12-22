@@ -193,3 +193,7 @@ Chỉ thử phân nhóm trên mã mẫu, 34 mã train và 8 mã validation. Khô
 ## 17. Ngày 33 · Đã thử kỹ thuật trên T4, giữ chặn Ngày 34
 
 [Biên bản Ngày 33](dry_run_d33.md) ghi nhận 50 bước QLoRA 4-bit trên dữ liệu mã hàng giả lập, khôi phục từ Drive ở bước 25, tăng chi phí pilot quan sát thêm 0,04 CU. L4 báo 503 nên chưa có phép đo L4. Phiên T4 đã dừng. Teacher kèm quy tắc đạt 38/50 trên các điều luật mới, 39/50 sau khi rà lỗi, bằng phiên bản trước. Chưa chọn teacher, chưa có dữ liệu SFT được người duyệt xác nhận. Giữ Gate C ở mức thử nghiệm và chưa chạy QLoRA v1.
+
+## 18. Sau Ngày 33 · Chưa đạt điều kiện sinh dữ liệu
+
+[Đối chiếu trên T4](teacher_14b.md) và [kết quả đã khóa](teacher_14b.json) ghi nhận Qwen3-14B đạt 67/100 trên đầu ra gốc, 73/100 khi dùng hai quy tắc hỗ trợ. Cần 85/100 và phải qua từng ngưỡng thành phần. Còn thiếu 14 câu hỏi lại đúng để đạt 18/20. Cả 200 phản hồi của hai ứng viên chỉ dùng đánh giá, chưa có duyệt độc lập. Phiên đã dừng sau khi lưu và kiểm tra kết quả, dùng 0,29 CU. Giữ Gate C ở mức thử nghiệm. Chưa mở Gate B hoặc chạy QLoRA v1.

@@ -1,6 +1,7 @@
 """Standalone Kaggle and Colab worker. The exporter appends public, unlabelled requests."""
 
 from datetime import datetime, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -10,6 +11,7 @@ import time
 # Pin the exact revisions observed in the first Colab session for subsequent runs.
 REVISIONS = {
     "Qwen/Qwen2.5-1.5B-Instruct": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "Qwen/Qwen3-14B": "40c069824f4251a91eefaf281ebe4c544efd3e18",
     "Qwen/Qwen3-4B": "1cfa9a7208912126459214e8b04321603b3df60c",
 }
 
@@ -34,13 +36,26 @@ def generate(spec, teacher, index):
     tokenizer.padding_side = "left"
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
+    options = {}
+    if cfg["precision"] == "nf4":
+        from transformers import BitsAndBytesConfig
+
+        options["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=torch.float16,
+            bnb_4bit_use_double_quant=True,
+        )
     model = AutoModelForCausalLM.from_pretrained(
         teacher,
         revision=revision,
-        torch_dtype=torch.float16,
+        torch_dtype=torch.bfloat16 if cfg["precision"] == "bf16" else torch.float16,
+        **options,
         device_map={"": 0},
         use_safetensors=True,
     ).eval()
+    if cfg["precision"] == "nf4" and not getattr(model, "is_loaded_in_4bit", False):
+        raise ValueError("Expected NF4 model")
     examples = spec["requests"]
     results = []
     batch = cfg["batch_size"]
@@ -99,15 +114,18 @@ def generate(spec, teacher, index):
         seconds=time.monotonic() - t0,
         outputs=results,
     )
+    if spec.get("version") == "teacher14-v1":
+        record["request_sha256"] = hashlib.sha256(
+            json.dumps(spec, sort_keys=True, ensure_ascii=False).encode()
+        ).hexdigest()
     Path(f"teacher_{index}.json").write_text(
         json.dumps(record, ensure_ascii=False), encoding="utf8"
     )
 
-    if spec["platform"] == "colab":
+    if spec["platform"] == "colab" and spec.get("version") != "teacher14-v1":
         # Transfer the complete output before the short-lived VM is released.
         import base64
         import gzip
-        import hashlib
 
         data = json.dumps(record, ensure_ascii=False).encode()
         encoded = base64.b64encode(gzip.compress(data)).decode()
@@ -126,7 +144,12 @@ def main(spec):
     import traceback
     import torch
 
-    print("D26 GPU", torch.cuda.get_device_name(), flush=True)
+    if spec.get("version") == "teacher14-v1":
+        if spec["revisions"] != {m: REVISIONS[m] for m in spec["teachers"]}:
+            raise ValueError("Unexpected model revision")
+        if any(Path(f"teacher_{i}.json").exists() for i in range(len(spec["teachers"]))):
+            raise ValueError("Use a fresh directory")
+    print("Pilot GPU", torch.cuda.get_device_name(), flush=True)
     for index, teacher in enumerate(spec["teachers"]):
         try:
             generate(spec, teacher, index)
@@ -136,3 +159,7 @@ def main(spec):
         torch.cuda.empty_cache()
     if not all(Path(f"teacher_{i}.json").exists() for i in range(len(spec["teachers"]))):
         raise RuntimeError("Incomplete teacher pilot")
+
+
+if __name__ == "__main__" and Path("requests.json").is_file():
+    main(json.loads(Path("requests.json").read_text(encoding="utf8")))

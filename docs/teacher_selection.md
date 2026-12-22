@@ -84,3 +84,7 @@ $colab = '.\outputs\day12\colab-cli\Scripts\colab.exe'
 ## Ngày 33 · Hỏi lại và đối chiếu ngoài hai bộ cũ
 
 [Thử nghiệm mới](dry_run_d33.md#teacher) đạt 122/130 trên D32 và 87/100 trên D26 sau khi dùng cả hai bộ để sửa. Trên 50 câu khác điều luật, hỏi đúng dữ kiện 5/10 và đạt đồng thời 38/50 trước rà, 39/50 sau rà. Chưa chọn teacher. Cần thử ứng viên khác trên bộ khóa mới trước khi sinh hàng loạt.
+
+## Sau Ngày 33 · So sánh Qwen3-4B và Qwen3-14B
+
+[Thử nghiệm trên Colab T4](teacher_14b.md) với cùng 100 câu từ 20 điều mới cho kết quả 56/100 và 67/100. Bản 14B đạt 55/60 về nội dung nhưng chỉ hỏi đúng 4/20. Kiểm tra ngày và hiệu chỉnh mã căn cứ nâng điểm đồng thời lên 73/100. Giữ 14B làm ứng viên nghiên cứu. Chưa chọn teacher. Bộ mới có thiên lệch về ngôi kể nên cần kiểm tra cặp đủ và thiếu dữ kiện có cùng ngôi kể trước khi kết luận về khả năng hỏi lại.

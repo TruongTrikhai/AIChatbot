@@ -147,6 +147,8 @@ def export():
         ),
     )
     script = Path(__file__).with_name("teacher_worker.py").read_text(encoding="utf8")
+    # D26 embeds its own requests. Exclude the standalone file-based entry point.
+    script = script.split('if __name__ == "__main__"', 1)[0]
     (kernel / "pilot.py").write_text(
         script + "\nmain(" + repr(dict(public, platform="kaggle_free")) + ")\n", encoding="utf8"
     )
