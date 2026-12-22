@@ -201,6 +201,8 @@ def parse(text: str, today: date, previous: Facts, *, overtime=False, waiting=()
         for name, choices in (("day_type", DAYS), ("night", NIGHTS)):
             for label, value in choices.items():
                 for m in re.finditer(r"\b" + label + r"\b", s):
+                    if any(m.start() < stop and m.end() > start for start, stop in prior_spans):
+                        continue
                     negated = _negated_at(s, m.start())
                     if negated and name == "night":
                         put(name, not value, m)

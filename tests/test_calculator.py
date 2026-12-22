@@ -143,7 +143,8 @@ def test_overtime_ordinary_night_depends_on_prior_daytime(
     assert "Điều 57 khoản 1 điểm b1" in result.notes[0]
 
 
-def test_overtime_prior_clause_in_same_sentence_keeps_wage_and_hours(calc):
+def test_overtime_prior_clause_in_same_sentence_keeps_wage_and_hours(chunks):
+    calc = Calculator(chunks)
     result = overtime(
         calc,
         hourly_wage=Decimal("50000"),
@@ -153,9 +154,7 @@ def test_overtime_prior_clause_in_same_sentence_keeps_wage_and_hours(calc):
         prior_daytime_overtime=True,
     )
     assert result.result == "210000"
-    pipeline = _pipeline({
-        **basis_chunks(),
-    })
+    pipeline = _pipeline(basis_chunks())
     parsed = pipeline.router.route(
         "Tính tiền tăng ca 2 giờ ban đêm ngày thường, lương 50.000 đồng/giờ, "
         "trước đó tôi đã tăng ca 1 giờ vào buổi sáng cùng ngày.",
@@ -165,6 +164,33 @@ def test_overtime_prior_clause_in_same_sentence_keeps_wage_and_hours(calc):
     assert parsed.facts.hourly_wage == Decimal("50000")
     assert parsed.facts.hours == Decimal("2")
     assert parsed.facts.prior_daytime_overtime is True
+    for prior_clause in (
+        "Trước đó tôi đã tăng ca ban ngày cùng ngày.",
+        "Trước đó tôi đã làm thêm ngày lễ cùng ngày.",
+    ):
+        response = pipeline.run(
+            "Tính tiền tăng ca 2 giờ ban đêm ngày thường, lương 50.000 đồng/giờ. "
+            + prior_clause,
+            DAY,
+        )
+        assert response.action == "calculate"
+        assert response.calculation.result == "210000"
+        assert response.calculation.inputs["day_type"] == "ordinary"
+        assert response.calculation.inputs["night"] == "true"
+    sessions = pipeline.conversations()
+    key = sessions.open("labels")
+    base = "Tính tiền tăng ca 2 giờ ban đêm ngày thường, lương 50.000 đồng/giờ."
+    pipeline.run_turn(sessions, "labels", key, base, DAY, expected_revision=0)
+    follow = pipeline.run_turn(
+        sessions,
+        "labels",
+        key,
+        "Trước đó tôi đã tăng ca ban ngày cùng ngày.",
+        DAY,
+        expected_revision=sessions.state("labels", key).revision,
+    )
+    assert follow.action == "calculate" and follow.calculation.result == "210000"
+    assert follow.calculation.inputs["night"] == "true"
 
 
 def test_overtime_prior_daytime_interrogative_is_not_yes():

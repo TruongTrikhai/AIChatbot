@@ -363,6 +363,8 @@ def _overtime_facts(text, facts):
         positive, negative = set(), set()
         for label, value in mapping.items():
             for match in re.finditer(r"\b" + re.escape(label) + r"\b", text):
+                if _in_spans(match.start(), match.end(), prior_spans):
+                    continue
                 if _negated_at(text, match.start()):
                     negative.add(value)
                 else:
