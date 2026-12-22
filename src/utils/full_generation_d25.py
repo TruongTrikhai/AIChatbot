@@ -23,6 +23,9 @@ DAY19 = Path("outputs/day19")
 DAY23 = Path("outputs/day23")
 E6 = ROOT / "e6"
 SNAPSHOT = ROOT / "snapshot"
+REMEDIATION = Path("outputs/remediation_d24_d25/e6")
+BOUND_MARKS = REMEDIATION / "marks_bound.json"
+BOUND_SCHEMA = "d25-bound-marks-v1"
 CONTEXT = 4096
 BATCH = 6
 RETRIEVAL = "E6-best"
@@ -175,6 +178,57 @@ def context_summary(profiles):
     )
 
 
+def context_accounting(records, count):
+    """Separate legal-text content tokens from JSON serialization overhead."""
+    rows = []
+    for record in records:
+        context = record.get("can_cu", [])
+        serialized = json.dumps(context, ensure_ascii=False, sort_keys=True)
+        content = "".join(entry["trich_dan"] for entry in context)
+        rows.append(
+            dict(
+                has_context=bool(context),
+                serialized_tokens=int(count(serialized)),
+                content_tokens=int(count(content)) if content else 0,
+            )
+        )
+    nonempty = [row for row in rows if row["has_context"]]
+    return dict(
+        n=len(rows),
+        with_context=len(nonempty),
+        serialized_tokens_total=sum(row["serialized_tokens"] for row in rows),
+        content_tokens_total=sum(row["content_tokens"] for row in rows),
+        json_overhead_tokens_total=sum(
+            max(0, row["serialized_tokens"] - row["content_tokens"]) for row in rows
+        ),
+        max_serialized_tokens=max((row["serialized_tokens"] for row in rows), default=0),
+        max_content_tokens=max((row["content_tokens"] for row in rows), default=0),
+        max_json_overhead_tokens=max(
+            (max(0, row["serialized_tokens"] - row["content_tokens"]) for row in rows),
+            default=0,
+        ),
+        serialized_over_2400=sum(row["serialized_tokens"] > 2400 for row in nonempty),
+    )
+
+
+def prompt_budget(predictions, *, context=dev_generate.CONTEXT, max_new=dev_generate.MAX_NEW):
+    if type(context) is not int or type(max_new) is not int or max_new < 1 or context <= max_new:
+        raise ValueError("Invalid protocol budget")
+    return dict(
+        n=len(predictions),
+        context=context,
+        max_new_tokens=max_new,
+        over_limit=sum(
+            row["prompt_tokens"] + max_new > context for row in predictions
+        ),
+        max_prompt_tokens=max((row["prompt_tokens"] for row in predictions), default=0),
+        max_prompt_plus_new=max(
+            (row["prompt_tokens"] + max_new for row in predictions), default=0
+        ),
+        truncated=sum(bool(row["truncated"]) for row in predictions),
+    )
+
+
 def build():
     rows = load_dev_rows()
     rankings = read(DAY23 / "rankings.json")["both"]
@@ -241,15 +295,124 @@ def review_sheet(rows, predictions):
 
 
 def flags(mark):
-    if mark not in GRADE_MARKS:
+    if type(mark) is not str or len(mark) != 1 or mark not in GRADE_MARKS:
         raise ValueError("Unknown review mark")
     return dict(correct=mark in CORRECT_MARKS, delivered=mark in DELIVERED_MARKS)
 
 
-def e6_outcomes(rows, predictions, marks):
-    """Build the same Outcome objects as D19 from a sample_id -> mark mapping."""
-    if set(marks) != {row["sample_id"] for row in rows}:
+def output_hash(prediction):
+    """Bind a mark to the exact output text and truncation flag."""
+    payload = json.dumps(
+        {"text": prediction["text"], "truncated": bool(prediction["truncated"])},
+        ensure_ascii=False,
+        sort_keys=True,
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _is_sha256(value):
+    return (
+        isinstance(value, str)
+        and len(value) == 64
+        and all(char in "0123456789abcdef" for char in value)
+    )
+
+
+def bind_marks(rows, predictions, plain_marks, *, reviewer="codex_ai", human_approved=0, records=None):
+    """Create a bound mark document from plain marks and current predictions."""
+    if len(rows) != len(predictions):
+        raise ValueError("Wrong number of predictions")
+    sample_ids = [row["sample_id"] for row in rows]
+    if set(plain_marks) != set(sample_ids):
         raise ValueError("Incomplete or unexpected marks")
+    if not isinstance(reviewer, str) or not reviewer.strip():
+        raise ValueError("Reviewer required")
+    if type(human_approved) is not int or human_approved < 0:
+        raise ValueError("Invalid human approval count")
+    entries = {}
+    for index, (row, prediction) in enumerate(zip(rows, predictions, strict=True)):
+        sid = row["sample_id"]
+        mark = plain_marks[sid]
+        flags(mark)
+        if prediction.get("index", index) != index:
+            raise ValueError("Prediction does not match request index")
+        input_sha = prediction.get("input_sha256")
+        if not _is_sha256(input_sha):
+            raise ValueError("Prediction lacks input hash")
+        if records is not None and input_sha != fingerprint(records[index]):
+            raise ValueError("Prediction input hash does not match request")
+        entries[sid] = dict(
+            sample_id=sid,
+            mark=mark,
+            input_sha256=input_sha,
+            output_sha256=output_hash(prediction),
+        )
+    document = dict(
+        schema=BOUND_SCHEMA,
+        reviewer=reviewer,
+        human_approved=human_approved,
+        marks=entries,
+    )
+    if records is not None:
+        document["requests_sha256"] = fingerprint(records)
+    return document
+
+
+def validate_marks(rows, predictions, document, *, records=None):
+    """Validate mark binding to sample_id, input hash and output hash."""
+    if not isinstance(document, dict):
+        raise ValueError("Unbound or unknown marks document")
+    if document.get("schema") == BOUND_SCHEMA:
+        if not isinstance(document.get("reviewer"), str) or not document["reviewer"].strip():
+            raise ValueError("Missing reviewer")
+        if type(document.get("human_approved")) is not int or document["human_approved"] < 0:
+            raise ValueError("Invalid human approval count")
+        if records is not None and document.get("requests_sha256") != fingerprint(records):
+            raise ValueError("Requests hash changed")
+        entries = document.get("marks")
+    elif "schema" not in document and "marks" not in document:
+        # Entries returned by load_marks remain bound to each sample and hash.
+        entries = document
+    else:
+        raise ValueError("Unbound or unknown marks document")
+    if not isinstance(entries, dict):
+        raise ValueError("Missing marks")
+    sample_ids = {row["sample_id"] for row in rows}
+    if set(entries) != sample_ids:
+        raise ValueError("Incomplete or unexpected marks")
+    if len(rows) != len(predictions):
+        raise ValueError("Wrong number of predictions")
+    if records is not None and len(records) != len(rows):
+        raise ValueError("Wrong number of requests")
+    for index, (row, prediction) in enumerate(zip(rows, predictions, strict=True)):
+        sid = row["sample_id"]
+        entry = entries[sid]
+        if not isinstance(entry, dict) or set(entry) != {
+            "sample_id",
+            "mark",
+            "input_sha256",
+            "output_sha256",
+        }:
+            raise ValueError("Malformed mark binding")
+        if entry["sample_id"] != sid:
+            raise ValueError("Mark sample_id mismatch")
+        flags(entry["mark"])
+        if not _is_sha256(entry["input_sha256"]) or not _is_sha256(entry["output_sha256"]):
+            raise ValueError("Invalid mark hash")
+        if prediction.get("index", index) != index:
+            raise ValueError("Prediction does not match request index")
+        if entry["input_sha256"] != prediction.get("input_sha256"):
+            raise ValueError("Mark input hash mismatch")
+        if records is not None and prediction.get("input_sha256") != fingerprint(records[index]):
+            raise ValueError("Prediction input hash does not match request")
+        if entry["output_sha256"] != output_hash(prediction):
+            raise ValueError("Mark output hash mismatch")
+    return entries
+
+
+def e6_outcomes(rows, predictions, marks, *, records=None):
+    """Build the same Outcome objects as D19 from bound marks."""
+    entries = validate_marks(rows, predictions, marks, records=records)
     scored = [
         dict(
             sample_id=row["sample_id"],
@@ -259,7 +422,10 @@ def e6_outcomes(rows, predictions, marks):
         )
         for row, prediction in zip(rows, predictions, strict=True)
     ]
-    reviews = [dict(sample_id=row["sample_id"], **flags(marks[row["sample_id"]])) for row in rows]
+    reviews = [
+        dict(sample_id=row["sample_id"], **flags(entries[row["sample_id"]]["mark"]))
+        for row in rows
+    ]
     return evaluator.assess(rows, scored, reviews)
 
 
@@ -292,7 +458,14 @@ def summarize_arm(outcomes, predictions, marks=None):
         max_prompt_tokens=max(row["prompt_tokens"] for row in predictions),
     )
     if marks is not None:
-        metrics["marks"] = dict(Counter(marks.values()))
+        source = marks.get("marks", marks) if isinstance(marks, dict) else {}
+        values = [
+            entry["mark"] if isinstance(entry, dict) and "mark" in entry else entry
+            for entry in source.values()
+        ]
+        for mark in values:
+            flags(mark)
+        metrics["marks"] = dict(Counter(values))
     return metrics
 
 
@@ -338,15 +511,98 @@ def context_diagnostics(rows, arms, profiles):
     return result
 
 
-def load_marks(rows=None):
-    """Load the private content review: one D19-style mark per Dev sample."""
+def load_marks(rows=None, predictions=None, *, records=None, path=None):
+    """Load hash-bound private review marks; reject legacy or changed marks."""
     rows = load_snapshot_dev() if rows is None else rows
-    marks = read(E6 / "marks.json")
-    if set(marks) != {row["sample_id"] for row in rows}:
+    document = read(path or BOUND_MARKS)
+    if not isinstance(document, dict) or document.get("schema") != BOUND_SCHEMA:
+        raise ValueError("Unbound or unknown marks document")
+    if not isinstance(document.get("reviewer"), str) or not document["reviewer"].strip():
+        raise ValueError("Missing reviewer")
+    if type(document.get("human_approved")) is not int or document["human_approved"] < 0:
+        raise ValueError("Invalid human approval count")
+    entries = document.get("marks")
+    if not isinstance(entries, dict):
+        raise ValueError("Missing marks")
+    sample_ids = {row["sample_id"] for row in rows}
+    if set(entries) != sample_ids:
         raise ValueError("Incomplete or unexpected marks")
-    for mark in marks.values():
-        flags(mark)
-    return marks
+    if records is not None and document.get("requests_sha256") != fingerprint(records):
+        raise ValueError("Requests hash changed")
+    if predictions is not None:
+        return validate_marks(rows, predictions, document, records=records)
+    for sid, entry in entries.items():
+        if not isinstance(entry, dict) or set(entry) != {
+            "sample_id",
+            "mark",
+            "input_sha256",
+            "output_sha256",
+        }:
+            raise ValueError("Malformed mark binding")
+        if entry["sample_id"] != sid:
+            raise ValueError("Mark sample_id mismatch")
+        flags(entry["mark"])
+        if not _is_sha256(entry["input_sha256"]) or not _is_sha256(entry["output_sha256"]):
+            raise ValueError("Invalid mark hash")
+    return entries
+
+
+def migrate_marks(rows=None, *, reviewer="codex_ai", human_approved=0, destination=BOUND_MARKS):
+    """Bind the original D25 review marks to the original requests and predictions."""
+    rows = load_snapshot_dev() if rows is None else rows
+    legacy = read(E6 / "marks.json")
+    requests = read(E6 / "requests.json")
+    predictions = load_predictions(requests)
+    document = bind_marks(
+        rows,
+        predictions,
+        legacy,
+        reviewer=reviewer,
+        human_approved=human_approved,
+        records=requests,
+    )
+    write(destination, document)
+    return document
+
+
+def verify_manifest(rows, manifest, profiles, requests):
+    """Recompute every manifest hash and the context summary before reporting."""
+    rankings = read(DAY23 / "rankings.json")["both"]
+    expected = dict(
+        dev_sha256=fingerprint(rows),
+        rankings_sha256=fingerprint(rankings),
+        requests_sha256=fingerprint(requests),
+        protocol=dev_generate.protocol(context=CONTEXT, batch=BATCH, retrieval=RETRIEVAL),
+        context=context_summary(profiles),
+    )
+    if not isinstance(manifest, dict) or set(manifest) != set(expected):
+        raise ValueError("Manifest shape changed")
+    for key, value in expected.items():
+        if manifest.get(key) != value:
+            raise ValueError(f"Manifest mismatch: {key}")
+    if set(profiles) != {row["sample_id"] for row in rows}:
+        raise ValueError("Profile keys changed")
+    if len(requests) != len(rows):
+        raise ValueError("Wrong number of requests")
+    for row, record in zip(rows, requests, strict=True):
+        if set(record) != {"ngay_hoi", "cau_hoi", "can_cu"}:
+            raise ValueError("Request shape changed")
+        if record["ngay_hoi"] != row["query_date"] or record["cau_hoi"] != row["query_text"]:
+            raise ValueError("Request does not match Dev")
+        if not isinstance(record["can_cu"], list):
+            raise ValueError("Invalid context")
+    chunks = {}
+    from src.ingestion.corpus import CORPUS, checked
+    from src.ingestion.publish_corpus import DIGEST
+
+    for line in checked(CORPUS, DIGEST).splitlines():
+        row = json.loads(line)
+        chunks[row["chunk_id"]] = row
+    if context_profiles(rows, rankings, chunks) != profiles:
+        raise ValueError("Context profiles changed")
+    if records_for(rows, rankings, chunks) != requests:
+        raise ValueError("Requests do not match rankings")
+    return expected
 
 
 def action_confusion(rows, outcomes):
@@ -421,14 +677,17 @@ def router_summary(audit):
 def gate_report():
     """Aggregate Gate A evidence. No question text, labels or per-sample rows are included."""
     rows = load_snapshot_dev()
-    predictions = load_predictions(read(E6 / "requests.json"))
-    marks = load_marks(rows)
-    outcomes = e6_outcomes(rows, predictions, marks)
+    requests = read(E6 / "requests.json")
+    profiles = read(E6 / "profiles.json")
+    manifest = read(E6 / "manifest.json")
+    verify_manifest(rows, manifest, profiles, requests)
+    predictions = load_predictions(requests)
+    marks = load_marks(rows, predictions, records=requests)
+    document = read(BOUND_MARKS)
+    outcomes = e6_outcomes(rows, predictions, document, records=requests)
     e0 = d19_outcomes(rows, "E0")
     oracle = d19_outcomes(rows, "Oracle")
     saved = read(DAY19 / "metrics.json")
-    profiles = read(E6 / "profiles.json")
-    manifest = read(E6 / "manifest.json")
     sessions = [json.loads(line) for line in (E6 / "local/sessions.jsonl").read_text("utf8").splitlines()]
     started = min(datetime.fromisoformat(session["start"]) for session in sessions)
     ended = max(datetime.fromisoformat(session["end"]) for session in sessions)
@@ -474,7 +733,10 @@ def gate_report():
             failures=sum(not outcome.success for outcome in outcomes),
             breakdown=failure_breakdown(outcomes),
             confusion=action_confusion(rows, outcomes),
-            reviewer={"name": "codex_ai", "human_approved": 0},
+            reviewer={
+                "name": document["reviewer"],
+                "human_approved": document["human_approved"],
+            },
         ),
         router=router_summary(read(ROOT / "router_audit.json")),
         runtime=dict(
@@ -499,8 +761,9 @@ if __name__ == "__main__":
     parser.add_argument("--generate", action="store_true")
     parser.add_argument("--router-audit", action="store_true")
     parser.add_argument("--report", action="store_true")
+    parser.add_argument("--bind-marks", action="store_true")
     args = parser.parse_args()
-    if sum((args.build, args.generate, args.router_audit, args.report)) > 1:
+    if sum((args.build, args.generate, args.router_audit, args.report, args.bind_marks)) > 1:
         raise SystemExit("Choose one phase")
     if args.build:
         print(json.dumps(build(), indent=2, ensure_ascii=False))
@@ -517,6 +780,9 @@ if __name__ == "__main__":
         audit = router_audit()
         write(ROOT / "router_audit.json", audit)
         print(json.dumps(router_summary(audit), indent=2, ensure_ascii=False))
+    elif args.bind_marks:
+        document = migrate_marks()
+        print(json.dumps(document, indent=2, ensure_ascii=False)[:1200])
     elif args.report:
         report = gate_report()
         write(ROOT / "summary.json", report)

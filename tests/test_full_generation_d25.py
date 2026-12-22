@@ -34,8 +34,15 @@ def row(sid, expected="answer", sets=None, *, when="2024-06-01", topic="leave"):
     )
 
 
-def prediction(text, *, truncated=False):
-    return dict(text=text, truncated=truncated, latency_s=0.5, prompt_tokens=100, output_tokens=20)
+def prediction(text, *, truncated=False, input_sha256="a" * 64):
+    return dict(
+        text=text,
+        truncated=truncated,
+        latency_s=0.5,
+        prompt_tokens=100,
+        output_tokens=20,
+        input_sha256=input_sha256,
+    )
 
 
 def test_context_entries_joins_split_chunks_and_keeps_ranking_order():
@@ -100,8 +107,9 @@ def test_flags_follow_the_d19_marks():
         assert d25.flags(mark) == dict(correct=False, delivered=True)
     for mark in "NQE":
         assert d25.flags(mark) == dict(correct=False, delivered=False)
-    with pytest.raises(ValueError):
-        d25.flags("A ")
+    for bad in ("", "A ", "AC", "PH", "Z", None):
+        with pytest.raises(ValueError):
+            d25.flags(bad)
 
 
 def outcome_rows():
@@ -116,11 +124,16 @@ def outcome_rows():
     return rows, preds, marks
 
 
+def bound(rows, preds, marks):
+    return d25.bind_marks(rows, preds, marks, records=None)
+
+
 def test_e6_outcomes_and_summary_use_the_same_contract_as_d19():
     rows, preds, marks = outcome_rows()
-    outcomes = d25.e6_outcomes(rows, preds, marks)
+    bound_marks = bound(rows, preds, marks)
+    outcomes = d25.e6_outcomes(rows, preds, bound_marks)
     assert [o.success for o in outcomes] == [True, False, False, True]
-    summary = d25.summarize_arm(outcomes, preds, marks)
+    summary = d25.summarize_arm(outcomes, preds, bound_marks)
     assert summary["successes"] == 2
     assert summary["overall_success"] == pytest.approx(0.5)
     assert summary["prompt_tokens"] == 400
@@ -130,17 +143,38 @@ def test_e6_outcomes_and_summary_use_the_same_contract_as_d19():
 
 def test_e6_outcomes_refuses_wrong_marks_and_bad_review():
     rows, preds, marks = outcome_rows()
+    bound_marks = bound(rows, preds, marks)
     with pytest.raises(ValueError):
         d25.e6_outcomes(rows, preds, {"a": "A"})
-    bad = dict(marks, d="A")
+    with pytest.raises(ValueError):
+        d25.e6_outcomes(rows, preds[:3], bound_marks)
+    bad = bound(rows, preds, dict(marks, d="A"))
     with pytest.raises(ValueError):
         d25.e6_outcomes(rows, preds, bad)
     assert evaluator.ACTIONS == ("answer", "calculate", "clarify", "abstain", "out_of_scope", "escalate")
 
 
+def test_bound_marks_reject_changed_output_or_input_hash():
+    rows, preds, marks = outcome_rows()
+    bound_marks = bound(rows, preds, marks)
+    changed = [dict(pred, text="answer\nMẫu sai không có căn cứ.") if i == 0 else pred for i, pred in enumerate(preds)]
+    with pytest.raises(ValueError):
+        d25.e6_outcomes(rows, changed, bound_marks)
+    changed_input = [dict(pred, input_sha256="b" * 64) if i == 0 else pred for i, pred in enumerate(preds)]
+    with pytest.raises(ValueError):
+        d25.e6_outcomes(rows, changed_input, bound_marks)
+    wrong_sid = dict(bound_marks)
+    wrong_sid["marks"] = {
+        **bound_marks["marks"],
+        "a": dict(bound_marks["marks"]["a"], sample_id="b"),
+    }
+    with pytest.raises(ValueError):
+        d25.e6_outcomes(rows, preds, wrong_sid)
+
+
 def test_failure_breakdown_and_confusion_partition_the_failures():
     rows, preds, marks = outcome_rows()
-    outcomes = d25.e6_outcomes(rows, preds, marks)
+    outcomes = d25.e6_outcomes(rows, preds, bound(rows, preds, marks))
     assert d25.failure_breakdown(outcomes) == dict(
         invalid_action=0, invalid_action_correct_content=0, wrong_action=1, content_error=1
     )
@@ -152,7 +186,7 @@ def test_failure_breakdown_and_confusion_partition_the_failures():
 
 def test_slice_success_and_context_diagnostics_are_computed_on_small_sample():
     rows, preds, marks = outcome_rows()
-    outcomes = d25.e6_outcomes(rows, preds, marks)
+    outcomes = d25.e6_outcomes(rows, preds, bound(rows, preds, marks))
     assert d25.slice_success(rows, outcomes, "topic") == {
         "leave": {"n": 4, "successes": 2, "success_rate": 0.5}
     }
@@ -199,13 +233,61 @@ def test_local_fingerprint_matches_dev_generate_on_non_ascii():
     assert d25.fingerprint(record) == dev_generate.fingerprint(record)
 
 
-def test_load_marks_rejects_missing_or_unknown_mark(monkeypatch):
+def test_load_marks_rejects_legacy_missing_or_unknown_mark(monkeypatch):
     rows = [row("a"), row("b")]
+    preds = [prediction("answer\nmột"), prediction("answer\nhai")]
     monkeypatch.setattr(d25, "read", lambda path: {"a": "A", "b": "C"})
-    assert d25.load_marks(rows) == {"a": "A", "b": "C"}
-    monkeypatch.setattr(d25, "read", lambda path: {"a": "A"})
     with pytest.raises(ValueError):
         d25.load_marks(rows)
-    monkeypatch.setattr(d25, "read", lambda path: {"a": "A", "b": "Z"})
+    document = bound(rows, preds, {"a": "A", "b": "C"})
+    monkeypatch.setattr(d25, "read", lambda path: document)
+    entries = d25.load_marks(rows, preds)
+    assert {sid: entry["mark"] for sid, entry in entries.items()} == {"a": "A", "b": "C"}
+    missing = {**document, "marks": {"a": document["marks"]["a"]}}
+    monkeypatch.setattr(d25, "read", lambda path: missing)
     with pytest.raises(ValueError):
         d25.load_marks(rows)
+    bad_mark = {
+        **document,
+        "marks": {
+            **document["marks"],
+            "b": dict(document["marks"]["b"], mark="Z"),
+        },
+    }
+    monkeypatch.setattr(d25, "read", lambda path: bad_mark)
+    with pytest.raises(ValueError):
+        d25.load_marks(rows)
+    tampered = dict(document)
+    tampered["marks"] = {
+        **document["marks"],
+        "a": dict(document["marks"]["a"], output_sha256="0" * 64),
+    }
+    monkeypatch.setattr(d25, "read", lambda path: tampered)
+    with pytest.raises(ValueError):
+        d25.load_marks(rows, preds)
+
+
+def test_context_accounting_and_prompt_budget_separate_json_cost():
+    records = [
+        dict(ngay_hoi="2024-01-01", cau_hoi="Hỏi", can_cu=[]),
+        dict(
+            ngay_hoi="2024-01-01",
+            cau_hoi="Hỏi",
+            can_cu=[dict(van_ban="A", vi_tri=["Điều 1"], trich_dan="nội dung luật")],
+        ),
+    ]
+    def count(text):
+        return len(text.split())
+
+    accounting = d25.context_accounting(records, count)
+    assert accounting["n"] == 2 and accounting["with_context"] == 1
+    assert accounting["content_tokens_total"] > 0
+    assert accounting["serialized_tokens_total"] >= accounting["content_tokens_total"]
+    assert accounting["json_overhead_tokens_total"] >= 0
+    predictions = [
+        dict(prompt_tokens=100, truncated=False),
+        dict(prompt_tokens=200, truncated=True),
+    ]
+    budget = d25.prompt_budget(predictions, context=300, max_new=192)
+    assert budget["over_limit"] == 1 and budget["max_prompt_tokens"] == 200
+    assert budget["truncated"] == 1
