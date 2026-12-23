@@ -1,0 +1,71 @@
+{
+  "train": {
+    "one": [
+      "Tìm nguyên văn “{a}”",
+      "Chép đủ mục chứa “{a}”.",
+      "Đoạn “{a}…” viết trọn ra sao?",
+      "Cho xem cả phần ghi “{a}”.",
+      "“{a}” — trích dẫn đầy đủ.",
+      "Xin toàn đoạn có cụm “{a}”.",
+      "Tôi cần nguyên mục “{a}…”",
+      "“{a}” thuộc đoạn nào? Dẫn đủ.",
+      "Sao lại đoạn ghi “{a}”.",
+      "“{a}” — cho xem hết mục đó.",
+      "Trích toàn bộ mục có “{a}”.",
+      "Nguyên văn đoạn nhắc “{a}”?",
+      "Gửi tôi trọn phần có “{a}”.",
+      "Dẫn nguyên đoạn chứa “{a}”.",
+      "“{a}” viết đủ là gì?",
+      "Cho xin phần ghi “{a}” đầy đủ.",
+      "“{a}” — chép lại cả mục.",
+      "Tôi muốn đọc đủ đoạn “{a}…”.",
+      "Đoạn nào ghi “{a}”? Trích đủ.",
+      "“{a}” nằm ở đâu? Xin cả đoạn."
+    ],
+    "both": [
+      "Chép cả hai phần “{a}” và “{b}”.",
+      "Cho xem nguyên hai đoạn chứa “{a}” và “{b}”.",
+      "Tìm trọn từng mục “{a}”, “{b}”.",
+      "Trích lần lượt hai đoạn ghi “{a}” và “{b}”."
+    ],
+    "when": [
+      "{question} Mốc áp dụng {day}.",
+      "Vào {day}. {question}",
+      "{question} Dùng bản có hiệu lực lúc {day}."
+    ],
+    "ask": [
+      "Tôi cần nguyên văn một mục cụ thể có ghi “{a}”.",
+      "Chép lại đúng mục tôi đang tìm có cụm “{a}”.",
+      "Mục tôi cần tra có chữ “{a}”. Cho xin đúng đoạn đó."
+    ]
+  },
+  "val": {
+    "one": [
+      "Trích đủ đoạn “{a}…”",
+      "“{a}” — xin nguyên đoạn.",
+      "Chép trọn phần có “{a}”.",
+      "“{a}” ghi đầy đủ thế nào?",
+      "Dẫn lại đoạn chứa “{a}”.",
+      "Toàn văn mục có chữ “{a}”?",
+      "Tìm và trích mục ghi “{a}”.",
+      "Xin cả đoạn có “{a}”.",
+      "“{a}” nằm ở đoạn nào? Chép đủ.",
+      "Trích nguyên mục nhắc tới “{a}”."
+    ],
+    "both": [
+      "Dẫn đủ hai mục “{a}” và “{b}”.",
+      "“{a}”, “{b}” — chép trọn từng đoạn.",
+      "Trích hai phần có chữ “{a}” rồi “{b}”."
+    ],
+    "when": [
+      "Ngày {day}. {question}",
+      "{question} Xét ngày {day}.",
+      "Tại {day}. {question}"
+    ],
+    "ask": [
+      "Cần đúng một đoạn có cụm “{a}”. Chép lại cho tôi.",
+      "Tìm một mục cụ thể tôi đã đọc có chữ “{a}”.",
+      "Mình cần tìm lại đúng đoạn có cụm “{a}”."
+    ]
+  }
+}

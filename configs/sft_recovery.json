@@ -1,0 +1,48 @@
+{
+  "pilot": {
+    "45-2019-QH14_D118_K1_v1": "Nếu sử dụng từ 10 người lao động trở lên thì nội quy lao động phải bằng văn bản.",
+    "45-2019-QH14_D126_K1_v1": "Người lao động bị khiển trách sau 03 tháng kể từ ngày bị xử lý, nếu không tiếp tục vi phạm kỷ luật lao động thì đương nhiên được xóa kỷ luật.",
+    "45-2019-QH14_D60_K2_v1": "Hằng năm, người sử dụng lao động thông báo kết quả đào tạo, bồi dưỡng, nâng cao trình độ, kỹ năng nghề cho cơ quan chuyên môn về lao động thuộc Ủy ban nhân dân cấp tỉnh.",
+    "41-2024-QH15_D26_K1_v1": "Cá nhân có đủ điều kiện thực hiện giao dịch điện tử trong lĩnh vực bảo hiểm xã hội thì thực hiện giao dịch điện tử với cơ quan bảo hiểm xã hội theo quy định của Luật này và pháp luật về giao dịch điện tử.",
+    "41-2024-QH15_D44_K2_v1": "Nếu cả cha và mẹ cùng tham gia bảo hiểm xã hội bắt buộc, thời gian hưởng chế độ khi chăm sóc con ốm đau của mỗi người theo khoản 1.",
+    "41-2024-QH15_D48_K2_v1": "Trong 07 ngày làm việc kể từ ngày nhận đủ hồ sơ từ người lao động, người sử dụng lao động lập danh sách người lao động nghỉ việc hưởng chế độ ốm đau kèm theo hồ sơ nộp cho cơ quan bảo hiểm xã hội.",
+    "41-2024-QH15_D56_K1_v1": "Người lao động nhận nuôi con nuôi dưới 06 tháng tuổi thì được nghỉ việc hưởng chế độ thai sản kể từ ngày giao nhận con nuôi cho đến khi con đủ 06 tháng tuổi.",
+    "45-2019-QH14_D75_K2_v1": "Nội dung thỏa ước lao động tập thể không được trái pháp luật và được khuyến khích có lợi hơn cho người lao động so với pháp luật.",
+    "45-2019-QH14_D184_K1_v1": "Chủ tịch Ủy ban nhân dân cấp tỉnh bổ nhiệm hòa giải viên lao động."
+  },
+  "teacher": {
+    "1d1f3f36c0842f39": [
+      "B",
+      "Giữ nguồn B vì đoạn này trực tiếp nêu điều kiện về số năm. Ghi riêng bất đồng về mã A của người chấm AI."
+    ],
+    "374eff6d68403160": [
+      "Q",
+      "Giữ câu hỏi về việc chỉ mẹ tham gia. Chưa có thông tin về người cha. Mã B của lượt chấm đầu không khớp lời giải thích của chính lượt đó."
+    ],
+    "3b6b517f33be829c": [
+      "A",
+      "Bổ sung giới hạn của dẫn chiếu. Không suy diễn nội dung khoản bị thiếu.",
+      "Theo đoạn A, người lao động trực tiếp giao kết hợp đồng lao động, trừ trường hợp quy định tại khoản 2 của điều này. Hai đoạn không nêu nội dung khoản 2."
+    ],
+    "5bfebd252462b4f4": [
+      "A",
+      "Giữ A vì chính đoạn này nêu cơ quan quy định chi tiết, không cần thêm tình tiết cá nhân."
+    ],
+    "71fa8b00804ca728": [
+      "hold",
+      "Câu gốc thiếu cả mức tối thiểu và thông tin đã đạt mức đó hay chưa. Loại khỏi danh sách được đề xuất. Giữ nguyên kết quả thử nghiệm và soạn hai ca riêng để kiểm tra lại."
+    ]
+  },
+  "probes": [
+    [
+      "Q",
+      "Một tổ chức đại diện người lao động tại cơ sở muốn yêu cầu thương lượng tập thể. Giả sử đã có kết quả đối chiếu với tỷ lệ thành viên tối thiểu theo quy định, tổ chức này có đạt điều kiện tỷ lệ không?",
+      "Kết quả đối chiếu cho thấy tổ chức đã đạt tỷ lệ thành viên tối thiểu theo quy định chưa?"
+    ],
+    [
+      "X",
+      "Tổ chức đã xác định tỷ lệ thành viên là 30%. Hai đoạn có cho biết tỷ lệ tối thiểu cụ thể để so sánh con số này không?",
+      "Hai đoạn không cho biết tỷ lệ thành viên tối thiểu bằng bao nhiêu phần trăm nên chưa thể đối chiếu với 30%."
+    ]
+  ]
+}

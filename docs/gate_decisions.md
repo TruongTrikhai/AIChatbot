@@ -201,3 +201,7 @@ Chỉ thử phân nhóm trên mã mẫu, 34 mã train và 8 mã validation. Khô
 ## 19. Sau Ngày 33 · Đạt ngưỡng AI sau điều chỉnh, chờ duyệt
 
 [Quy trình Gemini hai bước và kiểm tra chéo Claude](teacher_staged.md) đạt 97/100 trên cùng bộ sau khi viết gọn và sửa một nhãn, đủ chín ngưỡng AI. Nếu giữ lại toàn bộ 5 câu lỗi hoặc bất đồng để rà thì có 95 câu còn lại. Chưa có duyệt chuyên môn. Không đưa các đầu ra này vào SFT, chưa mở Gate B, giữ Gate C ở mức thử nghiệm. Không dùng thêm CU Colab.
+
+## 20. Ngày 23/12/2026 · Đã tách dự thảo, tiếp tục giữ Gate C ở mức thử nghiệm
+
+[Kiểm định trước Ngày 34](sft_recovery.md) ghi nhận 44/160 mẫu cũ qua kiểm tra tự động và 1.500 mẫu tra cứu mới chờ duyệt. Không có cảnh báo trong 360.000 cặp chéo, còn 4.648 cặp gần nhau bên trong hai tập. Phép thử lọc chặt còn 475 mẫu, phần lớn là câu từ chối. Chưa có người xác nhận phản hồi teacher hoặc nhãn SFT. Chưa mở Gate B, phát hành dữ liệu hoặc chạy QLoRA v1. Chi phí tăng thêm 0 CU.

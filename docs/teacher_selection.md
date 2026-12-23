@@ -92,3 +92,7 @@ $colab = '.\outputs\day12\colab-cli\Scripts\colab.exe'
 ## Sau Ngày 33 · Phân tích dữ kiện trước khi viết
 
 [Thử nghiệm hai bước](teacher_staged.md) trên 100 câu mới đạt 89/100 lần đầu, 96/100 khi viết gọn 7 câu và 97/100 khi tính thêm một nhãn căn cứ đã đính chính. Gemini phân tích và viết, Claude Sonnet chấm, Claude Opus đối chiếu riêng 5 câu còn vướng. Hỏi lại đúng 18/20, vừa đủ ngưỡng, 18/20 cặp thiếu và đủ dữ kiện cùng đạt. Điểm sau điều chỉnh chưa được xác nhận trên một bộ hoàn toàn khác. Giữ quy trình làm ứng viên để người duyệt kiểm tra, chưa chọn teacher sinh hàng loạt.
+
+## Rà lại năm bất đồng trước Ngày 34
+
+[Đề xuất xử lý](sft_recovery.md) gồm ba phản hồi giữ nguyên, một phản hồi bổ sung giới hạn ngoại lệ và hai câu thử thay cho một câu mơ hồ. Giữ nguyên điểm 97/100 đã công bố, chờ người duyệt.

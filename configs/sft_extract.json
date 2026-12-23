@@ -1,0 +1,37 @@
+{
+  "one": [
+    "Trích nguyên văn đoạn có cụm “{a}”.",
+    "Dòng nào ghi “{a}”? Chép đủ đoạn giúp tôi.",
+    "Tôi cần toàn văn mục có chữ “{a}”.",
+    "Tìm rồi trích đầy đủ phần chứa “{a}”.",
+    "“{a}” nằm trong đoạn nào? Cho mình xin nguyên văn.",
+    "Cho xem cả đoạn có cụm từ “{a}”.",
+    "Đoạn nào nhắc đến “{a}”? Trích lại trọn đoạn.",
+    "Vui lòng chép lại mục có nội dung “{a}”.",
+    "Phần ghi “{a}” viết đầy đủ ra sao?",
+    "Xin trích dẫn trọn mục chứa cụm “{a}”.",
+    "Tôi chỉ nhớ mấy chữ “{a}”. Nguyên văn đoạn đó thế nào?",
+    "Chép nguyên phần có chuỗi “{a}” cho tôi.",
+    "Tìm nguyên văn đoạn chứa “{a}” trong tài liệu.",
+    "Mình muốn đọc trọn phần có cụm “{a}”.",
+    "Cho biết toàn bộ đoạn văn có các chữ “{a}”.",
+    "Tôi cần đối chiếu nguyên văn phần có ghi “{a}”.",
+    "Trích lại mục có cụm “{a}”, giữ nguyên câu chữ.",
+    "Nội dung đầy đủ của đoạn có chữ “{a}” là gì?",
+    "Dẫn lại nguyên đoạn nhắc tới “{a}”.",
+    "“{a}” là một phần của đoạn nào? Chép lại cả đoạn."
+  ],
+  "both": [
+    "Trích hai đoạn có cụm “{a}” và “{b}” theo thứ tự này.",
+    "Chép nguyên văn lần lượt phần ghi “{a}” và phần ghi “{b}”.",
+    "Cần đối chiếu cả hai mục chứa “{a}” và “{b}”. Xin toàn văn từng mục.",
+    "Tìm hai đoạn nhắc đến “{a}” và “{b}” rồi dẫn lại đầy đủ."
+  ],
+  "when": [
+    "Ở thời điểm {day}, tôi có thể dùng đoạn nào? {question}",
+    "Xét hiệu lực ngày {day}. {question}",
+    "Sự việc diễn ra vào {day}. Chỉ dùng văn bản có hiệu lực lúc đó. {question}",
+    "Với hồ sơ ngày {day}, hãy dùng đúng phiên bản khi ấy. {question}",
+    "Ngày cần tra là {day}. {question}"
+  ]
+}

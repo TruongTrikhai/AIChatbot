@@ -1,0 +1,32 @@
+{
+  "within_flags": 4648,
+  "after_internal_only": 865,
+  "failed_nli_answers": 718,
+  "after_both": 475,
+  "parts": {
+    "train": {
+      "largest_family": 1173,
+      "retained": 353,
+      "by_kind": {
+        "inactive": 117,
+        "missing": 190,
+        "one": 32,
+        "both": 1,
+        "partial": 13
+      }
+    },
+    "val": {
+      "largest_family": 264,
+      "retained": 122,
+      "by_kind": {
+        "missing": 55,
+        "inactive": 46,
+        "one": 10,
+        "partial": 11
+      }
+    }
+  },
+  "training_allowed": false,
+  "source_sha256": "9e8338e4430279e28f3d2f3aa63de7a009ca631f1e5d7e18455677b9f0a6de77",
+  "ids_sha256": "a79159a03f7db46f8970f5636a643f9a7abdb08c73cf7106576a0f2077a37c6b"
+}

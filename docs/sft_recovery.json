@@ -1,0 +1,290 @@
+{
+  "stage": "draft_v1",
+  "seed": 20261223,
+  "teacher": {
+    "dispositions": "1bafbda75868ae53f1e14525f2d2feb6e50df488c4a8edb30c519a507e066718",
+    "packet": "356ea73dedea9e1999fb7fa25a37353d8c301d42208d516b9f4d766f090bd463",
+    "held": 1,
+    "retained": 3,
+    "expanded": 1,
+    "probes": 2
+  },
+  "pilot": {
+    "changed": 5,
+    "run": {
+      "model": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli@8adb042d524ecd5c26d3e3ba0e3fbcf7e2d0864c",
+      "start": "2026-12-22T17:05:13.931517+00:00",
+      "end": "2026-12-22T17:05:23.541130+00:00",
+      "seconds": 9.609613,
+      "tokens": 1543,
+      "peak_mib": 1105,
+      "count": 9,
+      "run_id": "d32-nli-e6844448a8ac8447",
+      "sha256": "e6844448a8ac84479393964e0d7eb110f36e83776d2853e8ec0a3a2d8c9670a3"
+    },
+    "old_sha256": "78bbee314edfba9e52def5b29da37e1989f1b0f608ae41a7bfd30af169cb8e5a",
+    "n": 160,
+    "failure_sets": {
+      "duplicate_screen": 103,
+      "none": 44,
+      "duplicate_screen+nli": 13
+    },
+    "gates": {
+      "chatml": {
+        "passed": 160,
+        "checked": 160,
+        "rate": 1.0
+      },
+      "budget": {
+        "passed": 160,
+        "checked": 160,
+        "rate": 1.0
+      },
+      "temporal": {
+        "passed": 134,
+        "checked": 134,
+        "rate": 1.0
+      },
+      "citation": {
+        "passed": 82,
+        "checked": 82,
+        "rate": 1.0
+      },
+      "nli": {
+        "passed": 65,
+        "checked": 78,
+        "rate": 0.833333
+      },
+      "graph": {
+        "passed": 82,
+        "checked": 82,
+        "rate": 1.0
+      },
+      "duplicate_screen": {
+        "passed": 44,
+        "checked": 160,
+        "rate": 0.275
+      },
+      "calculator": {
+        "passed": 4,
+        "checked": 4,
+        "rate": 1.0
+      }
+    },
+    "other_holds": 30
+  },
+  "candidates": {
+    "n": 3063,
+    "failure_sets": {
+      "duplicate_screen": 1391,
+      "none": 1629,
+      "graph": 25,
+      "duplicate_screen+graph": 15,
+      "transcription": 3
+    },
+    "gates": {
+      "chatml": {
+        "passed": 3063,
+        "checked": 3063,
+        "rate": 1.0
+      },
+      "budget": {
+        "passed": 3063,
+        "checked": 3063,
+        "rate": 1.0
+      },
+      "temporal": {
+        "passed": 3063,
+        "checked": 3063,
+        "rate": 1.0
+      },
+      "intent": {
+        "passed": 3063,
+        "checked": 3063,
+        "rate": 1.0
+      },
+      "citation": {
+        "passed": 1700,
+        "checked": 1700,
+        "rate": 1.0
+      },
+      "transcription": {
+        "passed": 1697,
+        "checked": 1700,
+        "rate": 0.998235
+      },
+      "graph": {
+        "passed": 1660,
+        "checked": 1700,
+        "rate": 0.976471
+      },
+      "duplicate_screen": {
+        "passed": 1657,
+        "checked": 3063,
+        "rate": 0.540973
+      }
+    }
+  },
+  "selected": {
+    "n": 1500,
+    "failure_sets": {
+      "none": 1500
+    },
+    "gates": {
+      "chatml": {
+        "passed": 1500,
+        "checked": 1500,
+        "rate": 1.0
+      },
+      "budget": {
+        "passed": 1500,
+        "checked": 1500,
+        "rate": 1.0
+      },
+      "temporal": {
+        "passed": 1500,
+        "checked": 1500,
+        "rate": 1.0
+      },
+      "intent": {
+        "passed": 1500,
+        "checked": 1500,
+        "rate": 1.0
+      },
+      "duplicate_screen": {
+        "passed": 1500,
+        "checked": 1500,
+        "rate": 1.0
+      },
+      "citation": {
+        "passed": 775,
+        "checked": 775,
+        "rate": 1.0
+      },
+      "transcription": {
+        "passed": 775,
+        "checked": 775,
+        "rate": 1.0
+      },
+      "graph": {
+        "passed": 775,
+        "checked": 775,
+        "rate": 1.0
+      }
+    }
+  },
+  "lookup_only": true,
+  "excluded": 1434,
+  "reserve": 129,
+  "screening": {
+    "external_direct": 78,
+    "internal_pairs": 20095,
+    "cross_before": 2536,
+    "cross_with_context": 2622,
+    "protected_groups": 128,
+    "near_removed": 284,
+    "cross_removed": 266,
+    "within_remaining": 5014
+  },
+  "control_questions": 570,
+  "protected_vectors": 416,
+  "split": {
+    "parts": {
+      "train": {
+        "n": 1200,
+        "by_kind": {
+          "inactive": 212,
+          "one": 572,
+          "missing": 252,
+          "both": 48,
+          "partial": 116
+        },
+        "by_document": {
+          "283/2026/NĐ-CP": 254,
+          "45/2019/QH14": 178,
+          "293/2025/NĐ-CP": 9,
+          "84/2015/QH13": 181,
+          "145/2020/NĐ-CP": 191,
+          "74/2025/QH15": 66,
+          "41/2024/QH15": 180,
+          "158/2025/NĐ-CP": 55,
+          "374/2025/NĐ-CP": 63,
+          "159/2025/NĐ-CP": 23
+        },
+        "within_flags": 4416,
+        "families": 18,
+        "articles": 306
+      },
+      "val": {
+        "n": 300,
+        "by_kind": {
+          "one": 143,
+          "both": 12,
+          "missing": 63,
+          "inactive": 53,
+          "partial": 29
+        },
+        "by_document": {
+          "41/2024/QH15": 54,
+          "45/2019/QH14": 52,
+          "74/2025/QH15": 23,
+          "145/2020/NĐ-CP": 50,
+          "158/2025/NĐ-CP": 19,
+          "84/2015/QH13": 38,
+          "283/2026/NĐ-CP": 42,
+          "374/2025/NĐ-CP": 22
+        },
+        "within_flags": 232,
+        "families": 28,
+        "articles": 115
+      }
+    },
+    "shared_keys": 0,
+    "cross_pairs_checked": 360000,
+    "max_cosine": 0.77953358,
+    "max_masked_dice": 0.44897959,
+    "cross_flags": 0
+  },
+  "review_size": 150,
+  "review_sha256": "7ddac9c1cdf743ce8a743fefba8a742556625b90f82ac74b95d5f81c65c03e06",
+  "jsonl_sha256": {
+    "pilot_drafts": "1e727cc36c345b7c827518b1da5e81d580377a3c23694d58c7c7b8ce55cf7721",
+    "draft_train": "d185ed9237726e41342caf2a237e3b773af255766145c91a68730bbd583040ac",
+    "draft_val": "113f7b5d782ea099fb450216b869a44a5ab038f6c20935a79ae6c1651db2047b",
+    "excluded": "61b0fe49c8d7d40767da1aefcafd564d1aa3b984262c5b81488c05afca7d49d7",
+    "reserve": "a98ea16f3ac284f2d900f03575c2b523f90e3e0925f1dc870b05bfd68482c124"
+  },
+  "literal_nli_diagnostic": {
+    "insufficient": 767,
+    "supported": 68
+  },
+  "runs": [
+    {
+      "model": "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181",
+      "start": "2026-12-22T17:10:14.406946+00:00",
+      "end": "2026-12-22T17:11:23.814185+00:00",
+      "seconds": 69.407239,
+      "tokens": 96988,
+      "peak_mib": 1092,
+      "count": 3633,
+      "run_id": "d32-bge-589f45cf6e8c21bc",
+      "sha256": "589f45cf6e8c21bcb7373b1f0158aab6d94ac581f22a4f6432562ba94098ef82"
+    },
+    {
+      "model": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli@8adb042d524ecd5c26d3e3ba0e3fbcf7e2d0864c",
+      "start": "2026-12-22T17:02:56.365851+00:00",
+      "end": "2026-12-22T17:04:39.380741+00:00",
+      "seconds": 103.01489,
+      "tokens": 418344,
+      "peak_mib": 1123,
+      "count": 2920,
+      "run_id": "d32-nli-a565aa5ac366675b",
+      "sha256": "a565aa5ac366675b9e1b6290b1c653f409a93ce06f1052428ebeb9e3ddf521cb"
+    }
+  ],
+  "human_approved": 0,
+  "training_allowed": false,
+  "hf_upload": false,
+  "gate_c": "pilot_only",
+  "cu_used": 0
+}

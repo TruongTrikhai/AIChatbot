@@ -84,3 +84,7 @@ Get-FileHash outputs/day32/quality.json, docs/data_quality_d32.json
 Để đo mới, dùng bản sao có thư mục Ngày 32 riêng, đặt `Qwen3-4B-Q4_K_M.gguf` trong `outputs/day32`. Chạy module `src.training.sft_teacher_d32` với `generate` rồi `report`. Rà các đầu ra hợp lệ trong `worksheet.json` theo [quy ước Ngày 26](teacher_selection.md), lưu `marks.json` với `reviewer` là `codex_ai` cho lượt chấm AI, `sheet_sha256` và `marks` hai chữ số cho từng chỉ số hợp lệ. Cần chấm lại khi đầu ra thay đổi. Sau đó chạy kiểm tra chất lượng. Nếu teacher mới vượt mọi ngưỡng, phải đánh giá lại quyết định thay vì phát lại biên bản giữ nguyên này.
 
 **Hệ quả cho Ngày 33.** Chưa dùng dữ liệu dự thảo để chạy 50 bước QLoRA. Có thể kiểm tra riêng định dạng ChatML, mặt nạ loss và khôi phục checkpoint bằng dữ liệu kỹ thuật giả lập, tách khỏi tập SFT pháp lý.
+
+## Cập nhật sau Ngày 33
+
+[Lượt kiểm định tiếp theo](sft_recovery.md) dùng bản sao của 160 mẫu đã khóa. Có 44 mẫu qua kiểm tra tự động, 116 mẫu vẫn bị cách ly. Bộ tra cứu dự thảo 1.500 mẫu được kiểm tra riêng. Chưa có mẫu nào được cấp phép huấn luyện.
