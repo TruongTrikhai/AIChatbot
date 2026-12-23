@@ -1,5 +1,7 @@
 # Hướng dẫn gán nhãn dữ liệu chuẩn v1.0
 
+> **Áp dụng sau Ngày 33.5.** Theo [kế hoạch v2.2](ai_review_plan.md), Codex rà từng nhãn nghiên cứu theo mục 5.1, lưu quyết định AI riêng và giữ `human_approved=false`. Nhãn Silver có thể dùng cho nghiên cứu mà không cần phiếu người thật. Không sửa bộ đánh giá đã khóa. Mục 7 ghi quy trình pilot Ngày 3.
+
 > **Bản chính thức ngày 20/12/2026 (D10)** áp dụng cho [corpus v1](corpus_d10.md) và các nhãn trước vòng khóa tập đánh giá. Sau [pilot 22 câu](annotation_pilot_d3.md), ba thay đổi chính là tách phép tính khỏi tra cứu, kiểm tra đến cấp điểm và ghi đúng khoảng sự kiện. Phiên bản này quy định cách gán nhãn. Các nhãn vẫn cần duyệt riêng.
 > **Lưu ý minh bạch (`V21-01`):** Bộ dữ liệu do tác giả tự gán nhãn **không tương đương đánh giá pháp lý độc lập**. Mọi mẫu phải ghi rõ `annotator`, `reviewer`, `review_status` và bất đồng nhãn (nếu có).
 
