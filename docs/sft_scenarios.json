@@ -1,0 +1,347 @@
+{
+  "stage": "scenario_v1",
+  "edits_sha256": "dc541f57abb338d69d02e027d7371f134c2ae7881e57cd04e3b19039f555c8ad",
+  "changes": {
+    "initial": {
+      "n": 101,
+      "failure_sets": {
+        "none": 22,
+        "nli": 34,
+        "duplicate_screen+graph+nli": 1,
+        "duplicate_screen": 20,
+        "duplicate_screen+nli": 20,
+        "source_removed": 1,
+        "duplicate_screen+nli+source_removed": 2,
+        "nli+source_removed": 1
+      },
+      "gates": {
+        "chatml": {
+          "passed": 101,
+          "checked": 101,
+          "rate": 1.0
+        },
+        "budget": {
+          "passed": 101,
+          "checked": 101,
+          "rate": 1.0
+        },
+        "temporal": {
+          "passed": 101,
+          "checked": 101,
+          "rate": 1.0
+        },
+        "citation": {
+          "passed": 101,
+          "checked": 101,
+          "rate": 1.0
+        },
+        "nli": {
+          "passed": 43,
+          "checked": 101,
+          "rate": 0.425743
+        },
+        "graph": {
+          "passed": 100,
+          "checked": 101,
+          "rate": 0.990099
+        },
+        "duplicate_screen": {
+          "passed": 58,
+          "checked": 101,
+          "rate": 0.574257
+        },
+        "numbers": {
+          "passed": 101,
+          "checked": 101,
+          "rate": 1.0
+        },
+        "source_removed": {
+          "passed": 97,
+          "checked": 101,
+          "rate": 0.960396
+        }
+      }
+    },
+    "trials": {
+      "n": 33,
+      "failure_sets": {
+        "none": 17,
+        "nli": 16
+      },
+      "gates": {
+        "chatml": {
+          "passed": 33,
+          "checked": 33,
+          "rate": 1.0
+        },
+        "budget": {
+          "passed": 33,
+          "checked": 33,
+          "rate": 1.0
+        },
+        "temporal": {
+          "passed": 33,
+          "checked": 33,
+          "rate": 1.0
+        },
+        "citation": {
+          "passed": 33,
+          "checked": 33,
+          "rate": 1.0
+        },
+        "nli": {
+          "passed": 17,
+          "checked": 33,
+          "rate": 0.515152
+        },
+        "graph": {
+          "passed": 33,
+          "checked": 33,
+          "rate": 1.0
+        },
+        "duplicate_screen": {
+          "passed": 33,
+          "checked": 33,
+          "rate": 1.0
+        },
+        "numbers": {
+          "passed": 33,
+          "checked": 33,
+          "rate": 1.0
+        },
+        "source_removed": {
+          "passed": 33,
+          "checked": 33,
+          "rate": 1.0
+        }
+      }
+    },
+    "revised": 17,
+    "initial_selected": 22
+  },
+  "as_of": "2026-12-22",
+  "seed": 20261223,
+  "inputs_sha256": "7c802b6f853bbc23dd3a2b59c2e166ecdaad7d315208943b347c13997577dc59",
+  "prior_sha256": "9e8338e4430279e28f3d2f3aa63de7a009ca631f1e5d7e18455677b9f0a6de77",
+  "candidates": {
+    "n": 101,
+    "failure_sets": {
+      "none": 39,
+      "nli": 17,
+      "duplicate_screen+graph+nli": 1,
+      "duplicate_screen": 20,
+      "duplicate_screen+nli": 20,
+      "source_removed": 1,
+      "duplicate_screen+nli+source_removed": 2,
+      "nli+source_removed": 1
+    },
+    "gates": {
+      "chatml": {
+        "passed": 101,
+        "checked": 101,
+        "rate": 1.0
+      },
+      "budget": {
+        "passed": 101,
+        "checked": 101,
+        "rate": 1.0
+      },
+      "temporal": {
+        "passed": 101,
+        "checked": 101,
+        "rate": 1.0
+      },
+      "citation": {
+        "passed": 101,
+        "checked": 101,
+        "rate": 1.0
+      },
+      "nli": {
+        "passed": 60,
+        "checked": 101,
+        "rate": 0.594059
+      },
+      "graph": {
+        "passed": 100,
+        "checked": 101,
+        "rate": 0.990099
+      },
+      "duplicate_screen": {
+        "passed": 58,
+        "checked": 101,
+        "rate": 0.574257
+      },
+      "numbers": {
+        "passed": 101,
+        "checked": 101,
+        "rate": 1.0
+      },
+      "source_removed": {
+        "passed": 97,
+        "checked": 101,
+        "rate": 0.960396
+      }
+    }
+  },
+  "selected": {
+    "n": 39,
+    "failure_sets": {
+      "none": 39
+    },
+    "gates": {
+      "chatml": {
+        "passed": 39,
+        "checked": 39,
+        "rate": 1.0
+      },
+      "budget": {
+        "passed": 39,
+        "checked": 39,
+        "rate": 1.0
+      },
+      "temporal": {
+        "passed": 39,
+        "checked": 39,
+        "rate": 1.0
+      },
+      "citation": {
+        "passed": 39,
+        "checked": 39,
+        "rate": 1.0
+      },
+      "nli": {
+        "passed": 39,
+        "checked": 39,
+        "rate": 1.0
+      },
+      "graph": {
+        "passed": 39,
+        "checked": 39,
+        "rate": 1.0
+      },
+      "duplicate_screen": {
+        "passed": 39,
+        "checked": 39,
+        "rate": 1.0
+      },
+      "numbers": {
+        "passed": 39,
+        "checked": 39,
+        "rate": 1.0
+      },
+      "source_removed": {
+        "passed": 39,
+        "checked": 39,
+        "rate": 1.0
+      }
+    }
+  },
+  "split": {
+    "parts": {
+      "train": {
+        "n": 28,
+        "topics": 20,
+        "multi": 5
+      },
+      "val": {
+        "n": 11,
+        "topics": 9,
+        "multi": 1
+      }
+    },
+    "shared_keys": 0,
+    "internal_alerts": 0,
+    "all_pairs": 741,
+    "cross_pairs": 308,
+    "max_cross_cosine": 0.715747
+  },
+  "topics": {
+    "quyen_lao_dong": 2,
+    "hop_dong": 1,
+    "thuong_luong": 1,
+    "tien_luong": 1,
+    "quan_ly_nhan_su": 2,
+    "huu_tri": 2,
+    "bhxh_bat_buoc": 1,
+    "quy_bhxh": 1,
+    "viec_lam": 1,
+    "du_lieu_lao_dong": 2,
+    "doi_thoai": 2,
+    "lam_them": 1,
+    "cham_soc_tre": 1,
+    "dao_tao_nghe": 2,
+    "suc_khoe": 3,
+    "tai_nan": 2,
+    "benh_nghe_nghiep": 1,
+    "thue_lai": 1,
+    "an_toan": 3,
+    "ung_cuu": 2,
+    "thoa_uoc": 1,
+    "boi_thuong": 1,
+    "hoa_giai": 3,
+    "thai_san": 1,
+    "kiem_dinh": 1
+  },
+  "documents": {
+    "45/2019/QH14": 12,
+    "41/2024/QH15": 5,
+    "74/2025/QH15": 3,
+    "145/2020/NĐ-CP": 4,
+    "374/2025/NĐ-CP": 1,
+    "84/2015/QH13": 14
+  },
+  "articles": 36,
+  "claims": 45,
+  "ablations": 69,
+  "controls": 570,
+  "previous_lookups": 1500,
+  "d17_vectors": 416,
+  "held": 62,
+  "runs": [
+    {
+      "model": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli@8adb042d524ecd5c26d3e3ba0e3fbcf7e2d0864c",
+      "start": "2026-12-23T06:13:00.011996+00:00",
+      "end": "2026-12-23T06:13:50.313530+00:00",
+      "seconds": 50.301534,
+      "tokens": 42106,
+      "peak_mib": 1150,
+      "count": 262,
+      "run_id": "d32-nli-65560c86d643f7b1",
+      "sha256": "65560c86d643f7b19ba5b9a8e1f538c15a3847c1063b0bdbb0c99efd176d74cc"
+    },
+    {
+      "model": "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181",
+      "start": "2026-12-23T06:13:50.382863+00:00",
+      "end": "2026-12-23T06:15:25.367456+00:00",
+      "seconds": 94.984593,
+      "tokens": 58224,
+      "peak_mib": 1093,
+      "count": 2171,
+      "run_id": "d32-bge-1f33f012578bea0d",
+      "sha256": "1f33f012578bea0d1cedd509fef03dde3c2e6265cf5d44e327ca8183d0008ba7"
+    },
+    {
+      "model": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli@8adb042d524ecd5c26d3e3ba0e3fbcf7e2d0864c",
+      "start": "2026-12-23T06:16:50.700535+00:00",
+      "end": "2026-12-23T06:17:13.716872+00:00",
+      "seconds": 23.016337,
+      "tokens": 13399,
+      "peak_mib": 1125,
+      "count": 84,
+      "run_id": "d32-nli-3b66b0a4084a54b4",
+      "sha256": "3b66b0a4084a54b44fc9f93c4dd0825da9c6242efb75d9b4e399433643260c2c"
+    }
+  ],
+  "cu_used": 0,
+  "human_approved": 0,
+  "training_allowed": false,
+  "gate_c": "pilot_only",
+  "jsonl_sha256": {
+    "draft_train": "592036cbf5b620d62ecba3a0856ab281628233ad3a9e97387bd95e4c0d2e0641",
+    "draft_val": "6a8d715ad86856cc82930a3251e41f390118354ebff4200f33c3273ad1f52734",
+    "held": "dd66f279629127018037ad40b18e654231df10179b5bb24a3a8c6896c0f28f9d",
+    "initial": "4d7e580af7665aadfa9785a63bd63a0f24e65f063c05c9815fdf3a21170f5960",
+    "trials": "0a7005969f76d28b4c43cec858c327357a70ad777dec04a43a4aa915b7a46550"
+  },
+  "packet_sha256": "e2b01f479fb0ce8e8ccb55b8179b2b09eebf26c185565869f245c2d09a4a20a9"
+}

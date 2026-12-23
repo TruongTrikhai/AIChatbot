@@ -95,9 +95,10 @@ def screen_quotes(sources):
     return scores, meta
 
 
-def view(rows, name):
+def view(rows, name, *, folder=None):
+    folder = ROOT if folder is None else folder
     bundle = dict(rows=rows, digest=digest(rows))
-    freeze(ROOT / (name + ".json"), bundle)
+    freeze(folder / (name + ".json"), bundle)
     data = json.dumps(bundle, ensure_ascii=False).replace("<", "\\u003c")
     html = Path(old.__file__).with_name("review_d32.html").read_text(encoding="utf8")
     html = html.replace("review_d32.json", f"{name}_marks.json").replace("__PACKET__", data)
@@ -106,7 +107,16 @@ def view(rows, name):
         ' add("h2",q.cau_hoi)',
         ' add("h2",q.cau_hoi)\n if(r.split)add("small",r.split)\n for(const t of r.comparisons||[])add("p","Đối chiếu cùng nhóm · "+t)',
     )
-    (ROOT / (name + ".html")).write_text(html, encoding="utf8")
+    if name in {"scenarios", "scenario_holds"}:
+        html = html.replace(
+            " if(q.calculator)",
+            """ for(const c of r.claims){
+  add("small","Căn cứ đề xuất · "+c.version_id)
+  add("p",c.claim)
+ }
+ if(q.calculator)""",
+        )
+    (folder / (name + ".html")).write_text(html, encoding="utf8")
 
 
 def resolve_teacher():

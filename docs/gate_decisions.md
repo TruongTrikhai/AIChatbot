@@ -205,3 +205,7 @@ Chỉ thử phân nhóm trên mã mẫu, 34 mã train và 8 mã validation. Khô
 ## 20. Ngày 23/12/2026 · Đã tách dự thảo, tiếp tục giữ Gate C ở mức thử nghiệm
 
 [Kiểm định trước Ngày 34](sft_recovery.md) ghi nhận 44/160 mẫu cũ qua kiểm tra tự động và 1.500 mẫu tra cứu mới chờ duyệt. Không có cảnh báo trong 360.000 cặp chéo, còn 4.648 cặp gần nhau bên trong hai tập. Phép thử lọc chặt còn 475 mẫu, phần lớn là câu từ chối. Chưa có người xác nhận phản hồi teacher hoặc nhãn SFT. Chưa mở Gate B, phát hành dữ liệu hoặc chạy QLoRA v1. Chi phí tăng thêm 0 CU.
+
+## 21. Ngày 23/12/2026 · Bổ sung tình huống có đủ căn cứ
+
+[Kiểm định 101 tình huống](sft_scenarios.md) chọn 39 mẫu chờ duyệt thuộc 25 chủ đề, gồm 6 câu cần hai căn cứ. Không có cặp vượt ngưỡng trong 741 cặp được giữ. Cách ly 62 mẫu và giữ nguyên bộ tra cứu trước. Chưa có duyệt chuyên môn, chưa mở Gate C cho huấn luyện. Ba lượt kiểm tra dùng GPU tại máy, 0 CU Colab.

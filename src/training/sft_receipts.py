@@ -14,6 +14,8 @@ GRADES = {"ok", "fix", "reject", "uncertain"}
 
 
 def packet(name):
+    if name in {"scenarios", "scenario_holds"}:
+        return read(Path("outputs/sft_scenarios") / f"{name}.json")
     if name == "day32":
         return read(Path("outputs/day32/review_packet.json"))
     if name == "priority":
@@ -101,7 +103,17 @@ def audit(bundle, folder, submission=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "queue", choices=["day32", "priority", "pilot", "teacher", "strata", "unresolved"]
+        "queue",
+        choices=[
+            "day32",
+            "priority",
+            "pilot",
+            "teacher",
+            "strata",
+            "unresolved",
+            "scenarios",
+            "scenario_holds",
+        ],
     )
     parser.add_argument("submission", type=Path, nargs="?")
     args = parser.parse_args()
