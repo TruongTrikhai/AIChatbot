@@ -1,0 +1,369 @@
+{
+  "gate_c": "pilot_only",
+  "human_approved": 0,
+  "training_allowed": false,
+  "hf_upload": false,
+  "pilot": {
+    "n": 195,
+    "failure_sets": {
+      "duplicate_screen+nli": 41,
+      "duplicate_screen": 89,
+      "duplicate_screen+graph": 1,
+      "duplicate_screen+graph+nli": 2,
+      "nli": 19,
+      "none": 39,
+      "source_removed": 2,
+      "duplicate_screen+nli+source_removed": 2
+    },
+    "gates": {
+      "chatml": {
+        "passed": 195,
+        "checked": 195,
+        "rate": 1.0
+      },
+      "budget": {
+        "passed": 195,
+        "checked": 195,
+        "rate": 1.0
+      },
+      "temporal": {
+        "passed": 185,
+        "checked": 185,
+        "rate": 1.0
+      },
+      "citation": {
+        "passed": 125,
+        "checked": 125,
+        "rate": 1.0
+      },
+      "nli": {
+        "passed": 56,
+        "checked": 120,
+        "rate": 0.466667
+      },
+      "graph": {
+        "passed": 122,
+        "checked": 125,
+        "rate": 0.976
+      },
+      "duplicate_screen": {
+        "passed": 60,
+        "checked": 195,
+        "rate": 0.307692
+      },
+      "numbers": {
+        "passed": 120,
+        "checked": 120,
+        "rate": 1.0
+      },
+      "source_removed": {
+        "passed": 116,
+        "checked": 120,
+        "rate": 0.966667
+      },
+      "answer_hidden": {
+        "passed": 120,
+        "checked": 120,
+        "rate": 1.0
+      },
+      "calculator": {
+        "passed": 5,
+        "checked": 5,
+        "rate": 1.0
+      }
+    }
+  },
+  "split": {
+    "val_locked": 40,
+    "train_unflagged": 28,
+    "cross_pairs": 1120,
+    "cross_alerts": 0,
+    "within_val_links": 17
+  },
+  "legacy": {
+    "total": 475,
+    "shared_article": 25,
+    "version": 14,
+    "cited": 1,
+    "same_question": 0,
+    "same_answer": 0,
+    "shared_teacher": 12,
+    "remaining": 438,
+    "lookup_control": {
+      "clarify": 24,
+      "answer": 39,
+      "abstain": 10
+    },
+    "control_sha256": "8480e7d564f4c5ecf5d13b0a1e9f5e2db624d4f244112468bcd357a80fecf94d",
+    "training_allowed": false
+  },
+  "masks": {
+    "checked": 195,
+    "max_tokens": 766,
+    "supervised": 8512,
+    "masked": 96127
+  },
+  "val_lock_sha256": "7c204743df889b9e8fc521da9973a2efae47b7746bba2fd98d8df75ebdb614d4",
+  "runs": [
+    {
+      "model": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli@8adb042d524ecd5c26d3e3ba0e3fbcf7e2d0864c",
+      "start": "2026-12-23T12:53:17.134997+00:00",
+      "end": "2026-12-23T12:53:51.338695+00:00",
+      "seconds": 34.203698,
+      "tokens": 22960,
+      "peak_mib": 1106,
+      "count": 160,
+      "run_id": "d32-nli-2bcd23330e6ef685",
+      "sha256": "2bcd23330e6ef685d716fa8c49c91656a82c9756faf8fe4b87d90c6605bf85f7"
+    },
+    {
+      "model": "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181",
+      "start": "2026-12-23T12:53:52.391903+00:00",
+      "end": "2026-12-23T12:54:35.041220+00:00",
+      "seconds": 42.649317,
+      "tokens": 43292,
+      "peak_mib": 1093,
+      "count": 1499,
+      "run_id": "d32-bge-54db9034cdbc2944",
+      "sha256": "54db9034cdbc2944e872a243869a5c8228737294d207b355bae8c0e2fcff5145"
+    }
+  ],
+  "files": {
+    "validation_all": {
+      "n": 40,
+      "failure_sets": {
+        "duplicate_screen+nli": 7,
+        "duplicate_screen": 10,
+        "duplicate_screen+graph": 1,
+        "duplicate_screen+graph+nli": 2,
+        "nli": 7,
+        "none": 11,
+        "source_removed": 2
+      },
+      "gates": {
+        "chatml": {
+          "passed": 40,
+          "checked": 40,
+          "rate": 1.0
+        },
+        "budget": {
+          "passed": 40,
+          "checked": 40,
+          "rate": 1.0
+        },
+        "temporal": {
+          "passed": 40,
+          "checked": 40,
+          "rate": 1.0
+        },
+        "citation": {
+          "passed": 30,
+          "checked": 30,
+          "rate": 1.0
+        },
+        "nli": {
+          "passed": 14,
+          "checked": 30,
+          "rate": 0.466667
+        },
+        "graph": {
+          "passed": 27,
+          "checked": 30,
+          "rate": 0.9
+        },
+        "duplicate_screen": {
+          "passed": 20,
+          "checked": 40,
+          "rate": 0.5
+        },
+        "numbers": {
+          "passed": 30,
+          "checked": 30,
+          "rate": 1.0
+        },
+        "source_removed": {
+          "passed": 28,
+          "checked": 30,
+          "rate": 0.933333
+        },
+        "answer_hidden": {
+          "passed": 30,
+          "checked": 30,
+          "rate": 1.0
+        }
+      },
+      "actions": {
+        "answer": 30,
+        "clarify": 10
+      },
+      "kinds": {
+        "one": 10,
+        "two": 10,
+        "both": 10,
+        "partial": 10
+      },
+      "groups": 10,
+      "sha256": "f3940da29601f15b8d0199fd1ced148fe9237d4f0d6f95daef8cdd199dedc501"
+    },
+    "train_review": {
+      "n": 28,
+      "failure_sets": {
+        "none": 28
+      },
+      "gates": {
+        "chatml": {
+          "passed": 28,
+          "checked": 28,
+          "rate": 1.0
+        },
+        "budget": {
+          "passed": 28,
+          "checked": 28,
+          "rate": 1.0
+        },
+        "temporal": {
+          "passed": 20,
+          "checked": 20,
+          "rate": 1.0
+        },
+        "citation": {
+          "passed": 6,
+          "checked": 6,
+          "rate": 1.0
+        },
+        "nli": {
+          "passed": 6,
+          "checked": 6,
+          "rate": 1.0
+        },
+        "graph": {
+          "passed": 6,
+          "checked": 6,
+          "rate": 1.0
+        },
+        "duplicate_screen": {
+          "passed": 28,
+          "checked": 28,
+          "rate": 1.0
+        },
+        "numbers": {
+          "passed": 6,
+          "checked": 6,
+          "rate": 1.0
+        },
+        "source_removed": {
+          "passed": 6,
+          "checked": 6,
+          "rate": 1.0
+        },
+        "answer_hidden": {
+          "passed": 6,
+          "checked": 6,
+          "rate": 1.0
+        }
+      },
+      "actions": {
+        "answer": 6,
+        "clarify": 9,
+        "abstain": 5,
+        "out_of_scope": 8
+      },
+      "kinds": {
+        "both": 4,
+        "partial": 9,
+        "one": 1,
+        "two": 1,
+        "missing": 2,
+        "inactive": 3,
+        "outside": 8
+      },
+      "groups": 18,
+      "sha256": "ab9e1c41ad7e3fb0901589584a921c931f31e9cc35fe6479689fb2559d499588"
+    },
+    "train_held": {
+      "n": 127,
+      "failure_sets": {
+        "duplicate_screen": 79,
+        "duplicate_screen+nli": 34,
+        "nli": 12,
+        "duplicate_screen+nli+source_removed": 2
+      },
+      "gates": {
+        "chatml": {
+          "passed": 127,
+          "checked": 127,
+          "rate": 1.0
+        },
+        "budget": {
+          "passed": 127,
+          "checked": 127,
+          "rate": 1.0
+        },
+        "temporal": {
+          "passed": 125,
+          "checked": 125,
+          "rate": 1.0
+        },
+        "citation": {
+          "passed": 89,
+          "checked": 89,
+          "rate": 1.0
+        },
+        "nli": {
+          "passed": 36,
+          "checked": 84,
+          "rate": 0.428571
+        },
+        "graph": {
+          "passed": 89,
+          "checked": 89,
+          "rate": 1.0
+        },
+        "duplicate_screen": {
+          "passed": 12,
+          "checked": 127,
+          "rate": 0.094488
+        },
+        "numbers": {
+          "passed": 84,
+          "checked": 84,
+          "rate": 1.0
+        },
+        "source_removed": {
+          "passed": 82,
+          "checked": 84,
+          "rate": 0.97619
+        },
+        "answer_hidden": {
+          "passed": 84,
+          "checked": 84,
+          "rate": 1.0
+        },
+        "calculator": {
+          "passed": 5,
+          "checked": 5,
+          "rate": 1.0
+        }
+      },
+      "actions": {
+        "answer": 84,
+        "clarify": 21,
+        "abstain": 15,
+        "out_of_scope": 2,
+        "calculate": 5
+      },
+      "kinds": {
+        "one": 29,
+        "two": 29,
+        "both": 26,
+        "partial": 21,
+        "inactive": 7,
+        "missing": 8,
+        "outside": 2,
+        "rule": 5
+      },
+      "groups": 33,
+      "sha256": "dfd2c41b5e4dea694451682a8a1221cf078f366f4ead956f736d87cc748198b3"
+    }
+  }
+}

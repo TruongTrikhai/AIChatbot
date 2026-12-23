@@ -1,0 +1,49 @@
+{
+  "start": 55,
+  "similarity_pairs": 4,
+  "blocked": 3,
+  "review": 47,
+  "actions": {
+    "clarify": 4,
+    "answer": 33,
+    "out_of_scope": 3,
+    "abstain": 7
+  },
+  "kinds": {
+    "partial": 4,
+    "one": 24,
+    "outside": 3,
+    "both": 8,
+    "missing": 4,
+    "inactive": 3,
+    "two": 1
+  },
+  "by_prompt": {
+    "d32-recovery-v1": 6,
+    "scenario-v1": 27,
+    "d335-v1": 14
+  },
+  "questions_sha256": "346662e3a38abf453e3343c5b9750262667a2f303492d11e253d06a3238b22cd",
+  "review_sha256": "5ebc57cdf39bc894b5298fc87cdd3be2c6cc84205c82aff3ced3035d6a21c5b3",
+  "validation_rows": 40,
+  "validation_pairs": 1880,
+  "mask": {
+    "checked": 47,
+    "max_tokens": 776,
+    "supervised": 2034,
+    "masked": 23610
+  },
+  "embedding": {
+    "model": "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181",
+    "start": "2026-12-23T13:00:48.548276+00:00",
+    "end": "2026-12-23T13:01:09.398743+00:00",
+    "seconds": 20.850467,
+    "tokens": 10496,
+    "peak_mib": 1093,
+    "count": 315,
+    "run_id": "d32-bge-481bbdb129f95b3a",
+    "sha256": "481bbdb129f95b3a20b870ee33384fb386ef38da672716f9a3b03a21c552699f"
+  },
+  "training_allowed": false,
+  "human_approved": 0
+}

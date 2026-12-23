@@ -1,0 +1,31 @@
+{
+  "token": "6f0ed870f902",
+  "opinion_sha256": "dd0aee0a08277f12931bba328e19a7d79276d99d6e17cc561fff893822a4eb6d",
+  "counts": {
+    "uncertain": 24,
+    "fix": 2,
+    "ok": 168
+  },
+  "issues_by_set": {
+    "strata": 26
+  },
+  "checked": 3063,
+  "holds": 7,
+  "categories": {
+    "anchor_boundary": 5,
+    "identical_excerpts": 2
+  },
+  "by_file": {
+    "draft_train": 4,
+    "excluded": 3
+  },
+  "strict_held": 0,
+  "matched_flags": [
+    "L039",
+    "L041"
+  ],
+  "flagged_partial": 26,
+  "control_after_review": 68,
+  "training_allowed": false,
+  "human_approved": 0
+}

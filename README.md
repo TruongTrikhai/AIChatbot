@@ -4,7 +4,7 @@ This research project explores how to answer Vietnamese-language questions about
 
 **Project status · December 23, 2026 · After Day 33 of 45**
 
-The team has frozen the E6-best retrieval configuration and tested QLoRA checkpoint recovery on synthetic data. In the latest review, **39 of 101 legal scenarios passed automated checks**. No supervised fine-tuning (SFT) examples have received human approval. Gate C allows pilot work only. **Day 34 QLoRA v1 training has yet to start.**
+The team has frozen the E6-best retrieval configuration and tested QLoRA checkpoint recovery on synthetic data. The [Day 33.5 review](docs/sft_readiness.md) produced **47 mixed drafts for human review** and a locked set of 40 validation questions. No supervised fine-tuning (SFT) examples have received human approval. Gate C allows pilot work only. **Day 34 QLoRA v1 training has yet to start.**
 
 > This is a research prototype. The reported scores rely on AI-generated labels and AI grading. Independent legal review is pending. Check the original legal texts and consult a qualified professional before applying any result to a real case. The FastAPI service and Gradio interface are still planned.
 
@@ -80,7 +80,7 @@ The router asks for the work region before looking up the wage. This example exe
 ### Configuration and troubleshooting
 
 - Create `.env` only when configuring services. Copy [.env.example](.env.example) if you do not already have a local configuration. See [settings.py](configs/settings.py) for Hugging Face, Qdrant, model, and teacher settings. Keep credentials, tokens, and signed URLs out of Git.
-- Use `pytest -rs` to see why a test was skipped. On December 23, **1,086 tests passed** on the development machine with all local data available. A `git archive` copy passed **1,082 tests** and skipped four. Three required private data and one required Git metadata.
+- Use `pytest -rs` to see why a test was skipped. On December 23, **1,106 tests passed** on the development machine with all local data available. An earlier `git archive` copy passed **1,082 tests** and skipped four. Three required private data and one required Git metadata.
 - On Windows, a long path containing two hashes can trigger `FileNotFoundError` when a test writes a review receipt. Clone into a shorter path or set `PYTEST_DEBUG_TEMPROOT` in the current PowerShell session before retrying.
 
 ```powershell
@@ -197,7 +197,11 @@ The teacher generates draft responses for supervised fine-tuning. In the [4B ver
 | [Lookup and verbatim quotation](docs/sft_recovery.md) | Selected 1,500 of 3,063 candidates for a 1,200/300 draft split. None of the 360,000 cross-split pairs triggered an alert. | There were 4,648 similar pairs within splits. [Stricter filtering](docs/sft_sensitivity.json) retained 475 examples, of which 408 were abstentions. |
 | [Evidence-backed legal scenarios](docs/sft_scenarios.md) | Initially, 22/101 passed. Rewriting 33 answers added 17 passing cases. The **39 selected scenarios** cover 25 topics, 36 articles, and six documents, split into 28 training and 11 validation drafts. | 62 cases remain on hold. All 39 selected scenarios call for an answer. Six require two sources of evidence. |
 
-The latest round checked 45 claims. After removing the cited evidence for each claim, none of the 69 checks on the remaining passages reached the natural language inference (NLI) support threshold. None of the 741 retained question pairs crossed the similarity thresholds. The [detailed report](docs/sft_scenarios.json) records each check. Automated checks can still miss legal exceptions and semantically equivalent questions.
+The 39-scenario round checked 45 claims. After removing the cited evidence for each claim, none of the 69 checks on the remaining passages reached the natural language inference (NLI) support threshold. None of the 741 retained question pairs crossed the similarity thresholds. The [detailed report](docs/sft_scenarios.json) records each check. Automated checks can still miss legal exceptions and semantically equivalent questions.
+
+The [new teacher check](docs/teacher_transfer.json) reached 87/100 on unseen questions after the pre-existing length retry. Naturalness fell one point short of the 90% threshold. A [guarded rewrite](docs/teacher_guarded.json) reached 94/100 on the same questions. This is a development result. The [Gemini Web review](docs/sft_web_review.json) covered 194 examples. The follow-up audit identified seven problematic lookup candidates, including four in the old training preview.
+
+The [Day 33.5 report](docs/sft_readiness.md) separates the 195 new pilot examples from a 47-item review queue assembled across pilots. All 40 validation questions remain in the denominator. Seven passed both local screening and strict model agreement. Colab returned HTTP 503 on both L4 and A100. The local mask check passed for all 195 drafts.
 
 **Do not add these counts together to estimate the training set size.** The 475 examples are a filtered subset of the 1,500 lookup drafts. The draft collections remain separate with `training_allowed=false` and `review_status=pending_human`. **Zero examples are approved for training.**
 
@@ -256,6 +260,10 @@ Get-FileHash outputs/sft_scenarios/v1/report.json, docs/sft_scenarios.json
 
 | Review queue | HTML file relative to the repository root |
 |---|---|
+| `transfer` · 14 cases from the transfer check | `outputs/staged/transfer/short/priority.html` |
+| `balanced` · 47 mixed drafts | `outputs/d335/balanced.html` |
+| `validation_all` · All 40 locked validation items | `outputs/d335/validation_all.html` |
+| `disagreements` · 17 cases flagged by the second model | `outputs/d335/disagreements.html` |
 | `teacher` · Six proposals following the disagreement review | `outputs/sft_recovery/teacher.html` |
 | `pilot` · 160 rechecked examples | `outputs/sft_recovery/pilot.html` |
 | `strata` · 150 lookup examples sampled by stratum | `outputs/sft_recovery/strata.html` |

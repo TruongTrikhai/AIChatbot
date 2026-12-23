@@ -391,7 +391,20 @@ def side(group):
     return "val" if int(digest([SEED, group])[:8], 16) % 100 < 27 else "train"
 
 
-def common_phrase(row, others):
+def contains_phrase(phrase, passage):
+    """Literal words only. A substring of a grouped amount is not that amount."""
+    if not phrase or not phrase.strip():
+        return False
+    left = r"(?<!\w)" if phrase[0].isalnum() else ""
+    right = r"(?!\w)" if phrase[-1].isalnum() else ""
+    if phrase[0].isdigit():
+        left += r"(?<!\d[.,/])"
+    if phrase[-1].isdigit():
+        right += r"(?![.,/]\d)"
+    return re.search(left + re.escape(phrase) + right, passage) is not None
+
+
+def common_phrase(row, others, *, replay_v1=False):
     tokens = text(row).split()[1:]
     for width in range(min(14, len(tokens) - 1), 4, -1):
         for start in range(len(tokens) - width + 1):
@@ -399,12 +412,21 @@ def common_phrase(row, others):
             if len(key(phrase)) < 22:
                 continue
             for other in others:
-                if phrase in text(other) and location(row) != location(other):
+                match = (
+                    phrase in text(other)
+                    if replay_v1
+                    else (
+                        text(row) != text(other)
+                        and contains_phrase(phrase, text(row))
+                        and contains_phrase(phrase, text(other))
+                    )
+                )
+                if match and location(row) != location(other):
                     return phrase, other
     return None
 
 
-def augment(cases, sources):
+def augment(cases, sources, *, replay_v1=False):
     forms = read(Path("configs/sft_lookup.json"))
     rng = random.Random(SEED + 1)
     final = []
@@ -430,7 +452,7 @@ def augment(cases, sources):
             groups[d.mining.article(s["version_id"])].append(s)
     for group, rows in sorted(groups.items()):
         for i, r in enumerate(rows):
-            match = common_phrase(r, rows[i + 1 :])
+            match = common_phrase(r, rows[i + 1 :], replay_v1=replay_v1)
             if not match:
                 continue
             a, other = match
@@ -503,7 +525,7 @@ def leakage(cases, qs, vectors):
     return hits, links
 
 
-def verify_lookup(case, chunks, calc, count, scores, roots):
+def verify_lookup(case, chunks, calc, count, scores, roots, *, replay_v1=False):
     """Literal transcription only. Never pass paraphrases through the transcription lane."""
     when = date.fromisoformat(case["applicable_date"])
     src = {cid: chunks[cid] for cid in case["context"]}
@@ -519,7 +541,10 @@ def verify_lookup(case, chunks, calc, count, scores, roots):
     kind = case["kind"]
     anchors = case["anchors"]
     q = case["query_text"]
-    hits = [[k for k, v in src.items() if a in text(v)] for a in anchors]
+    hits = [
+        [k for k, v in src.items() if (a in text(v) if replay_v1 else contains_phrase(a, text(v)))]
+        for a in anchors
+    ]
     check(
         all(a in q for a in anchors) and len(anchors) == (2 if kind == "both" else 1),
         "Anchor mismatch",
@@ -555,6 +580,7 @@ def verify_lookup(case, chunks, calc, count, scores, roots):
         gates["intent"] = (
             not case["claims"]
             and len(hits[0]) == 2
+            and (replay_v1 or text(left) != text(right))
             and location(left) != location(right)
             and text_out == expected
         )
@@ -627,7 +653,7 @@ def verify_lookup(case, chunks, calc, count, scores, roots):
     )
 
 
-def assemble(cases, chunks, calc, count, scores):
+def assemble(cases, chunks, calc, count, scores, *, replay_v1=False):
     config_obj = config("literal_lookup_or_abstain")
     config_obj["generation_config"].update(
         system_sha256=digest(LOOKUP_SYSTEM),
@@ -639,7 +665,7 @@ def assemble(cases, chunks, calc, count, scores):
     roots = read(d.CONFIG)["heldout_provisions"]
     rows = []
     for case in cases:
-        result = verify_lookup(case, chunks, calc, count, scores, roots)
+        result = verify_lookup(case, chunks, calc, count, scores, roots, replay_v1=replay_v1)
         src = [
             {
                 k: chunks[cid][k]
@@ -1012,10 +1038,12 @@ def run():
     revised, prior = pilot(chunks, calc, count)
     prior.update(quality(revised), other_holds=review_pilot(revised))
     sources = pool(chunks)
-    cases = augment(generate(sources), sources)
+    # Reproduce the immutable v1 report. sft_web_review audits the full pool
+    # with current checks before any of these rows are considered for reuse.
+    cases = augment(generate(sources), sources, replay_v1=True)
     questions, vectors, bge = embed(cases)
     scores, nli = screen_quotes(sources)
-    rows = assemble(cases, chunks, calc, count, scores)
+    rows = assemble(cases, chunks, calc, count, scores, replay_v1=True)
     hits, links = leakage(cases, questions, vectors)
     screening = partition(rows, cases, hits, links, vectors)
     print("Screened", screening, flush=True)

@@ -209,3 +209,7 @@ Chỉ thử phân nhóm trên mã mẫu, 34 mã train và 8 mã validation. Khô
 ## 21. Ngày 23/12/2026 · Bổ sung tình huống có đủ căn cứ
 
 [Kiểm định 101 tình huống](sft_scenarios.md) chọn 39 mẫu chờ duyệt thuộc 25 chủ đề, gồm 6 câu cần hai căn cứ. Không có cặp vượt ngưỡng trong 741 cặp được giữ. Cách ly 62 mẫu và giữ nguyên bộ tra cứu trước. Chưa có duyệt chuyên môn, chưa mở Gate C cho huấn luyện. Ba lượt kiểm tra dùng GPU tại máy, 0 CU Colab.
+
+## 22. Ngày 33.5 · Kiểm định độc lập và rà lại dữ liệu
+
+[Đợt đánh giá mới](sft_readiness.md) ghi nhận teacher đạt 87/100 trên đề mới sau bước rút gọn, còn thiếu một điểm về độ tự nhiên. Bản sửa có kiểm tra dự phòng đạt 94/100 khi dùng lại đề. Gemini Web đã nhận xét 194 mẫu. Đối chiếu lại 3.063 ứng viên phát hiện 7 mẫu cần cách ly, gồm 4 mẫu trong bản train cũ. Giữ 40 câu validation đã khóa và 47 bản dự thảo để người duyệt xem xét. Chưa duyệt chuyên môn, chưa đủ dữ liệu để phát hành. L4 và A100 cùng trả 503, không phát sinh CU. **Gate C chỉ cho phép thử nghiệm.** Chưa huấn luyện QLoRA v1 hay phát hành tập train/val.

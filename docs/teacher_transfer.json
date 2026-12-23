@@ -1,0 +1,453 @@
+{
+  "metrics": {
+    "format": {
+      "correct": 97,
+      "n": 100,
+      "rate": 0.97,
+      "passed": false
+    },
+    "action": {
+      "correct": 97,
+      "n": 100,
+      "rate": 0.97,
+      "passed": true
+    },
+    "factual": {
+      "correct": 54,
+      "n": 60,
+      "rate": 0.9,
+      "passed": true
+    },
+    "citation": {
+      "correct": 57,
+      "n": 57,
+      "rate": 1,
+      "passed": true
+    },
+    "evidence": {
+      "correct": 57,
+      "n": 60,
+      "rate": 0.95,
+      "passed": true
+    },
+    "clarify": {
+      "correct": 19,
+      "n": 20,
+      "rate": 0.95,
+      "passed": true
+    },
+    "abstain": {
+      "correct": 20,
+      "n": 20,
+      "rate": 1,
+      "passed": true
+    },
+    "natural": {
+      "correct": 86,
+      "n": 100,
+      "rate": 0.86,
+      "passed": false
+    },
+    "overall": {
+      "correct": 84,
+      "n": 100,
+      "rate": 0.84,
+      "passed": false
+    }
+  },
+  "failed": [
+    "format",
+    "natural",
+    "overall"
+  ],
+  "pre_filter": {
+    "format": {
+      "correct": 100,
+      "n": 100,
+      "rate": 1,
+      "passed": true
+    },
+    "action": {
+      "correct": 100,
+      "n": 100,
+      "rate": 1,
+      "passed": true
+    },
+    "factual": {
+      "correct": 57,
+      "n": 60,
+      "rate": 0.95,
+      "passed": true
+    },
+    "citation": {
+      "correct": 60,
+      "n": 60,
+      "rate": 1,
+      "passed": true
+    },
+    "evidence": {
+      "correct": 60,
+      "n": 60,
+      "rate": 1,
+      "passed": true
+    },
+    "clarify": {
+      "correct": 19,
+      "n": 20,
+      "rate": 0.95,
+      "passed": true
+    },
+    "abstain": {
+      "correct": 20,
+      "n": 20,
+      "rate": 1,
+      "passed": true
+    },
+    "natural": {
+      "correct": 86,
+      "n": 100,
+      "rate": 0.86,
+      "passed": false
+    },
+    "overall": {
+      "correct": 84,
+      "n": 100,
+      "rate": 0.84,
+      "passed": false
+    }
+  },
+  "by_kind": {
+    "partial": {
+      "other": 7,
+      "toi": 9
+    },
+    "complete": {
+      "other": 6,
+      "toi": 8
+    },
+    "other": {
+      "other": 10,
+      "toi": 10
+    },
+    "both": {
+      "other": 7,
+      "toi": 7
+    },
+    "missing": {
+      "other": 10,
+      "toi": 10
+    }
+  },
+  "paired_success": 11,
+  "route": {
+    "ask_when_missing": 20,
+    "ask_when_unneeded": 0,
+    "exact": 100,
+    "correct_action": 100,
+    "answer_complete": 20
+  },
+  "independent_disagreement": [
+    "0cca533931521d4c",
+    "4fdde68ac3e1321b",
+    "a64c2945a98e5298",
+    "1d38ce4c74c8b472",
+    "57ee9c9adb220f47",
+    "8c2ac7d11535a3dc",
+    "541d8b11d2c237df",
+    "fecdeb1728040016"
+  ],
+  "flag_counts": {
+    "length": 3
+  },
+  "quarantined": 3,
+  "threshold": {
+    "format": 0.98,
+    "action": 0.9,
+    "factual": 0.9,
+    "citation": 1,
+    "evidence": 0.95,
+    "clarify": 0.9,
+    "abstain": 0.9,
+    "natural": 0.9,
+    "overall": 0.85
+  },
+  "models": {
+    "route": "gemini-4-neon-medium",
+    "write": "gemini-4-neon-low",
+    "review": "claude-sonnet-5-5-low"
+  },
+  "review_sha256": "cdd91d58ffb9efcee27d63618345793ecc5391c8d9aeed49727241253c5f6fc7",
+  "output_sha256": "84f009e4faf236d782794231b27e98ac4cc97f7d1a0509204fa23825564c2311",
+  "protocol_sha256": "9b8139113517b790ed33d10bba59c74d2c32dcd7337a0a8e1346c6991c5de3a6",
+  "routes_sha256": "6a40ecd376bdd329133a31e5bb77fb24a0d368ac3ebe34dff3c954306f3307d5",
+  "table_sha256": "9f8cd5a53c698343e2712f66c2a6bf70b2061346609b9e59b63b13bd44e15c57",
+  "prompt_sha256": "2ebe32b8b14d50d37e0dab3c351911b16b97e43e5cce958413217e2343b21571",
+  "human_approved": 0,
+  "training_allowed": false,
+  "full_generation": false,
+  "teacher_selected": false,
+  "training_started": false,
+  "gate_b_open": false,
+  "after_retry": {
+    "metrics": {
+      "format": {
+        "correct": 100,
+        "n": 100,
+        "rate": 1,
+        "passed": true
+      },
+      "action": {
+        "correct": 100,
+        "n": 100,
+        "rate": 1,
+        "passed": true
+      },
+      "factual": {
+        "correct": 57,
+        "n": 60,
+        "rate": 0.95,
+        "passed": true
+      },
+      "citation": {
+        "correct": 60,
+        "n": 60,
+        "rate": 1,
+        "passed": true
+      },
+      "evidence": {
+        "correct": 60,
+        "n": 60,
+        "rate": 1,
+        "passed": true
+      },
+      "clarify": {
+        "correct": 19,
+        "n": 20,
+        "rate": 0.95,
+        "passed": true
+      },
+      "abstain": {
+        "correct": 20,
+        "n": 20,
+        "rate": 1,
+        "passed": true
+      },
+      "natural": {
+        "correct": 89,
+        "n": 100,
+        "rate": 0.89,
+        "passed": false
+      },
+      "overall": {
+        "correct": 87,
+        "n": 100,
+        "rate": 0.87,
+        "passed": true
+      }
+    },
+    "failed": [
+      "natural"
+    ],
+    "pre_filter": {
+      "format": {
+        "correct": 100,
+        "n": 100,
+        "rate": 1,
+        "passed": true
+      },
+      "action": {
+        "correct": 100,
+        "n": 100,
+        "rate": 1,
+        "passed": true
+      },
+      "factual": {
+        "correct": 57,
+        "n": 60,
+        "rate": 0.95,
+        "passed": true
+      },
+      "citation": {
+        "correct": 60,
+        "n": 60,
+        "rate": 1,
+        "passed": true
+      },
+      "evidence": {
+        "correct": 60,
+        "n": 60,
+        "rate": 1,
+        "passed": true
+      },
+      "clarify": {
+        "correct": 19,
+        "n": 20,
+        "rate": 0.95,
+        "passed": true
+      },
+      "abstain": {
+        "correct": 20,
+        "n": 20,
+        "rate": 1,
+        "passed": true
+      },
+      "natural": {
+        "correct": 89,
+        "n": 100,
+        "rate": 0.89,
+        "passed": false
+      },
+      "overall": {
+        "correct": 87,
+        "n": 100,
+        "rate": 0.87,
+        "passed": true
+      }
+    },
+    "by_kind": {
+      "partial": {
+        "other": 7,
+        "toi": 9
+      },
+      "complete": {
+        "other": 6,
+        "toi": 8
+      },
+      "other": {
+        "other": 10,
+        "toi": 10
+      },
+      "both": {
+        "other": 7,
+        "toi": 10
+      },
+      "missing": {
+        "other": 10,
+        "toi": 10
+      }
+    },
+    "paired_success": 11,
+    "route": {
+      "ask_when_missing": 20,
+      "ask_when_unneeded": 0,
+      "exact": 100,
+      "correct_action": 100,
+      "answer_complete": 20
+    },
+    "independent_disagreement": [
+      "0cca533931521d4c",
+      "4fdde68ac3e1321b",
+      "a64c2945a98e5298",
+      "1d38ce4c74c8b472",
+      "57ee9c9adb220f47",
+      "8c2ac7d11535a3dc",
+      "541d8b11d2c237df",
+      "fecdeb1728040016"
+    ],
+    "flag_counts": {},
+    "quarantined": 0,
+    "threshold": {
+      "format": 0.98,
+      "action": 0.9,
+      "factual": 0.9,
+      "citation": 1,
+      "evidence": 0.95,
+      "clarify": 0.9,
+      "abstain": 0.9,
+      "natural": 0.9,
+      "overall": 0.85
+    },
+    "models": {
+      "route": "gemini-4-neon-medium",
+      "write": "gemini-4-neon-low",
+      "review": "claude-sonnet-5-5-low"
+    },
+    "review_sha256": "cdd91d58ffb9efcee27d63618345793ecc5391c8d9aeed49727241253c5f6fc7",
+    "output_sha256": "0a28c96495361b87993468efa4721890f4fb4568d601aa9f8ff18b8676b36ecc",
+    "protocol_sha256": "9b8139113517b790ed33d10bba59c74d2c32dcd7337a0a8e1346c6991c5de3a6",
+    "routes_sha256": "6a40ecd376bdd329133a31e5bb77fb24a0d368ac3ebe34dff3c954306f3307d5",
+    "table_sha256": "9f8cd5a53c698343e2712f66c2a6bf70b2061346609b9e59b63b13bd44e15c57",
+    "prompt_sha256": "2ebe32b8b14d50d37e0dab3c351911b16b97e43e5cce958413217e2343b21571",
+    "human_approved": 0,
+    "training_allowed": false,
+    "full_generation": false,
+    "teacher_selected": false,
+    "training_started": false,
+    "gate_b_open": false,
+    "retry_count": 3
+  },
+  "retry_original_labels": {
+    "format": {
+      "correct": 100,
+      "n": 100,
+      "rate": 1,
+      "passed": true
+    },
+    "action": {
+      "correct": 100,
+      "n": 100,
+      "rate": 1,
+      "passed": true
+    },
+    "factual": {
+      "correct": 57,
+      "n": 60,
+      "rate": 0.95,
+      "passed": true
+    },
+    "citation": {
+      "correct": 60,
+      "n": 60,
+      "rate": 1,
+      "passed": true
+    },
+    "evidence": {
+      "correct": 60,
+      "n": 60,
+      "rate": 1,
+      "passed": true
+    },
+    "clarify": {
+      "correct": 19,
+      "n": 20,
+      "rate": 0.95,
+      "passed": true
+    },
+    "abstain": {
+      "correct": 20,
+      "n": 20,
+      "rate": 1,
+      "passed": true
+    },
+    "natural": {
+      "correct": 89,
+      "n": 100,
+      "rate": 0.89,
+      "passed": false
+    },
+    "overall": {
+      "correct": 87,
+      "n": 100,
+      "rate": 0.87,
+      "passed": true
+    }
+  },
+  "manual_queue": [
+    "0cca533931521d4c",
+    "1d38ce4c74c8b472",
+    "22cf9f9c695c9942",
+    "46d6a4986b41f2dc",
+    "4fdde68ac3e1321b",
+    "541d8b11d2c237df",
+    "57ee9c9adb220f47",
+    "6fa145c6c8d3ca1c",
+    "8c2ac7d11535a3dc",
+    "a64c2945a98e5298",
+    "d6a75ff6c48f0b7c",
+    "e0f3b56c6be78ed5",
+    "f946447c48453c65",
+    "fecdeb1728040016"
+  ],
+  "strict_overall": 86,
+  "retry_prompt_sha256": "5ed95f7b73b9e09b65023e9597cd46f55a49d165a487a0e04142ac9b1b5350b1"
+}

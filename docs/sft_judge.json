@@ -1,0 +1,29 @@
+{
+  "model": "claude-sonnet-5-5-low",
+  "request_sha256": "64995f5608bdd32574dc9f766dee6094f66b9c242c54ff46167f2f1fb50d5041",
+  "marks_sha256": "f5fe4f03ac4168bb4e3c9ad85e4f616d64f4a9e465546707c0057f56fbb747f7",
+  "human_approved": 0,
+  "training_allowed": false,
+  "train": {
+    "total": 28,
+    "score_11": 27,
+    "agrees": 19,
+    "joint": 19,
+    "agreement_by_action": {
+      "answer": 6,
+      "abstain": 4,
+      "out_of_scope": 8,
+      "clarify": 1
+    }
+  },
+  "val": {
+    "total": 40,
+    "score_11": 36,
+    "agrees": 32,
+    "joint": 7,
+    "agreement_by_action": {
+      "answer": 27,
+      "clarify": 5
+    }
+  }
+}

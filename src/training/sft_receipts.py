@@ -14,6 +14,13 @@ GRADES = {"ok", "fix", "reject", "uncertain"}
 
 
 def packet(name):
+    if name in {"validation_all", "train_review", "train_held", "disagreements", "balanced"}:
+        return read(Path("outputs/d335") / f"{name}.json")
+    if name == "transfer":
+        page = Path("outputs/staged/transfer/short/priority.html").read_text(encoding="utf8")
+        return json.loads(
+            page.split('id="packet">')[1].split("</script>")[0], object_pairs_hook=unique_fields
+        )
     if name in {"scenarios", "scenario_holds"}:
         return read(Path("outputs/sft_scenarios") / f"{name}.json")
     if name == "day32":
@@ -113,6 +120,12 @@ if __name__ == "__main__":
             "unresolved",
             "scenarios",
             "scenario_holds",
+            "validation_all",
+            "train_review",
+            "train_held",
+            "disagreements",
+            "transfer",
+            "balanced",
         ],
     )
     parser.add_argument("submission", type=Path, nargs="?")

@@ -18,6 +18,7 @@ from src.training.teacher_pilot import digest, freeze, read
 
 ROOT = Path("outputs/staged")
 TABLE = Path("configs/teacher_staged.tsv")
+TRANSFER = Path("configs/teacher_transfer.tsv")
 MODELS = {
     "route": "gemini-4-neon-medium",
     "write": "gemini-4-neon-low",
@@ -40,10 +41,10 @@ def personal(q):
     return bool(re.search(r"\btôi\b", q.lower()))
 
 
-def prepare():
+def prepare(table=TABLE):
     d = previous.d31
     chunks, _, _ = d.environment()
-    rows = previous.groups(TABLE)
+    rows = previous.groups(table)
     old = sum(
         (
             previous.groups(p)
@@ -52,6 +53,7 @@ def prepare():
                 d.SEEDS,
                 Path("configs/teacher_check_d33.tsv"),
                 previous.TABLE,
+                *([TABLE] if table == TRANSFER else []),
             )
         ),
         [],
@@ -131,6 +133,8 @@ def protocol(dataset):
             "Changed baseline",
         )
         return dict(cases=pilot["cases"], seed=pilot["spec"]["seed"], sources=pilot["sources"])
+    if dataset == "transfer":
+        return prepare(TRANSFER)
     check(dataset == "fresh", "Bad dataset")
     return prepare()
 
@@ -205,6 +209,13 @@ def collect(folder, stage, rows, execute=False, extra=""):
         if extra:
             packet["prompt"] = extra + "\n" + packet["prompt"]
         dest = folder / ("write-neon" if stage == "write" else stage) / f"{i}.json"
+        if folder == ROOT / "transfer" and stage == "review" and i >= 1:
+            # Batch 1 returned two incompatible arrays. Retain the raw response
+            # but never choose between them. Require a single four-field array.
+            dest = dest.parent / "single" / dest.name
+            packet["prompt"] += (
+                '\nTrả đúng một mảng JSON duy nhất, không bình luận. Mọi hàng có đúng 4 phần tử, ví dụ [0,"Q","11",""].'
+            )
         freeze(dest.with_suffix(".request.json"), packet)
         if not dest.exists() and execute:
             exe = Path.home() / ".gemini/bin/agy.exe"
@@ -423,7 +434,7 @@ def baseline(pilot):
     return results
 
 
-def evaluate(pilot, routes, outputs, marks):
+def evaluate(pilot, routes, outputs, marks, table=TABLE):
     rows = []
     pre = []
     failures = []
@@ -486,7 +497,7 @@ def evaluate(pilot, routes, outputs, marks):
         output_sha256=digest(outputs),
         protocol_sha256=digest(pilot),
         routes_sha256=digest(routes),
-        table_sha256=digest(previous.groups(TABLE)),
+        table_sha256=digest(previous.groups(table)),
         prompt_sha256=digest([PREFIX, INSTRUCTIONS]),
         human_approved=0,
         training_allowed=False,
@@ -690,7 +701,7 @@ def recheck(folder, pilot, outputs, selected, marks, execute=False):
 def process(dataset, phase, send=None):
     folder = ROOT / dataset
     check(not send or phase in (*MODELS, "shorten", "recheck"), "Only model calls accept --send")
-    check(dataset == "fresh" or phase in ("export", "route", "score"), "Prior is for routing only")
+    check(dataset != "prior" or phase in ("export", "route", "score"), "Prior is for routing only")
     if send:
         pilot = read(folder / "locked.json")
         check(digest(pilot) == send, "Incorrect export hash")
@@ -740,12 +751,13 @@ def process(dataset, phase, send=None):
     new_marks = recheck(folder, pilot, final, selected, marks, send and phase == "recheck")
     if phase == "recheck":
         return
-    report, rows, failures = evaluate(pilot, routes, outputs, marks)
-    adjusted = corrected(pilot)
-    final_report, final_rows, final_bad = evaluate(adjusted, routes, final, new_marks)
+    table = TRANSFER if dataset == "transfer" else TABLE
+    report, rows, failures = evaluate(pilot, routes, outputs, marks, table)
+    adjusted = pilot if dataset == "transfer" else corrected(pilot)
+    final_report, final_rows, final_bad = evaluate(adjusted, routes, final, new_marks, table)
     final_report["retry_count"] = len(selected)
     report["after_retry"] = final_report
-    original_final, _, _ = evaluate(pilot, routes, final, new_marks)
+    original_final, _, _ = evaluate(pilot, routes, final, new_marks, table)
     report["retry_original_labels"] = original_final["metrics"]
     conflicts = set(final_report["independent_disagreement"])
     report["manual_queue"] = sorted(conflicts | {row["id"] for row in final_bad})
@@ -762,6 +774,13 @@ def process(dataset, phase, send=None):
             dict(cases=pending, sources=pilot["sources"]), final, folder / "short/priority.html"
         )
     human_packet(pilot, outputs, folder / "review.html")
+    if dataset == "transfer":
+        freeze(folder / "scores.json", rows)
+        freeze(folder / "failures.json", failures)
+        freeze(folder / "report.json", report)
+        freeze(Path("docs/teacher_transfer.json"), report)
+        print("Transfer", final_report["metrics"]["overall"], final_report["failed"])
+        return
     amended, updated, bad = evaluate(corrected(pilot), routes, outputs, marks)
     report["after_erratum"] = {
         k: amended[k]
@@ -795,14 +814,20 @@ def process(dataset, phase, send=None):
     freeze(folder / "corrected_failures.json", bad)
     freeze(folder / "scores.json", rows)
     freeze(folder / "failures.json", failures)
-    freeze(folder / "report.json", report)
+    target = folder / "report.json"
+    if target.exists() and read(target) != report:
+        # A replay with newer code must reproduce every non-code field.
+        locked = read(target)
+        check(locked | {"code_sha256": report["code_sha256"]} == report, "Divergent replay")
+        target = folder / "replays" / (report["code_sha256"] + ".json")
+    freeze(target, report)
     print("First pass", report["metrics"]["overall"], report["failed"])
     print("After retry", final_report["metrics"]["overall"], final_report["failed"])
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("dataset", choices=("fresh", "prior"))
+    parser.add_argument("dataset", choices=("fresh", "prior", "transfer"))
     parser.add_argument("phase", choices=("export", *MODELS, "shorten", "recheck", "score"))
     parser.add_argument(
         "--send", metavar="EXPORT_SHA256", help="Run missing Antigravity calls for this stage only"
