@@ -1,22 +1,24 @@
-# Hỏi đáp pháp luật lao động Việt Nam theo thời điểm và căn cứ
+# Temporal and Evidence-Aware Legal RAG for Vietnamese Labor Law
 
-**Temporal and Evidence-Aware Legal RAG** là dự án nghiên cứu hệ thống hỏi đáp tiếng Việt về lao động, bảo hiểm xã hội và việc làm. Với mỗi câu hỏi, hệ thống cần xác định thời điểm áp dụng, tìm đúng phiên bản văn bản và kiểm tra căn cứ của từng nhận định. Khi thiếu dữ kiện hoặc nguồn, hệ thống có thể hỏi lại hoặc dừng kết luận.
+This research project explores how to answer Vietnamese-language questions about labor law, social insurance, and employment in Vietnam. It uses retrieval-augmented generation (RAG) to find the legal provisions that apply on a given date and check the evidence for each claim. If key facts or sources are missing, the system can ask a follow-up question or withhold a conclusion.
 
-**Cập nhật 23/12/2026 · Sau Ngày 33/45.** Đã chốt cấu hình truy xuất E6-best và thử khôi phục checkpoint QLoRA trên dữ liệu giả lập. Đợt mới nhất có **39/101 tình huống qua kiểm tra tự động**. Chưa có mẫu SFT được người duyệt xác nhận. Gate C chỉ cho phép thử nghiệm, **chưa chạy QLoRA v1 Ngày 34**.
+**Project status · December 23, 2026 · After Day 33 of 45**
 
-> Đây là nguyên mẫu nghiên cứu. Các điểm số dưới đây dựa trên nhãn và đánh giá AI, chưa có thẩm định pháp lý độc lập. Hãy đối chiếu văn bản gốc và hỏi người có chuyên môn trước khi dùng kết quả cho trường hợp thực tế. FastAPI và Gradio vẫn nằm trong kế hoạch.
+The team has frozen the E6-best retrieval configuration and tested QLoRA checkpoint recovery on synthetic data. In the latest review, **39 of 101 legal scenarios passed automated checks**. No supervised fine-tuning (SFT) examples have received human approval. Gate C allows pilot work only. **Day 34 QLoRA v1 training has yet to start.**
 
-[Chạy thử](#quickstart) · [Kiến trúc](#architecture) · [Dữ liệu](#data) · [Kết quả Dev](#evaluation) · [Teacher và SFT](#sft) · [Tái lập](#replay) · [Tài nguyên](#compute) · [Lộ trình](#roadmap) · [Tài liệu](#docs)
+> This is a research prototype. The reported scores rely on AI-generated labels and AI grading. Independent legal review is pending. Check the original legal texts and consult a qualified professional before applying any result to a real case. The FastAPI service and Gradio interface are still planned.
+
+[Quick start](#quickstart) · [Architecture](#architecture) · [Data](#data) · [Dev results](#evaluation) · [Teacher and SFT](#sft) · [Reproduction](#replay) · [Compute](#compute) · [Roadmap](#roadmap) · [Documentation](#docs)
 
 <a id="quickstart"></a>
 
-## 1. Chạy thử trên CPU
+## 1. Quick start on CPU
 
-Bản Git có mã nguồn, cấu hình, bộ kiểm thử và báo cáo tổng hợp. Bạn có thể thử bộ định tuyến và chạy kiểm thử mà không cần GPU, khóa API, máy chủ Qdrant hay dữ liệu đánh giá riêng. Để phát lại kết quả trên corpus thật, xem [phần tái lập](#replay).
+The repository includes source code, configuration, tests, and aggregate reports. You can try the query router and run the test suite without a GPU, API keys, a running Qdrant server, or private evaluation data. To reproduce results on the full corpus, see [Reproduction and review](#replay).
 
-### Cài đặt
+### Installation
 
-Dự án khai báo Python từ 3.10 trong [pyproject.toml](pyproject.toml). [CI](.github/workflows/ci.yml) dùng Ubuntu với Python 3.11. Máy phát triển dùng Windows với Python 3.12.10. Chạy các lệnh từ thư mục gốc dự án.
+[pyproject.toml](pyproject.toml) specifies Python 3.10 or later. [CI](.github/workflows/ci.yml) runs on Ubuntu with Python 3.11. The development machine runs Windows with Python 3.12.10. Run the commands below from the repository root after cloning.
 
 ```bash
 git clone https://github.com/TruongTrikhai/AIChatbot.git
@@ -34,7 +36,7 @@ $py = ".\.venv\Scripts\python.exe"
 & $py -X utf8 -m pytest -q -rs
 ```
 
-**Linux hoặc macOS**
+**Linux or macOS**
 
 ```bash
 python3 -m venv .venv
@@ -45,11 +47,11 @@ ruff check configs src api app tests
 python -m pytest -q -rs
 ```
 
-[requirements-lock.txt](requirements-lock.txt) khóa môi trường CPU. [requirements-d12.txt](requirements-d12.txt) bổ sung bộ tách từ tiếng Việt cho thí nghiệm BM25. [requirements-gpu.txt](requirements-gpu.txt) liệt kê thư viện cho các tác vụ GPU. Môi trường CUDA, PyTorch và Unsloth của từng thí nghiệm được ghi riêng trong báo cáo tương ứng.
+[requirements-lock.txt](requirements-lock.txt) pins the CPU environment. [requirements-d12.txt](requirements-d12.txt) adds Vietnamese tokenization for the BM25 experiments. [requirements-gpu.txt](requirements-gpu.txt) lists GPU dependencies. The individual experiment reports document the CUDA, PyTorch, and Unsloth environments used for each run.
 
-### Thử một câu hỏi thiếu dữ kiện
+### Try a question with missing information
 
-Lưu ví dụ dưới đây thành `demo_router.py` ở thư mục gốc và chạy bằng Python trong môi trường vừa tạo. Trên Windows dùng `& $py -X utf8 demo_router.py`, trên Linux hoặc macOS dùng `python demo_router.py`.
+The Vietnamese question below means “What is the minimum wage where I work?” Save the example as `demo_router.py` in the repository root. Run `& $py -X utf8 demo_router.py` in PowerShell or `python demo_router.py` in the activated virtual environment on Linux or macOS.
 
 ```python
 from datetime import date
@@ -65,7 +67,7 @@ print(decision.reason)
 print(decision.missing_facts)
 ```
 
-Kết quả dự kiến khi chạy ví dụ
+Expected output
 
 ```text
 clarify
@@ -73,13 +75,13 @@ unknown_wage_region
 ('work_region',)
 ```
 
-Bộ định tuyến yêu cầu bổ sung vùng làm việc trước khi tra mức lương. Ví dụ này chỉ chạy bước định tuyến. Xem thêm [các ca kiểm thử](tests/test_query_router.py) và [cách lưu dữ kiện qua nhiều lượt](docs/conversation_d22.md).
+The router asks for the work region before looking up the wage. This example exercises routing only. See the [router tests](tests/test_query_router.py) and [multi-turn conversation design](docs/conversation_d22.md) for more examples.
 
-### Cấu hình và lỗi thường gặp
+### Configuration and troubleshooting
 
-- Chỉ tạo `.env` khi cần cấu hình dịch vụ. Sao chép [.env.example](.env.example) nếu chưa có tệp riêng. Xem [settings.py](configs/settings.py) để biết các biến cho Hugging Face, Qdrant, mô hình và teacher. Giữ token, tệp đăng nhập và đường dẫn có chữ ký ngoài Git.
-- Nếu pytest báo `SKIPPED`, dùng `-rs` để xem lý do. Lần kiểm tra ngày 23/12 có **1.086 test đạt** trên máy đủ dữ liệu. Bản xuất bằng `git archive` đạt **1.082**, bỏ qua ba test cần dữ liệu riêng và một test cần metadata Git.
-- Trên Windows, nếu `FileNotFoundError` xuất hiện khi ghi phiếu kiểm thử vào đường dẫn dài chứa hai mã băm, dùng thư mục dự án ngắn hoặc đặt `PYTEST_DEBUG_TEMPROOT` cho phiên PowerShell trước khi chạy lại pytest.
+- Create `.env` only when configuring services. Copy [.env.example](.env.example) if you do not already have a local configuration. See [settings.py](configs/settings.py) for Hugging Face, Qdrant, model, and teacher settings. Keep credentials, tokens, and signed URLs out of Git.
+- Use `pytest -rs` to see why a test was skipped. On December 23, **1,086 tests passed** on the development machine with all local data available. A `git archive` copy passed **1,082 tests** and skipped four. Three required private data and one required Git metadata.
+- On Windows, a long path containing two hashes can trigger `FileNotFoundError` when a test writes a review receipt. Clone into a shorter path or set `PYTEST_DEBUG_TEMPROOT` in the current PowerShell session before retrying.
 
 ```powershell
 $env:PYTEST_DEBUG_TEMPROOT = (New-Item -ItemType Directory -Path "$env:TEMP\rag-pt" -Force).FullName
@@ -88,126 +90,126 @@ $env:PYTEST_DEBUG_TEMPROOT = (New-Item -ItemType Directory -Path "$env:TEMP\rag-
 
 <a id="architecture"></a>
 
-## 2. Kiến trúc và phạm vi
+## 2. Architecture and scope
 
-Có hai luồng chính. Luồng nhập liệu tạo kho văn bản có thể truy nguyên. Luồng hỏi đáp dùng ngày áp dụng để chọn bằng chứng. Sơ đồ mô tả các thành phần đang nghiên cứu. [Baseline trích xuất](src/rag/baseline.py) và [thí nghiệm sinh câu trả lời trên Dev](docs/generator_gate_d30.md) được đo riêng.
+The ingestion pipeline builds a versioned corpus with traceable sources. The question-answering pipeline uses the applicable date to select evidence. The diagram shows how the components fit together. The [extractive baseline](src/rag/baseline.py) and the [controlled generation experiment on Dev](docs/generator_gate_d30.md) were evaluated separately.
 
 ```mermaid
 flowchart TD
-    M["Danh mục nguồn và PDF"] --> P["Tách Điều, Khoản, Điểm và bảng"]
-    P --> C["Corpus có phiên bản"]
-    C --> I["BM25 và chỉ mục BGE-M3 trên Qdrant"]
-    C --> G["Đồ thị dẫn chiếu và quy định chuyển tiếp"]
-    Q["Câu hỏi và dữ kiện phiên"] --> R["Định tuyến và xác định ngày áp dụng"]
-    R -->|Thiếu dữ kiện hoặc ngoài phạm vi| S["Hỏi lại, từ chối hoặc chuyển chuyên gia"]
-    R -->|Cần căn cứ| H["Lọc hiệu lực và truy xuất"]
+    M["Source manifest and PDFs"] --> P["Parse articles, clauses, points, and tables"]
+    P --> C["Versioned corpus"]
+    C --> I["BM25 and a BGE-M3 index in Qdrant"]
+    C --> G["Cross-references and transitional rules"]
+    Q["Question and session facts"] --> R["Route the query and resolve the applicable date"]
+    R -->|Missing facts or outside scope| S["Clarify, abstain, or escalate"]
+    R -->|Evidence needed| H["Filter by effective date and retrieve"]
     I --> H
-    H --> K["Hợp nhất RRF và xếp hạng lại"]
-    G --> E["Bổ sung điều cha và căn cứ liên quan"]
+    H --> K["Fuse rankings with RRF and rerank"]
+    G --> E["Add parent provisions and related evidence"]
     K --> E
-    E --> A["Trích đoạn hoặc sinh câu trả lời thử nghiệm"]
-    R -->|Cần tính| T["Máy tính theo quy tắc"]
+    E --> A["Extract a passage or generate a draft"]
+    R -->|Calculation needed| T["Rule-based calculator"]
     G --> T
-    A --> V["Kiểm tra nguồn, thời điểm, nội dung và điều kiện"]
+    A --> V["Check sources, dates, claims, and conditions"]
     T --> V
-    V -->|Đủ căn cứ| O["Phản hồi kèm nguồn"]
-    V -->|Chưa đủ| S
+    V -->|Sufficient evidence| O["Response with sources"]
+    V -->|Insufficient evidence| S
 ```
 
-| Thành phần | Cách triển khai |
+| Component | Implementation |
 |---|---|
-| [Thời gian](src/rag/temporal.py) | Tách ngày hỏi `query_date`, ngày sự kiện `event_date` và ngày áp dụng `applicable_date`. Xét khoảng hiệu lực `valid_from ≤ applicable_date < valid_to`. Giá trị `valid_to` rỗng nghĩa là chưa có mốc kết thúc trong kho. |
-| [Định tuyến](src/rag/query_router.py) | Sáu hành động gồm trả lời (`answer`), tính (`calculate`), hỏi thêm (`clarify`), dừng do thiếu căn cứ (`abstain`), ngoài phạm vi (`out_of_scope`) và chuyển chuyên gia (`escalate`). Phiên hội thoại lưu trong RAM, hết hạn sau 30 phút không hoạt động. |
-| [Truy xuất E6-best](configs/best_retriever_d30.json) | Truy vấn gốc và bản viết lại, BM25 tách theo khoảng trắng và `BAAI/bge-m3`. Lấy 40 kết quả mỗi danh sách, hợp nhất theo thứ hạng với RRF `k=20`, xếp lại 25 ứng viên bằng `BAAI/bge-reranker-v2-m3`. |
-| [Mở rộng căn cứ](src/rag/expansion.py) | Tối đa 5 đoạn đầu trong 1.200 token, thêm điều cha và dẫn chiếu một bước trong 1.200 token tiếp theo. [Tra cứu theo số điều](src/rag/exact.py) có đường xử lý riêng. |
-| [Sinh câu trả lời](src/utils/generator_gate_d30.py) | Mô hình đối chứng `Qwen/Qwen2.5-7B-Instruct`. Khi chạy cục bộ, dự án đã đo bản GGUF Q4_K_M với llama.cpp. |
-| [Kiểm chứng](src/rag/verifier.py) | L1 đối chiếu ID và trích dẫn, L2 kiểm tra thời điểm, L3 kiểm tra mức hỗ trợ của nguồn, L4 xét tính đầy đủ, điều kiện và ngoại lệ cùng [đồ thị dẫn chiếu](src/rag/l4.py). |
-| [Tính toán](src/rag/calculator.py) | Dùng quy tắc có phiên bản và `Decimal` cho làm thêm giờ, nghỉ hằng năm và trợ cấp thôi việc. Lưu căn cứ và công thức cùng kết quả. |
+| [Date resolution](src/rag/temporal.py) | Distinguishes `query_date`, `event_date`, and `applicable_date`. A version is in its recorded validity window when `valid_from ≤ applicable_date < valid_to`. A null `valid_to` means the corpus has no recorded end date. |
+| [Query routing](src/rag/query_router.py) | Six actions cover answering (`answer`), calculation (`calculate`), clarification (`clarify`), insufficient evidence (`abstain`), unsupported topics (`out_of_scope`), and referral to a specialist (`escalate`). In-memory sessions expire after 30 minutes of inactivity. |
+| [E6-best retrieval](configs/best_retriever_d30.json) | Runs the original and rewritten queries through whitespace-tokenized BM25 and `BAAI/bge-m3`. Takes 40 results per list, combines them using reciprocal rank fusion (RRF) with `k=20`, then reranks 25 candidates with `BAAI/bge-reranker-v2-m3`. |
+| [Evidence expansion](src/rag/expansion.py) | Selects up to five seed passages within 1,200 tokens. Another 1,200 tokens cover parent provisions and one hop of cross-references. [Exact provision lookup](src/rag/exact.py) has a separate path. |
+| [Generation](src/utils/generator_gate_d30.py) | Uses `Qwen/Qwen2.5-7B-Instruct` as the reference model. Local benchmarks used the Q4_K_M GGUF build with llama.cpp. |
+| [Verification](src/rag/verifier.py) | L1 checks IDs and quotations. L2 checks applicability dates. L3 assesses whether the evidence supports each claim. L4 checks completeness, conditions, and exceptions using the [reference graph](src/rag/l4.py). |
+| [Calculation](src/rag/calculator.py) | Uses versioned rules and `Decimal` for overtime pay, annual leave, and severance pay. Each result includes the formula and legal basis. |
 
 <a id="data"></a>
 
-## 3. Văn bản và dữ liệu đánh giá
+## 3. Legal corpus and evaluation data
 
-[Danh mục nguồn](configs/legal_manifest.yaml) có 17 văn bản được đối chiếu ngày 19/12/2026. [Corpus v1](docs/corpus_d10.md) chứa **7.584 đoạn, 7.540 phiên bản và 14 văn bản nguồn**. Bản hợp nhất và hai luật chỉ có bản OCR được tách riêng. 13 khối OCR đã qua rà soát bằng AI vẫn nằm ngoài truy xuất.
+The [source manifest](configs/legal_manifest.yaml) lists 17 documents checked on December 19, 2026. [Corpus v1](docs/corpus_d10.md) contains **7,584 chunks from 7,540 provision versions across 14 source documents**. One consolidated text and two laws available only through OCR are stored separately. Thirteen OCR blocks remain outside retrieval after AI review.
 
-Mỗi đoạn có `provision_id` cho đơn vị pháp luật, `version_id` cho phiên bản và `chunk_id` cho đoạn. Hệ thống giữ riêng `verbatim_text` để trích dẫn và `embedding_text` để truy xuất. Corpus v1 ghi hiệu lực ở cấp văn bản. Khi áp dụng cho từng điều khoản cần kiểm tra thêm [sửa đổi và quy định chuyển tiếp](docs/provision_review_d21.md).
+Each chunk has a `provision_id` identifying the legal provision, a `version_id` identifying its version, and a `chunk_id` identifying the passage. The corpus stores `verbatim_text` for quotations separately from `embedding_text` for retrieval. Corpus v1 records effective dates at document level. Applying individual provisions also requires checking [amendments and transitional rules](docs/provision_review_d21.md).
 
-Các mốc dưới đây là **giới hạn dữ liệu của dự án** theo danh mục.
+The dates below describe **the project's data coverage** as defined in the manifest.
 
-| Chủ đề | Bắt đầu hỗ trợ |
+| Topic | Coverage starts |
 |---|---|
-| Hợp đồng, thử việc, thời giờ làm việc, nghỉ phép, kỷ luật và chấm dứt hợp đồng | 01/01/2021 |
-| Tiền lương, lương tối thiểu vùng và làm thêm giờ | 01/07/2024 |
-| Bảo hiểm xã hội | 01/07/2025 |
-| Việc làm và bảo hiểm thất nghiệp | 01/01/2015. Giai đoạn 2015–2025 chỉ dùng phần có căn cứ trực tiếp. [Nguồn nghị định lịch sử](docs/update_d9.md) hiện dùng để đối chiếu riêng. |
+| Employment contracts, probation, working hours, leave, discipline, and termination | January 1, 2021 |
+| Wages, regional minimum wages, and overtime | July 1, 2024 |
+| Social insurance | July 1, 2025 |
+| Employment and unemployment insurance | January 1, 2015. For 2015–2025, coverage is limited to questions the statutory text directly supports. [Historical decrees](docs/update_d9.md) are available for separate cross-checks. |
 
-### Tập đánh giá đã khóa
+### Frozen evaluation splits
 
-[Manifest v1](configs/split_manifest.json) dùng seed `20261217`. Các câu cùng nhóm tình huống được giữ chung khi chia tập. [15 điều khoản giữ riêng](configs/heldout_provisions.json) vẫn được lập chỉ mục để kiểm tra khả năng truy xuất.
+[Split manifest v1](configs/split_manifest.json) uses seed `20261217`. Questions from the same scenario group stay in the same split. The [15 provisions held out from training data generation](configs/heldout_provisions.json) remain in the index for retrieval evaluation.
 
-| Tập | Số câu | Số nhóm | Mục đích |
+| Split | Questions | Scenario groups | Purpose |
 |---|---:|---:|---|
-| Dev | 120 | 101 | Chọn cấu hình và phân tích lỗi |
-| Dev Adversarial | 30 | 30 | Kiểm tra tình huống khó trong quá trình phát triển |
-| Blind Test | 120 | 91 | Đánh giá cuối sau khi khóa hệ thống |
-| Release Adversarial | 30 | 30 | Kiểm tra tình huống khó trong cùng đợt đánh giá cuối |
+| Dev | 120 | 101 | Configuration selection and error analysis |
+| Dev Adversarial | 30 | 30 | Difficult cases during development |
+| Blind Test | 120 | 91 | Final evaluation after freezing the system |
+| Release Adversarial | 30 | 30 | Difficult cases in the same final evaluation |
 
-Chỉ dùng [trình đọc Dev](src/training/eval_data.py) cho quá trình phát triển. Blind Test và Release Adversarial dành cho một đợt đánh giá Ngày 43. [Kiểm tra toàn vẹn](docs/freeze_d18.md) đọc byte để đối chiếu mã băm, không dùng nhãn của hai tập này để chọn cấu hình.
+Use the [Dev data loader](src/training/eval_data.py) during development. Reserve Blind Test and Release Adversarial for a single evaluation round on Day 43. The [integrity check](docs/freeze_d18.md) reads file bytes to verify hashes without using the labels from either held-out split for configuration selection.
 
 <a id="evaluation"></a>
 
-## 4. Kết quả trên Dev và quyết định huấn luyện
+## 4. Dev results and training decisions
 
-### Truy xuất
+### Retrieval
 
-Trong [thí nghiệm Ngày 29](docs/reranker_gate_d29.md), 93/120 câu Dev cần căn cứ. Với cùng ngân sách 2.400 token, số câu tìm đủ một bộ mã căn cứ là **63/93** khi tắt xếp hạng lại, **69/93** khi xếp lại 25 đoạn và **68/93** khi xếp lại 40 đoạn. Dự án giữ cấu hình 25 đoạn. Tìm đủ mã phiên bản chưa bảo đảm đoạn trích chứa đủ điều kiện để trả lời.
+In the [Day 29 experiment](docs/reranker_gate_d29.md), 93 of 120 Dev questions required evidence. Under the same 2,400-token budget, retrieval found a complete set of evidence IDs for **63/93** questions with reranking disabled, **69/93** when reranking 25 candidates, and **68/93** when reranking 40. The project retained the 25-candidate configuration. A complete set of IDs can still omit relevant conditions from the retrieved passages.
 
-### Sinh câu trả lời
+### Answer generation
 
-[Đối chứng Ngày 30](docs/generator_gate_d30.md) dùng cùng Qwen2.5-7B-Instruct gốc cho hai nhánh. E6-best cung cấp các đoạn tìm được. Oracle cung cấp căn cứ tham chiếu từ nhãn Dev. Một câu thành công toàn bộ khi đúng hành động, đủ nội dung và đầu ra không bị cắt.
+The [Day 30 comparison](docs/generator_gate_d30.md) used the same base Qwen2.5-7B-Instruct model in both runs. E6-best supplied retrieved passages. Oracle supplied reference evidence from the Dev labels. A response counted as fully successful if it selected the right action, covered the required content, and finished without truncation.
 
-| Chỉ số | E6-best + Qwen gốc | Oracle + Qwen gốc |
+| Metric | E6-best + base Qwen | Oracle + base Qwen |
 |---|---:|---:|
-| Thành công toàn bộ | **51/120 (42,50%)** | **62/120 (51,67%)** |
-| Đúng hành động | 85/120 (70,83%) | 77/120 (64,17%) |
-| Đúng nội dung trong số đã trả lời | 55/106 (51,89%) | 75/106 (70,75%) |
-| Mã hành động không hợp lệ | 10 | 18 |
+| Fully successful | **51/120 (42.50%)** | **62/120 (51.67%)** |
+| Correct action | 85/120 (70.83%) | 77/120 (64.17%) |
+| Correct content among questions answered | 55/106 (51.89%) | 75/106 (70.75%) |
+| Invalid action codes | 10 | 18 |
 
-Chênh lệch tỷ lệ thành công của E6-best so với Oracle là −9,17 điểm phần trăm. Khoảng tin cậy 95% từ −21,24 đến +2,59 bao gồm 0. Trong 69 câu tìm đủ mã, E6-best vẫn trượt 27 câu. Nhóm 27 câu không cần căn cứ chỉ có một câu thành công.
+The full-success rate for E6-best was 9.17 percentage points below Oracle. The 95% confidence interval for the difference, −21.24 to +2.59 points, includes zero. E6-best failed on 27 of the 69 questions for which retrieval found all required IDs. It succeeded on only one of the 27 questions that required no evidence.
 
-**Cách đọc kết quả.** Thí nghiệm dùng nhãn Dev để chọn câu cần nguồn và ngày lọc. Router, máy tính và bộ kiểm chứng nằm ngoài phép đo này. Hai nhánh dùng chung 27 đầu vào, tổng cộng 213 phản hồi được chấm cho 240 lượt so sánh. Mốc 67/120 [Ngày 25](docs/gate_decisions.json) dùng lượt sinh và phiếu chấm khác. Không thể suy ra mức thay đổi chất lượng chỉ từ hai điểm này. Xem [số liệu Ngày 30](docs/generator_gate_d30.json) và [thử nghiệm đầu cuối sau audit](docs/remediation_d24_d25_round3.md).
+**How to interpret the scores.** The experiment used Dev labels to identify questions requiring evidence and to set the retrieval date. It excluded the router, calculator, and verifier. The two runs shared 27 identical inputs, so 213 distinct responses accounted for 240 evaluations. The [Day 25 score](docs/gate_decisions.json) of 67/120 came from a different generation run and grading pass. Comparing the two scores alone cannot establish a change in model quality. See the [Day 30 metrics](docs/generator_gate_d30.json) and the [post-audit end-to-end experiment](docs/remediation_d24_d25_round3.md).
 
-| Quyết định | Trạng thái và căn cứ |
+| Decision | Status and rationale |
 |---|---|
-| Gate A · Ưu tiên xử lý lỗi | Tiếp tục rà cả truy xuất, định tuyến và sinh câu trả lời. [Biên bản các lần đánh giá](docs/gate_decisions.md) ghi rõ thay đổi sau audit. |
-| Gate B · Huấn luyện truy xuất | **Đóng.** [Rà mẫu âm](docs/false_negative_audit.md) chưa có mẫu được người duyệt xác nhận. Giữ embedding và reranker gốc. E7, E8, E9 chưa chạy. |
-| Gate C · Huấn luyện bộ sinh | **Chỉ thử nghiệm.** Đã kiểm tra kỹ thuật QLoRA và tạo dự thảo SFT. Còn thiếu duyệt độc lập và bộ huấn luyện đáp ứng yêu cầu về chất lượng, độ phủ, cân bằng hành động. |
+| Gate A · Error analysis | Continue investigating retrieval, routing, and generation. The [decision log](docs/gate_decisions.md) records how the conclusions changed after each audit. |
+| Gate B · Retriever training | **Closed.** The [negative-example audit](docs/false_negative_audit.md) found no human-confirmed negative examples. The original embedding model and reranker remain in use. E7, E8, and E9 have not run. |
+| Gate C · Generator training | **Pilot only.** The QLoRA pipeline has completed a technical trial. The SFT drafts still need independent review, broader coverage, and a better balance of response actions. |
 
 <a id="sft"></a>
 
-## 5. Teacher, dữ liệu SFT và QLoRA
+## 5. Teacher evaluation, SFT data, and QLoRA
 
-Teacher là quy trình tạo câu trả lời dự thảo để tinh chỉnh có giám sát (SFT). [Lượt so sánh 4B và 14B](docs/teacher_14b.md) cho kết quả tốt nhất 73/100 khi Qwen3-14B có thêm quy tắc hỗ trợ. Trên một bộ khác, [quy trình Gemini tách phân tích khỏi viết câu trả lời](docs/teacher_staged.md) đạt 89/100 ban đầu và 97/100 sau khi viết gọn bảy câu và đính chính một nhãn. Nếu giữ riêng cả năm câu còn bất đồng thì còn 95/100. Claude tham gia chấm và rà chéo. Các kết quả này vẫn cần người duyệt trước khi chọn teacher để sinh hàng loạt.
+The teacher generates draft responses for supervised fine-tuning. In the [4B versus 14B comparison](docs/teacher_14b.md), Qwen3-14B with supporting rules achieved the best score of 73/100. On a different set, the [two-stage Gemini workflow](docs/teacher_staged.md) separated fact identification from answer writing. It scored 89/100 initially and 97/100 after shortening seven answers and correcting one label. Setting aside all five disputed cases leaves 95/100. Claude assisted with grading and cross-checks. Human review is pending before selecting a teacher for large-scale generation.
 
-| Bộ dự thảo | Kết quả kiểm tra tự động | Giới hạn |
+| Draft collection | Automated results | Limitations |
 |---|---|---|
-| [Pilot 160 mẫu](docs/sft_pilot_d31.md) | [Sau rà lại](docs/sft_recovery.md) có 44 mẫu đạt, 116 mẫu cách ly, trong đó 13 mẫu đồng thời trượt kiểm tra ngữ nghĩa | Bốn bài tính khớp công cụ nhưng có cảnh báo gần trùng. |
-| [Tra cứu và trích nguyên văn](docs/sft_recovery.md) | 3.063 ứng viên, chọn 1.500 mẫu chia 1.200/300. Không có cảnh báo trong 360.000 cặp chéo. | Có 4.648 cặp gần nhau trong từng tập. [Lọc chặt hơn](docs/sft_sensitivity.json) còn 475 mẫu, trong đó 408 câu từ chối. |
-| [Tình huống có đủ căn cứ](docs/sft_scenarios.md) | 22/101 câu đạt ban đầu. Viết lại 33 câu, thêm 17 câu đạt. Tổng **39 câu** thuộc 25 chủ đề, 36 điều, 6 văn bản, chia 28/11. | 62 câu bị giữ riêng. Cả 39 câu được chọn đều có hành động trả lời, sáu câu cần hai căn cứ. |
+| [160-example pilot](docs/sft_pilot_d31.md) | [After rechecking](docs/sft_recovery.md), 44 examples passed and 116 remained quarantined. Of those, 13 also failed semantic verification. | Four calculations matched the calculator but triggered group similarity checks. |
+| [Lookup and verbatim quotation](docs/sft_recovery.md) | Selected 1,500 of 3,063 candidates for a 1,200/300 draft split. None of the 360,000 cross-split pairs triggered an alert. | There were 4,648 similar pairs within splits. [Stricter filtering](docs/sft_sensitivity.json) retained 475 examples, of which 408 were abstentions. |
+| [Evidence-backed legal scenarios](docs/sft_scenarios.md) | Initially, 22/101 passed. Rewriting 33 answers added 17 passing cases. The **39 selected scenarios** cover 25 topics, 36 articles, and six documents, split into 28 training and 11 validation drafts. | 62 cases remain on hold. All 39 selected scenarios call for an answer. Six require two sources of evidence. |
 
-Lượt mới kiểm tra 45 nhận định. Khi bỏ căn cứ tương ứng, cả 69 phép thử với các đoạn còn lại đều không đạt ngưỡng hỗ trợ của mô hình kiểm tra ngữ nghĩa (NLI). Trong 741 cặp câu hỏi được giữ, không có cặp vượt ngưỡng gần trùng. [Báo cáo chi tiết](docs/sft_scenarios.json) ghi lại từng tiêu chí. Các kiểm tra này vẫn có thể bỏ sót ngoại lệ pháp lý và câu diễn đạt tương đương.
+The latest round checked 45 claims. After removing the cited evidence for each claim, none of the 69 checks on the remaining passages reached the natural language inference (NLI) support threshold. None of the 741 retained question pairs crossed the similarity thresholds. The [detailed report](docs/sft_scenarios.json) records each check. Automated checks can still miss legal exceptions and semantically equivalent questions.
 
-**Không cộng các tập trên thành số mẫu huấn luyện.** Bộ 475 là một phép lọc trên bộ 1.500. Các tập dự thảo lưu riêng với `training_allowed=false` và `review_status=pending_human`. Hiện có **0 mẫu được cấp phép huấn luyện**.
+**Do not add these counts together to estimate the training set size.** The 475 examples are a filtered subset of the 1,500 lookup drafts. The draft collections remain separate with `training_allowed=false` and `review_status=pending_human`. **Zero examples are approved for training.**
 
-[Ngày 33](docs/dry_run_d33.md) đã chạy thử 50 bước QLoRA 4-bit, FP16 trên Colab T4 bằng dữ liệu mã hàng giả lập. Chỉ tính loss trên phần trả lời và token kết thúc. Đã ghi và khôi phục checkpoint bước 25 từ Drive, đối chiếu SHA-256. PyTorch cấp phát tối đa 8.886 MiB. L4 báo HTTP 503 nên chưa có số đo trên L4. Thử nghiệm này kiểm tra kỹ thuật trước khi huấn luyện trên dữ liệu pháp lý.
+On [Day 33](docs/dry_run_d33.md), a 50-step QLoRA dry run used 4-bit weights, FP16, and synthetic product codes on a Colab T4. Only the assistant response and end token contributed to the loss. The run saved a checkpoint at step 25, restored it from Drive, and verified its SHA-256 hash. PyTorch peak allocation was 8,886 MiB. The L4 request returned HTTP 503, so L4 performance remains unmeasured. This trial tested the training pipeline before using legal data.
 
 <a id="replay"></a>
 
-## 6. Tái lập và duyệt dữ liệu
+## 6. Reproduction and review
 
-### Thu thập nguồn trên máy mới
+### Collect sources on a new machine
 
-Đọc [danh sách nguồn đã đối chiếu](docs/source_checks_d2.csv) trước khi tải. Crawler tạo thư mục mới trong `data/raw/`, có chỉ mục `index.json`. Đợt gốc gồm 17 trang thông tin, 19 PDF gốc và 14 PDF Công báo bổ sung từ máy. [Sổ nguồn Ngày 3](docs/source_checks_d3.csv) ghi mã băm của từng tệp.
+Read the [verified source inventory](docs/source_checks_d2.csv) before downloading. The crawler creates a new directory under `data/raw/` with an `index.json` file. The original collection contained 17 information pages, 19 original PDFs, and 14 supplemental Official Gazette PDFs supplied locally. The [Day 3 inventory](docs/source_checks_d3.csv) records each file's hash.
 
 ```powershell
 $py = ".\.venv\Scripts\python.exe"
@@ -215,18 +217,18 @@ $py = ".\.venv\Scripts\python.exe"
 & $py -X utf8 -m src.ingestion.crawler
 ```
 
-Chỉ dùng bản thu thập `status=complete` đã qua kiểm tra. Để kiểm tra ngoại tuyến, thay đường dẫn trong ví dụ bằng chỉ mục thật ở dòng `Report`. Lệnh thứ hai bên dưới dành cho máy có đủ bản lưu nguồn Ngày 2.
+Use only verified snapshots with `status=complete`. For offline verification, replace the example path with the actual index path printed on the `Report` line. The second command below requires a complete local copy of the Day 2 sources.
 
 ```powershell
 & $py -X utf8 -m src.ingestion.crawler --verify "data/raw/<snapshot>/index.json"
 & $py -X utf8 -m src.ingestion.crawler --offline --manual-dir outputs/d2_sources --supplements outputs/d2_sources
 ```
 
-Nếu PDF đổi mã băm hoặc thông tin văn bản không khớp, đối chiếu lại nguồn trước khi duyệt bản mới. Để dựng lại corpus cần thêm Poppler `pdftotext`, dữ liệu OCR và các bước rà soát trong [hướng dẫn parser](docs/parser_d5.md), [kiểm tra tính đầy đủ](docs/parser_completeness_d6.md), [tách đoạn](docs/chunker_d7.md), [đồ thị](docs/backlog_review_d8.md) và [xuất corpus](docs/corpus_d10.md).
+If a PDF hash changes or the document metadata differs, check the original source before approving a new snapshot. Rebuilding the corpus also requires Poppler's `pdftotext`, OCR data, and the review steps in the [parser guide](docs/parser_d5.md), [completeness checks](docs/parser_completeness_d6.md), [chunking report](docs/chunker_d7.md), [reference graph review](docs/backlog_review_d8.md), and [corpus export guide](docs/corpus_d10.md).
 
-### Phát lại phép đo trên máy có dữ liệu
+### Replay experiments with local data
 
-Cần các tệp riêng đúng phiên bản. Trong đó có `data/processed/corpus_v1.jsonl`, đồ thị, các tệp `data/eval/`, chỉ mục, công cụ Ngày 10 và kết quả đã khóa của các đợt trước. [Hướng dẫn Ngày 30](docs/generator_gate_d30.md) liệt kê phụ thuộc cho phép so sánh. Chạy trong một phiên PowerShell riêng.
+Use the matching versions of `data/processed/corpus_v1.jsonl`, the reference graph, `data/eval/` files, indexes, Day 10 tools, and frozen outputs from earlier experiments. The [Day 30 guide](docs/generator_gate_d30.md) lists the prerequisites for the comparison. Run the following commands in a separate PowerShell session.
 
 ```powershell
 $py = ".\.venv\Scripts\python.exe"
@@ -242,7 +244,7 @@ if ($LASTEXITCODE) { throw "Evaluation mismatch" }
 Get-FileHash outputs/day30/final.json, docs/generator_gate_d30.json
 ```
 
-Để phát lại [đợt tình huống](docs/sft_scenarios.md), cần thêm hai tệp đầu vào riêng trong `data/train/scenario_v1/`, bản dự thảo [đợt trước](docs/sft_recovery.md) và bộ nhớ đệm NLI, BGE. Nếu thiếu kết quả tính, chương trình có thể gọi GPU cục bộ và ghi chi phí. Dùng thư mục phiên bản riêng khi đo mới để giữ nguyên kết quả đã khóa.
+To replay the [scenario checks](docs/sft_scenarios.md), you also need the two private inputs in `data/train/scenario_v1/`, the [previous draft collection](docs/sft_recovery.md), and the NLI and BGE caches. Missing cached results can trigger local GPU inference and a compute log entry. Use a separate version directory for new measurements to preserve frozen results.
 
 ```powershell
 & $py -X utf8 -m src.training.sft_scenarios
@@ -250,42 +252,42 @@ if ($LASTEXITCODE) { throw "Scenario replay failed" }
 Get-FileHash outputs/sft_scenarios/v1/report.json, docs/sft_scenarios.json
 ```
 
-### Phiếu duyệt tại máy
+### Review drafts locally
 
-| Hàng đợi | Mở tệp HTML từ thư mục dự án |
+| Review queue | HTML file relative to the repository root |
 |---|---|
-| `teacher` · 6 đề xuất sau rà bất đồng | `outputs/sft_recovery/teacher.html` |
-| `pilot` · 160 mẫu đã kiểm tra lại | `outputs/sft_recovery/pilot.html` |
-| `strata` · 150 mẫu tra cứu phân tầng | `outputs/sft_recovery/strata.html` |
-| `scenarios` · 39 tình huống, ưu tiên 6 câu nhiều căn cứ | `outputs/sft_scenarios/scenarios.html` |
-| `scenario_holds` · 62 câu cần xử lý | `outputs/sft_scenarios/scenario_holds.html` |
+| `teacher` · Six proposals following the disagreement review | `outputs/sft_recovery/teacher.html` |
+| `pilot` · 160 rechecked examples | `outputs/sft_recovery/pilot.html` |
+| `strata` · 150 lookup examples sampled by stratum | `outputs/sft_recovery/strata.html` |
+| `scenarios` · 39 scenarios, starting with the six that require two supporting provisions | `outputs/sft_scenarios/scenarios.html` |
+| `scenario_holds` · 62 cases requiring follow-up | `outputs/sft_scenarios/scenario_holds.html` |
 
-Người duyệt kiểm tra câu hỏi, điều kiện, ngoại lệ, ngày áp dụng và từng căn cứ, ghi lý do rồi tải JSON. Lệnh đầu xem tình trạng hàng đợi. Chỉ chạy lệnh thứ hai sau khi có phiếu của đúng bộ câu.
+Review the question, conditions, exceptions, applicable date, and each cited provision. Record a reason for each decision and download the JSON file. The first command checks the queue status. Run the second only after exporting a review for that queue.
 
 ```powershell
 & $py -X utf8 -m src.training.sft_receipts scenarios
 & $py -X utf8 -m src.training.sft_receipts scenarios "$HOME\Downloads\scenarios_marks.json"
 ```
 
-[Sổ phiếu](src/training/sft_receipts.py) đối chiếu mã băm, báo phiếu lặp, mục còn thiếu và ý kiến mâu thuẫn. Tên người duyệt do người dùng nhập. Việc nhập phiếu không tự mở quyền huấn luyện.
+The [review ledger](src/training/sft_receipts.py) checks packet hashes and flags duplicate submissions, missing decisions, and disagreements. Reviewers enter their own names. Importing a review does not authorize training.
 
 <a id="compute"></a>
 
-## 7. Phần cứng và ngân sách
+## 7. Hardware and compute budget
 
-- **Máy phát triển** dùng Intel Core i5-12500H, khoảng 16 GiB RAM và RTX 3050 Laptop 4 GiB. [Đo riêng Qwen GGUF](docs/local_d11.md) với 18 lớp trên GPU đạt trung bình 13,10 token/giây. Tốc độ này chỉ phản ánh bước sinh trong phép thử Ngày 11.
-- **Kaggle** đã dùng T4 để [đối chiếu reranker](docs/reranker_d14.md). **Colab** dùng T4 cho các lượt thử, bao gồm [khôi phục checkpoint](docs/dry_run_d33.md). Cần kiểm tra GPU thực nhận, bộ nhớ, CUDA và chi phí trước mỗi phiên mới.
-- **Ngân sách dự án** là 200 CU. [Sổ chi phí](logs/compute_budget.csv) ghi nhận 0,36 CU đã dùng cho thử nghiệm đến 23/12/2026. Số dư cuối ghi trong sổ là 199,29 CU, có thể khác số dư trực tuyến. Kiểm tra tài khoản trước khi cấp máy.
+- **Development machine.** Intel Core i5-12500H, approximately 16 GiB of RAM, and an RTX 3050 Laptop GPU with 4 GiB of VRAM. The [local Qwen GGUF benchmark](docs/local_d11.md) averaged 13.10 tokens per second with 18 layers on the GPU. This figure measures generation alone under the Day 11 test conditions.
+- **Cloud hardware.** The project used a Kaggle T4 to [cross-check the reranker](docs/reranker_d14.md) and a Colab T4 for pilots including [checkpoint recovery](docs/dry_run_d33.md). Check the assigned GPU, available memory, CUDA version, and hourly cost before each new session.
+- **Project budget.** The allocation is 200 Colab compute units (CU). The [compute ledger](logs/compute_budget.csv) records 0.36 CU of pilot usage through December 23, 2026. The last recorded account balance was 199.29 CU. Check the live balance before allocating a runtime.
 
-| Hạng mục theo [cấu hình](configs/settings.py) | Trần CU |
+| Stage in the [budget configuration](configs/settings.py) | CU cap |
 |---|---:|
-| Thử nghiệm | 10 |
-| Huấn luyện embedding / reranker | 20 / 20 |
-| QLoRA v1 / v2 tùy chọn | 45 / 25 |
-| Đánh giá và xuất mô hình | 20 |
-| Dự phòng | 60 |
+| Pilots | 10 |
+| Embedding / reranker training | 20 / 20 |
+| QLoRA v1 / optional v2 | 45 / 25 |
+| Evaluation and export | 20 |
+| Reserve | 60 |
 
-Dùng [compute_logger.py](src/utils/compute_logger.py) để kiểm tra dự toán bằng `check_planned_run` trước phiên và ghi `append_run` sau phiên. Máy cục bộ và Kaggle miễn phí ghi 0 CU. Sổ CSV không tự dừng runtime.
+Use `check_planned_run` from [compute_logger.py](src/utils/compute_logger.py) to check the estimate before a session and `append_run` to record usage afterward. Local and free Kaggle runs record zero CU. The CSV ledger cannot stop a runtime.
 
 ```powershell
 & $py -X utf8 -c "from src.utils.compute_logger import summarize_cu_by_stage; print(summarize_cu_by_stage())"
@@ -293,44 +295,46 @@ Dùng [compute_logger.py](src/utils/compute_logger.py) để kiểm tra dự to�
 
 <a id="roadmap"></a>
 
-## 8. Lộ trình còn lại
+## 8. Remaining roadmap
 
-| Mốc | Việc cần hoàn thành |
+| Milestone | Planned work |
 |---|---|
-| Trước Ngày 34 | Duyệt độc lập teacher và các mẫu phân tầng, rà các nhóm gần trùng, tăng số câu có nhiều điều kiện và nhiều văn bản, kiểm tra lại phân tập. Chỉ mở Gate C cho huấn luyện khi có quyết định mới. |
-| Ngày 34–35 | Nếu đủ điều kiện, huấn luyện QLoRA v1, so sánh E10 với mô hình gốc trên cùng ngữ cảnh Dev. Xem xét v2 theo phân tích lỗi và ngân sách, kiểm tra chất lượng sau lượng tử hóa. |
-| Ngày 36–39 | Hoàn thiện phản hồi có cấu trúc, kiểm chứng độc lập, sửa có giới hạn và gọi công cụ tính. Đo riêng ảnh hưởng của các thành phần trên Dev. |
-| Ngày 40–42 | Dựng API FastAPI và giao diện Gradio, kiểm thử riêng tư, cô lập phiên, chống chèn lệnh, cập nhật và khôi phục dữ liệu. Khóa tiêu chí phát hành và hai cấu hình đánh giá. |
-| Ngày 43–45 | Chạy đợt đánh giá cuối, rà lỗi nghiêm trọng, báo cáo độ bất định và chi phí, chọn phạm vi phát hành. |
+| Before Day 34 | Obtain independent reviews of the teacher and stratified samples. Investigate similar groups, add cases involving multiple conditions and documents, and recheck the splits. Training requires a new Gate C decision. |
+| Days 34–35 | If approved, train QLoRA v1 and compare it with the base model on identical Dev contexts in E10. Consider v2 based on error analysis and budget. Check quality after quantization. |
+| Days 36–39 | Complete structured responses, independent verification, bounded repair, and calculator tool calls. Measure each component's contribution on Dev. |
+| Days 40–42 | Build the FastAPI service and Gradio client. Test privacy, session isolation, prompt injection defenses, data updates, and rollback. Freeze the release criteria and both evaluation configurations. |
+| Days 43–45 | Run the final evaluation, review critical errors, report uncertainty and costs, and determine the release scope. |
 
-[Tiêu chí phát hành](configs/release_criteria.yaml) đang là bản dự thảo. Cấp 1 dành cho báo cáo nghiên cứu và mã nguồn. Cấp 2 là bản trình diễn giới hạn khi đạt các tiêu chí kỹ thuật. Dịch vụ tư vấn công khai nằm ngoài phạm vi kế hoạch 45 ngày.
+The [release criteria](configs/release_criteria.yaml) are still a draft. Tier 1 covers the research report and code. Tier 2 allows a limited interactive demo if the technical criteria are met. A public legal advisory service falls outside the 45-day project scope.
 
 <a id="docs"></a>
 
-## 9. Bản đồ mã nguồn và tài liệu
+## 9. Repository and documentation
 
-| Đường dẫn | Nội dung |
+| Path | Contents |
 |---|---|
-| [configs/](configs/) | Danh mục nguồn, giới hạn chi phí, cấu hình thí nghiệm, mã băm tập đánh giá và tiêu chí phát hành |
-| [src/ingestion/](src/ingestion/) | Tải và xác minh nguồn, tách cấu trúc pháp luật, tạo corpus, lập đồ thị và so sánh phiên bản |
-| [src/rag/](src/rag/) | Định tuyến, quản lý phiên, truy xuất, tính toán và kiểm chứng |
-| [src/training/](src/training/) | Đánh giá trên Dev, chuẩn bị dữ liệu, thử teacher, quản lý phiếu và thử QLoRA |
-| [src/utils/](src/utils/) | Kiểm tra chia tập, thí nghiệm đối chứng, báo cáo và sổ chi phí |
-| [tests/](tests/) · [notebooks/](notebooks/) | Kiểm thử hồi quy và mã tạo embedding |
-| [api/](api/) · [app/](app/) | Thư mục dành cho hai thành phần phục vụ và giao diện, hiện chưa có ứng dụng để khởi động |
-| [docs/](docs/) · [logs/compute_budget.csv](logs/compute_budget.csv) | Biên bản, thống kê tổng hợp và kết quả đã đo |
-| `data/` · `outputs/` · `checkpoints/` | Dữ liệu riêng, đầu ra trung gian và trọng số được loại khỏi Git theo [.gitignore](.gitignore) |
+| [configs/](configs/) | Source manifest, compute limits, experiment settings, evaluation split hashes, and release criteria |
+| [src/ingestion/](src/ingestion/) | Source collection and verification, legal document parsing, corpus construction, reference graphs, and version comparison |
+| [src/rag/](src/rag/) | Routing, conversation state, retrieval, calculation, and verification |
+| [src/training/](src/training/) | Dev evaluation, data preparation, teacher trials, review receipts, and QLoRA dry runs |
+| [src/utils/](src/utils/) | Split integrity checks, controlled experiments, reporting, and compute accounting |
+| [tests/](tests/) · [notebooks/](notebooks/) | Regression tests and embedding generation code |
+| [api/](api/) · [app/](app/) | Placeholders for the service and interface. Neither has a runnable application yet. |
+| [docs/](docs/) · [logs/compute_budget.csv](logs/compute_budget.csv) | Decision records, aggregate results, and measured costs |
+| `data/` · `outputs/` · `checkpoints/` | Private data, intermediate results, and model weights excluded from Git by [.gitignore](.gitignore) |
 
-[CI](.github/workflows/ci.yml) kiểm tra phụ thuộc, import, Ruff và pytest. [Kiểm tra nguồn hằng tuần](.github/workflows/weekly_source_check.yml) đọc danh mục, kiểm tra hạn xác minh và báo các phiên bản cần rà. Việc duyệt và phát hành bản dữ liệu mới là bước riêng.
+[CI](.github/workflows/ci.yml) checks dependencies and imports, runs Ruff, and executes pytest. The [weekly source check](.github/workflows/weekly_source_check.yml) reads the manifest, checks verification deadlines, and reports editions awaiting review. Approving and publishing a new data snapshot are separate steps.
 
-### Tra cứu báo cáo theo giai đoạn
+### Reports by project phase
 
-| Giai đoạn | Tài liệu chính |
+Most linked research reports are in Vietnamese.
+
+| Phase | Key documents |
 |---|---|
-| Ngày 1–6 · Nguồn và nhãn | [Xác minh nguồn](docs/source_verification_d2.md) · [Quy tắc gán nhãn](docs/annotation_guideline.md) · [Thử gán nhãn](docs/annotation_pilot_d3.md) · [Parser](docs/parser_d4.md) · [OCR](docs/parser_d5.md) · [Kiểm tra tái dựng](docs/parser_completeness_d6.md) |
-| Ngày 7–12 · Kho và chỉ mục | [Tách đoạn](docs/chunker_d7.md) · [Đồ thị](docs/reference_graph_d8.md) · [Rà tồn đọng](docs/backlog_review_d8.md) · [Cập nhật](docs/update_d9.md) · [Corpus](docs/corpus_d10.md) · [GGUF](docs/local_d11.md) · [Chỉ mục](docs/indexes_d12.md) |
-| Ngày 13–18 · Truy xuất và khóa tập | [Truy xuất](docs/retrieval_d13.md) · [Reranker](docs/reranker_d14.md) · [Router](docs/router_d15.md) · [Xác minh trích dẫn](docs/verifier_d16.md) · [Chia tập](docs/splits_d17.md) · [Đóng băng](docs/freeze_d18.md) |
-| Ngày 19–23 · Đối chứng | [E0 và Oracle](docs/evaluation_report.md) · [Thời điểm](docs/temporal_d20.md) · [Rà dẫn chiếu](docs/reference_review_d20.md) · [Chuyển tiếp](docs/provision_review_d21.md) · [Hội thoại](docs/conversation_d22.md) · [So sánh cấu hình](docs/ablation_d23.md) |
-| Ngày 24–25 · Kiểm chứng và audit | [NLI và máy tính](docs/verifier_d24.md) · [Gate A](docs/gate_decisions.md) · [Sửa vòng 1](docs/audit_remediation_d24_d25.md) · [Vòng 2](docs/audit_remediation_round2_d24_d25.md) · [Vòng 3](docs/remediation_d24_d25_round3.md) |
-| Ngày 26–30 · Chọn mô hình | [Teacher](docs/teacher_selection.md) · [Mẫu âm](docs/false_negative_audit.md) · [Dense](docs/dense_gate_d28.md) · [Reranker](docs/reranker_gate_d29.md) · [E6-best và Oracle](docs/generator_gate_d30.md) |
-| Ngày 31–33 và sau đó · SFT | [Pilot](docs/sft_pilot_d31.md) · [Chất lượng dữ liệu](docs/data_quality_d32.md) · [Qwen3-4B](docs/teacher_candidate_d32.md) · [Thử QLoRA](docs/dry_run_d33.md) · [Qwen3-14B](docs/teacher_14b.md) · [Teacher hai bước](docs/teacher_staged.md) · [Rà dự thảo](docs/sft_recovery.md) · [Tình huống có căn cứ](docs/sft_scenarios.md) |
+| Days 1–6 · Sources and labels | [Source verification](docs/source_verification_d2.md) · [Annotation guidelines](docs/annotation_guideline.md) · [Annotation pilot](docs/annotation_pilot_d3.md) · [Parser](docs/parser_d4.md) · [OCR](docs/parser_d5.md) · [Reconstruction checks](docs/parser_completeness_d6.md) |
+| Days 7–12 · Corpus and indexes | [Chunking](docs/chunker_d7.md) · [Reference graph](docs/reference_graph_d8.md) · [Backlog review](docs/backlog_review_d8.md) · [Updates](docs/update_d9.md) · [Corpus](docs/corpus_d10.md) · [GGUF](docs/local_d11.md) · [Indexes](docs/indexes_d12.md) |
+| Days 13–18 · Retrieval and frozen splits | [Retrieval](docs/retrieval_d13.md) · [Reranker](docs/reranker_d14.md) · [Router](docs/router_d15.md) · [Citation verification](docs/verifier_d16.md) · [Split design](docs/splits_d17.md) · [Split freeze](docs/freeze_d18.md) |
+| Days 19–23 · Baselines and comparisons | [E0 and Oracle](docs/evaluation_report.md) · [Temporal resolution](docs/temporal_d20.md) · [Cross-reference review](docs/reference_review_d20.md) · [Transitional rules](docs/provision_review_d21.md) · [Conversation](docs/conversation_d22.md) · [Ablations](docs/ablation_d23.md) |
+| Days 24–25 · Verification and audits | [NLI and calculator](docs/verifier_d24.md) · [Gate A](docs/gate_decisions.md) · [Remediation round 1](docs/audit_remediation_d24_d25.md) · [Round 2](docs/audit_remediation_round2_d24_d25.md) · [Round 3](docs/remediation_d24_d25_round3.md) |
+| Days 26–30 · Model selection | [Teacher](docs/teacher_selection.md) · [Negative examples](docs/false_negative_audit.md) · [Dense retrieval](docs/dense_gate_d28.md) · [Reranker](docs/reranker_gate_d29.md) · [E6-best and Oracle](docs/generator_gate_d30.md) |
+| Days 31–33 and follow-up · SFT | [Pilot](docs/sft_pilot_d31.md) · [Data quality](docs/data_quality_d32.md) · [Qwen3-4B](docs/teacher_candidate_d32.md) · [QLoRA dry run](docs/dry_run_d33.md) · [Qwen3-14B](docs/teacher_14b.md) · [Two-stage teacher](docs/teacher_staged.md) · [Draft review](docs/sft_recovery.md) · [Evidence-backed scenarios](docs/sft_scenarios.md) |
