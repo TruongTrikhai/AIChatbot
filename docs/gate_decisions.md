@@ -255,3 +255,9 @@ Mô hình sinh của hệ thống là Qwen2.5-7B-Instruct gốc với E6-best. N
 Router luật khớp 116/120 trên Dev nhưng chỉ 68/118 và 49/92 trên hai bộ câu mới. Mức 116 do đã chỉnh luật trên chính tập Dev. [Router mới](../src/training/router_llm.py) đạt 75/92 trên bộ xác nhận, chấm một lần sau khi khóa. Chọn router mới làm ứng viên nghiên cứu, chưa thay router trong `Baseline`.
 
 Pipeline ghép đạt 70/120 trên Dev khi chỉ nhận câu hỏi và ngày hỏi, R4 trước đó đạt 72/120. Còn 15/91 câu trả lời được bị hỏi lại hoặc từ chối nhầm. NLI có AUC 0,57 nên không dùng để duyệt câu trả lời. Claude soạn câu, gán nhãn và chấm, chưa có người rà độc lập. [Chi tiết](pre_d34.md#router-check).
+
+## 28. Ngày 26/12/2026 · Giảm hỏi lại thừa
+
+**Gate C không đổi.** [Router theo bảng dữ kiện](../src/training/router_checklist.py) đạt 91/98 trên bộ câu thứ ba, khóa trước khi viết mã và chấm một lần. Bản trước đạt 71/98, router luật cũ 42/98. Chọn bản này làm ứng viên nghiên cứu thay cho bản ở mục 27.
+
+Trên Dev, số câu trả lời được nhưng bị hỏi lại hoặc từ chối giảm từ 15 xuống 3/91. Pipeline tăng từ 70 lên 76/120. Số câu trả lời sai tăng từ 30 lên 35, nên ưu tiên tiếp theo là nội dung câu trả lời. Bộ đọc số liệu của máy tính mới nhận 1/8 câu tính toán ở bộ thứ ba. Chưa nối vào `Baseline`, chưa có người rà độc lập. [Chi tiết](pre_d34.md#asking-back-less).

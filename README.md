@@ -315,7 +315,7 @@ Use `check_planned_run` from [compute_logger.py](src/utils/compute_logger.py) to
 
 | Milestone | Planned work |
 |---|---|
-| Before Day 34 | Target GPU measurement is complete. The 1,500-example minimum is out of reach with the current sources, so Day 34 is skipped. A smaller experiment would need a new Gate C decision. A [new query router](docs/pre_d34.md#router-check) raises action accuracy on unseen questions from 53% to 82%. Reducing unnecessary clarification requests comes next. |
+| Before Day 34 | Target GPU measurement is complete. The 1,500-example minimum is out of reach with the current sources, so Day 34 is skipped. A smaller experiment would need a new Gate C decision. A [new query router](docs/pre_d34.md#asking-back-less) raises action accuracy on 98 unseen questions from 43% to 93%. Answer content is the main remaining weakness. |
 | Days 34–35 | If approved, train QLoRA v1 and compare it with the base model on identical Dev contexts in E10. Consider v2 based on error analysis and budget. Check quality after quantization. |
 | Days 36–39 | Complete structured responses, independent verification, bounded repair, and calculator tool calls. Measure each component's contribution on Dev. |
 | Days 40–42 | Build the FastAPI service and Gradio client. Test privacy, session isolation, prompt injection defenses, data updates, and rollback. Freeze the release criteria and both evaluation configurations. |

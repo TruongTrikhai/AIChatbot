@@ -48,13 +48,33 @@ The [new router](../src/training/router_llm.py) asks the local 7B model for five
 
 **End to end on development questions: 70/120** (95% interval 49% to 67%). The run receives only the question and its date. The generator alone scored 54, using dates from the labels. The earlier full pipeline scored 72 with the rules tuned on these questions, so 70 is not an improvement on this set. The gain shows up on new questions.
 
-- **Asking too much.** The new router declined or asked back on 15 of 91 answerable questions, often for a fact already stated. This is the next thing to fix, and needs a new locked file.
+- **Asking too much.** The new router declined or asked back on 15 of 91 answerable questions, often for a fact already stated. Fixed in the [next section](#asking-back-less).
 - **Answer content.** Of 76 answerable questions that got an answer, 46 were correct. With complete evidence it was 37 of 56.
 - **Retrieval.** Eight seed passages instead of five, in the same token budget, would complete the evidence for 72 of 93 questions instead of 69. Not adopted, because the gain is small and was measured on development data.
 - **Semantic check.** Passage-level NLI barely separates correct from incorrect answers (AUC 0.57). It must not be used to approve or block answers.
 - **Calculations.** Only 2 of 6 calculation requests in the second file were routed to the calculator.
 
 Claude wrote and labelled both files and graded the outputs. No person or second model has checked them. [Aggregate results](router_pre_d34.json).
+
+## Asking back less
+
+The 7B model reads scope and time well but is poor at naming what is missing. It asked for a "type of marriage", or for a contract type the user had just stated. The [checklist router](../src/training/router_checklist.py) removes that job. A second short call picks what the user wants to know from a closed list. Code holds the facts each item depends on and checks whether the question states them.
+
+A [third question file](../configs/router_confirm2.tsv) was locked before the fix was written. Over half of its answerable questions include the user's circumstances, the type that failed before. It was scored once, after the router was frozen.
+
+| Router | Correct actions | Answerable questions answered | Real clarifications |
+|---|---:|---:|---:|
+| Existing rules | 42/98 (43%) | 30/44 | 2/24 |
+| First new router | 71/98 (72%) | 37/44 | 11/24 |
+| Checklist router | **91/98 (93%, 95% interval 86% to 97%)** | 41/44 | 22/24 |
+
+On the development questions, 3 of 91 answerable questions are now declined or asked back, down from 15. The end-to-end score is **76/120** (95% interval 54% to 71%), up from 70. These questions were used to develop the router.
+
+- **More answers also means more wrong ones.** Of the 12 extra answers, 7 are correct and 5 are not. Wrong answers rise from 30 to 35. Answer content is now the main weakness.
+- **Calculations are recognised but not all computed.** The router finds 8 of 8, but the existing input parser accepts only 1 of 8. The rest would still be asked back in the application until the parser is improved.
+- **Scope.** Two of eight out-of-scope questions, on theft and on rent, were treated as labour questions.
+
+The router needs two model calls per question. It is not yet connected to `Baseline`. The same author wrote the questions, labels and code.
 
 ## Not done
 

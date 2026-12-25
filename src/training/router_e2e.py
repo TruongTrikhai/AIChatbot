@@ -19,7 +19,8 @@ from src.ingestion.manifest import load_legal_manifest
 from src.rag import bm25, dense
 from src.rag.query_router import QueryRouter
 from src.rag.baseline import clarification, abstain_reply, out_of_scope_reply, ESCALATE_REPLY
-from src.training import action_baseline as d34, dev_generate as gen, router_fresh, router_llm
+from src.training import action_baseline as d34, dev_generate as gen
+from src.training import router_checklist as checklist, router_fresh, router_llm
 from src.training.retrieval_controls import pack, span
 from src.training.sft_validation_d31 import cached
 from src.training.teacher_pilot import freeze, read
@@ -28,6 +29,28 @@ from src.utils import ablation_dev as dev, full_generation_d25 as d25, generator
 ROOT = router_llm.ROOT / "e2e"
 BEST = read(Path("configs/best_retriever_d30.json"))
 GRAMMAR = 'root ::= "answer\\n" [^\\n] [^\\x00]*'
+
+
+def checklist_plans(rows, version):
+    """Same first reader, then the closed list of legal dependencies."""
+    _, slots = checklist.stored_slots()["dev"]
+    folder, offset = checklist.ROOT / version / "develop", len(router_llm.source("fresh"))
+    manifest, router = load_legal_manifest(), QueryRouter()
+    result = []
+    for i, (row, slot) in enumerate(zip(rows, slots, strict=True)):
+        want = json.loads((folder / f"{offset + i:03}.json").read_bytes())["text"]
+        rule = router.route(row["query_text"], date.fromisoformat(row["query_date"]))
+        action, day, missing = checklist.route(
+            slot, want, row["query_text"], row["query_date"], manifest, rule
+        )
+        slot = slot | dict(thieu="khong", want=want)
+        if action == "clarify":
+            slot["hoi"] = checklist.ask(missing)
+        if action == "abstain":
+            # Private documents have no day filter, unlike dates outside coverage.
+            slot["loai"] = "tai_lieu_rieng" if want == "tai_lieu" else slot["loai"]
+        result.append(dict(action=action, day=str(day) if day else None, slots=slot))
+    return result
 
 
 def plans(rows, version):
@@ -131,7 +154,7 @@ def run(version):
     from src.rag.vector_store import VectorStore
 
     rows = d25.load_dev_rows()
-    decided = plans(rows, version)
+    decided = checklist_plans(rows, version) if version.startswith("w") else plans(rows, version)
     known = read(dev.ROOT / "rankings.json")["both"]
     _, packed, indices, raw = d34.inputs()
     changed = read(d34.ROOT / "changed.json")
@@ -340,4 +363,7 @@ if __name__ == "__main__":
     cli.add_argument("step", choices=("run", "packet", "report", "verify", "log_sessions"))
     cli.add_argument("--version", default="v2")
     args = cli.parse_args()
+    if args.version.startswith("w"):
+        ROOT = checklist.ROOT / "e2e"
+        ROOT.mkdir(parents=True, exist_ok=True)
     run(args.version) if args.step == "run" else globals()[args.step]()
