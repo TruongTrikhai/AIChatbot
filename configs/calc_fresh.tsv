@@ -1,0 +1,51 @@
+action	kind	result	question
+calculate	overtime	52000*1.5*3	Lương giờ của tôi 52.000 đồng. Hôm thứ Tư, một ngày thường, tôi ở lại làm thêm 3 tiếng vào ban ngày. Tôi được thêm bao nhiêu tiền?
+calculate	overtime	45000*2*8	Em được trả 45.000đ một giờ, tuần rồi đi làm thêm 8 tiếng ban ngày đúng vào ngày nghỉ hằng tuần. Tính giúp em số tiền làm thêm.
+calculate	overtime	80000*3*6	Tính hộ tôi tiền tăng ca ngày lễ: 6 giờ, làm ban ngày, đơn giá giờ là 80.000 đồng.
+calculate	overtime	60000*2*4	Đơn giá 60 nghìn/giờ, tôi tăng ca đêm 4 tiếng vào ngày thường và trước đó trong ngày không làm thêm giờ nào ban ngày. Tôi nhận được bao nhiêu?
+calculate	overtime	60000*2.1*2	Tôi hưởng 60.000 đồng mỗi giờ. Ngày thường hôm đó ban ngày tôi đã làm thêm rồi, tối làm thêm tiếp 2 giờ ban đêm. Tiền làm thêm của 2 giờ ban đêm là bao nhiêu?
+calculate	overtime	70000*2.7*5	Tôi làm thêm 5 tiếng ban đêm ngày nghỉ hằng tuần, lương 70.000đ/giờ. Tính giúp tiền làm thêm của tôi.
+calculate	overtime	55000*3.9*7	Đêm mùng 2 Tết tôi làm thêm 7 giờ ban đêm, tiền lương giờ của tôi là 55.000 đồng. Tổng tiền làm thêm bao nhiêu?
+calculate	overtime	48500*1.5*2.5	Mỗi giờ công của em là 48.500 đồng, ngày làm việc bình thường em làm thêm 2,5 giờ ban ngày thì được bao nhiêu tiền?
+calculate	overtime	90000*1.5*4	Lương một giờ 90k, tôi OT 4 tiếng ban ngày của ngày thường, tính giúp tôi tiền OT.
+calculate	overtime	66000*2*9	Công ty gọi tôi đi làm thêm vào ngày nghỉ hàng tuần, làm ban ngày hết 9 giờ. Giờ công của tôi 66.000 đồng. Tôi phải được trả bao nhiêu?
+calculate	overtime	75000*3*4	Ngày 2/9/2026 là ngày lễ, tôi làm thêm 4 giờ ban ngày với mức lương giờ 75.000 đồng. Tôi được bao nhiêu tiền làm thêm?
+calculate	overtime	58000*1.5*1.5	Tôi làm thêm một tiếng rưỡi ban ngày vào ngày thường, lương theo giờ 58.000 đồng. Tiền làm thêm của tôi là mấy?
+calculate	overtime	62000*1.5*2	Hôm 10/12/2026 là ngày làm việc bình thường, em tăng ca ban ngày hai tiếng, lương giờ 62.000 đồng. Tính giúp em được bao nhiêu.
+calculate	overtime	100000*2*3	Tính tiền làm thêm giúp mình: làm thêm ban ngày, ngày nghỉ hằng tuần, 3 giờ, 100.000 đồng/giờ.
+calculate	overtime	53000*2*3	Lương giờ tôi 53.000 đồng, làm thêm 3 tiếng ban đêm của ngày thường, trước đó tôi chưa làm thêm ban ngày. Tôi được trả bao nhiêu?
+calculate	leave	12+1	Tôi làm văn phòng, điều kiện bình thường, năm nay làm đủ 12 tháng và đã gắn bó với công ty 6 năm liên tục. Tính giúp tôi số ngày phép năm nay.
+calculate	leave	12*7/12	Em mới vào công ty nên năm nay chỉ làm được 7 tháng, công việc bình thường, chưa có thâm niên. Em có mấy ngày phép?
+calculate	leave	14+2	Tôi làm nghề nặng nhọc, độc hại, làm trọn năm và có thâm niên 11 năm. Tổng cộng tôi được bao nhiêu ngày phép?
+calculate	leave	16	Công việc của tôi thuộc loại đặc biệt nặng nhọc, độc hại, nguy hiểm. Năm nay tôi làm đủ năm, thâm niên 3 năm. Tính số ngày nghỉ hằng năm của tôi.
+calculate	leave	14*6/12	Tôi là người khuyết tật, mới làm 6 tháng trong năm nay, chưa có thâm niên. Tính giúp tôi được mấy ngày phép năm.
+calculate	leave	12+3	Tính xem tôi có bao nhiêu ngày phép: làm việc bình thường, đủ cả năm, thâm niên 15 năm.
+calculate	leave	12*10/12	Tôi vào làm được 10 tháng trong năm nay, việc văn phòng bình thường, trước đó chưa từng làm ở đây. Tôi được mấy ngày phép năm?
+calculate	leave	12+2	Mình làm kế toán bình thường ở công ty liên tục được 10 năm, năm nay làm đủ 12 tháng. Mình được bao nhiêu ngày nghỉ hằng năm?
+calculate	leave	14+1	Em làm trong môi trường độc hại, năm nay làm cả năm không nghỉ, làm ở công ty 8 năm rồi. Em được tính bao nhiêu ngày phép?
+calculate	leave	12	Tôi làm công việc bình thường, đủ 12 tháng trong năm, thâm niên 4 năm. Phép năm của tôi là bao nhiêu ngày?
+calculate	severance	5*0.5*9000000	Hợp đồng của tôi hết hạn và không ký tiếp. Thời gian làm việc chưa đóng bảo hiểm thất nghiệp là 5 năm, lương bình quân 6 tháng cuối 9 triệu đồng. Tính giúp tôi trợ cấp thôi việc.
+calculate	severance	2.5*0.5*8000000	Tôi đủ điều kiện nhận trợ cấp thôi việc, thời gian được tính trợ cấp là 2 năm 4 tháng, lương bình quân 6 tháng 8.000.000 đồng. Tôi được bao nhiêu tiền?
+calculate	severance	3*0.5*12000000	Tôi và công ty thỏa thuận chấm dứt hợp đồng. Tôi có 3 năm làm việc không tham gia bảo hiểm thất nghiệp, tiền lương bình quân 6 tháng liền kề là 12 triệu. Trợ cấp thôi việc của tôi là bao nhiêu?
+calculate	severance	4*0.5*7500000	Em nghỉ việc đúng luật, có báo trước đầy đủ. Thời gian để tính trợ cấp thôi việc của em là 3 năm 8 tháng, bình quân lương 6 tháng cuối là 7,5 triệu đồng. Em nhận được bao nhiêu trợ cấp?
+calculate	severance	1.5*0.5*10000000	Tính giúp tôi trợ cấp thôi việc: đủ điều kiện hưởng, 18 tháng được tính trợ cấp, lương bình quân 6 tháng 10.000.000 đồng.
+calculate	severance	6.5*0.5*11000000	Hết hạn hợp đồng ngày 30/11/2026, tôi nghỉ. Có 6 năm rưỡi làm việc chưa đóng BHTN, lương bình quân sáu tháng cuối là 11 triệu đồng/tháng. Tính giúp tôi tiền trợ cấp thôi việc.
+clarify	overtime		Tôi làm thêm 3 tiếng ban ngày vào ngày thường, lương tháng 9 triệu. Tính giúp tôi tiền làm thêm.
+clarify	overtime		Lương giờ của tôi 55.000 đồng, tôi tăng ca 4 tiếng ban đêm vào ngày thường. Tôi được bao nhiêu tiền?
+clarify	overtime		Tôi được trả 60.000 đồng/giờ, làm thêm 3 giờ ban ngày. Tính giúp tôi tiền làm thêm.
+clarify	overtime		Lương giờ 50.000 đồng, ngày lễ tôi làm thêm khoảng 5 hay 6 tiếng ban ngày gì đó. Tính giúp tôi được bao nhiêu.
+clarify	overtime		Tôi làm thêm 2 giờ ban ngày và 3 giờ ban đêm trong ngày thường, lương giờ 60.000 đồng. Tổng tiền làm thêm của tôi là bao nhiêu?
+clarify	overtime		Lương giờ của em hình như 45.000 đồng, em không chắc lắm. Em làm thêm 4 tiếng ban ngày ngày nghỉ hằng tuần thì được bao nhiêu tiền?
+clarify	overtime		Tôi làm thêm 4 giờ ban ngày ngày thường, trước kia lương giờ 50.000 đồng nay lương giờ 65.000 đồng, không rõ công ty tính theo mức nào. Tính giúp tôi số tiền.
+clarify	overtime		Tôi tăng ca ban ngày ngày nghỉ hằng tuần, lương giờ 70.000 đồng. Tính giúp tôi tiền tăng ca.
+clarify	overtime		Tôi làm thêm 3 giờ ban ngày ngày thường, đơn giá sản phẩm 5.000 đồng một cái. Tôi được trả bao nhiêu tiền làm thêm?
+clarify	leave		Tôi làm công việc bình thường, đã vào công ty được 6 năm. Tính giúp tôi số ngày phép năm nay.
+clarify	leave		Em làm đủ 12 tháng trong năm nay, thâm niên 5 năm. Em được bao nhiêu ngày phép?
+clarify	leave		Tôi làm việc nặng nhọc, độc hại đủ cả năm. Tôi có tổng cộng mấy ngày phép?
+clarify	leave		Tôi làm đủ năm, công việc bình thường, thâm niên khoảng gần 10 năm gì đó. Tính giúp tôi được bao nhiêu ngày phép.
+clarify	leave		Năm nay tôi làm bình thường 8 tháng, 4 tháng còn lại nghỉ không lương, thâm niên 7 năm. Tính giúp tôi số ngày phép.
+clarify	severance		Tôi nghỉ việc sau 5 năm làm việc. Trợ cấp thôi việc của tôi là bao nhiêu tiền?
+clarify	severance		Hợp đồng của tôi hết hạn, lương bình quân 6 tháng cuối 9 triệu đồng. Tính giúp tôi trợ cấp thôi việc được bao nhiêu.
+clarify	severance		Tôi làm được 6 năm thì nghỉ do hết hạn hợp đồng, lương bình quân 6 tháng cuối 10 triệu, có đóng bảo hiểm thất nghiệp một phần thời gian. Tính giúp tôi trợ cấp thôi việc.
+clarify	severance		Tôi tự ý bỏ việc không báo trước, có 4 năm chưa đóng bảo hiểm thất nghiệp, lương bình quân 6 tháng 8 triệu. Tính giúp tôi trợ cấp thôi việc được bao nhiêu.
+clarify	severance		Tôi nghỉ đúng luật, thời gian tính trợ cấp thôi việc là 3 năm, lương hiện tại 9 triệu đồng. Tính giúp tôi tiền trợ cấp.

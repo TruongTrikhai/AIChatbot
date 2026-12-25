@@ -1,0 +1,177 @@
+{
+ "schema": "pre-d34-answer-v1",
+ "reviewer": "Claude (AI)",
+ "human_approved": 0,
+ "dev": {
+  "before": {
+   "success": 76,
+   "n": 120,
+   "ci95": [
+    0.5442,
+    0.7142
+   ],
+   "by_action": {
+    "answer": [
+     53,
+     91
+    ],
+    "abstain": [
+     2,
+     5
+    ],
+    "clarify": [
+     10,
+     13
+    ],
+    "out_of_scope": [
+     6,
+     6
+    ],
+    "escalate": [
+     3,
+     3
+    ],
+    "calculate": [
+     2,
+     2
+    ]
+   }
+  },
+  "before_same_standard": {
+   "success": 86,
+   "n": 120,
+   "ci95": [
+    0.6303,
+    0.7896
+   ],
+   "by_action": {
+    "answer": [
+     63,
+     91
+    ],
+    "abstain": [
+     2,
+     5
+    ],
+    "clarify": [
+     10,
+     13
+    ],
+    "out_of_scope": [
+     6,
+     6
+    ],
+    "escalate": [
+     3,
+     3
+    ],
+    "calculate": [
+     2,
+     2
+    ]
+   }
+  },
+  "direct": {
+   "success": 91,
+   "n": 120,
+   "ci95": [
+    0.6745,
+    0.8261
+   ],
+   "by_action": {
+    "answer": [
+     68,
+     91
+    ],
+    "abstain": [
+     2,
+     5
+    ],
+    "clarify": [
+     10,
+     13
+    ],
+    "out_of_scope": [
+     6,
+     6
+    ],
+    "escalate": [
+     3,
+     3
+    ],
+    "calculate": [
+     2,
+     2
+    ]
+   }
+  },
+  "quote": {
+   "success": 94,
+   "n": 120,
+   "ci95": [
+    0.7015,
+    0.8476
+   ],
+   "by_action": {
+    "answer": [
+     71,
+     91
+    ],
+    "abstain": [
+     2,
+     5
+    ],
+    "clarify": [
+     10,
+     13
+    ],
+    "out_of_scope": [
+     6,
+     6
+    ],
+    "escalate": [
+     3,
+     3
+    ],
+    "calculate": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "confirm": {
+  "questions": "cacc7cff28cca60fd74e2d046c6b22b1750c258e2b91d3d168c0c5c9c27f1183",
+  "answer_step": "b478e4d70f160432d7662a094a14fbccf0ee096eb03f51b0394a18992e0d0d45",
+  "old": {
+   "correct": 27,
+   "n": 42,
+   "ci95": [
+    0.4917,
+    0.7701
+   ],
+   "marks": {
+    "A": 27,
+    "W": 10,
+    "P": 3,
+    "H": 2
+   }
+  },
+  "new": {
+   "correct": 27,
+   "n": 42,
+   "ci95": [
+    0.4917,
+    0.7701
+   ],
+   "marks": {
+    "A": 27,
+    "W": 9,
+    "P": 5,
+    "H": 1
+   }
+  },
+  "only_new_correct": 5,
+  "only_old_correct": 5
+ }
+}

@@ -76,6 +76,39 @@ On the development questions, 3 of 91 answerable questions are now declined or a
 
 The router needs two model calls per question. It is not yet connected to `Baseline`. The same author wrote the questions, labels and code.
 
+## Reading calculation inputs
+
+The [new reader](../src/rag/calc_inputs.py) runs only after the router has identified a calculation. It accepts more phrasings, such as an hourly wage stated before the amount. Every number in the question must belong to exactly one input. A leftover, hedged or conflicting number makes it ask back, and the existing calculator still computes the amount.
+
+[Fifty questions](../configs/calc_fresh.tsv) with expected amounts were locked before the reader was written. Nineteen of them lack an input or contain an unclear one. They were scored once, together with the checklist router.
+
+| Pipeline | Correct outcome | Right amount when complete | Asked back when unclear | Wrong amounts |
+|---|---:|---:|---:|---:|
+| Existing router and parser | 7/50 | 2/31 | 5/19 | 0 |
+| Checklist router and new reader | **46/50 (92%, 95% interval 81% to 97%)** | 27/31 | 19/19 | 0 |
+
+The four misses were unneeded questions, because the router did not recognise phrases such as "hai tiếng" (two hours). The reader now has the last word on missing inputs, which gives 50/50 on the same file. That figure was measured after the errors were seen. [Aggregate results](calculation_pre_d34.json).
+
+## Answer content
+
+**The new answer step is not adopted. It showed no gain on new questions.**
+
+The step shows whole clauses in legal order instead of loose points, leaves out penalty decrees unless a fine is asked about, and uses a stricter prompt that asks for the legal basis first. On development questions, complete evidence rises from 69 to 77 of 93 within a budget of 1,800 tokens.
+
+| Answer step | Development pipeline | 42 locked questions |
+|---|---:|---:|
+| Before | 76/120, or 86/120 under the later grading standard | 27/42 (64%) |
+| Whole clauses, basis first | 94/120 | 27/42 (64%, 95% interval 49% to 77%) |
+
+- **The development gain is about 8 questions, not 18.** The new answers were graded in a later session with a looser standard. Ten earlier answers would pass under that standard. This recheck was not blind.
+- **The locked result is a tie.** Each step was correct on five questions that the other missed. The [locked questions](../configs/answer_fresh.tsv) skip routing and use articles that the development set does not cover. Both answers were graded without showing which step wrote them.
+- **The model misreads evidence it was given.** Of the nine new failures inspected, eight had the governing clause in the context. It allowed an annex to extend a contract, although the clause forbids it.
+- **It often names the article instead of copying the sentence.** The intended check against the quoted text therefore did not happen.
+
+These results point to the generator as the next limit. A larger model on the same locked files would be a cheap test, but those files are now used, so a claim would need new ones. [Aggregate results](answers_pre_d34.json).
+
+**Colab.** Generation can now run on a Colab T4 with the same model file and llama.cpp build through [`colab_run`](../src/training/colab_run.py). The 84 locked answers took 8.3 minutes and 0.15 CU, about five of them spent compiling GPU code at startup. A further 0.20 CU went to finding that startup problem. Development answers were generated locally.
+
 ## Not done
 
 - Semantic threshold recalibration. The owner has not approved its risk standard. It was deferred because the estimated gain of 90 to 150 examples would not close the gap.

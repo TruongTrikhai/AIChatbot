@@ -90,8 +90,11 @@ def rerank(pairs):
     return validate(read(path), pairs)
 
 
-def retrieve(todo, store):
-    """The frozen E6-best configuration, with the router's date instead of the label."""
+def retrieve(todo, store, rest=False):
+    """The frozen E6-best configuration, with the router's date instead of the label.
+
+    `rest` appends the reranked passages that did not fit, for `answer_context`.
+    """
     from src.rag.expansion import Expander
     from src.rag.vector_store import Hit
 
@@ -134,6 +137,9 @@ def retrieve(todo, store):
             max_hops=1,
         )
         result[sid] = seed[:used] + [c["chunk_id"] for c in extra.chunks]
+        if rest:
+            order = sorted(pools[sid], key=lambda c: -score[c])
+            result[sid] += [c for c in order if c not in result[sid]]
     return result
 
 

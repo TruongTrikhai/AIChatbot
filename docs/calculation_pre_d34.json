@@ -1,0 +1,30 @@
+{
+ "schema": "pre-d34-calculation-v1",
+ "questions": "12dbbe825f23101e37236dd806681fc5c7dc4368c30a15d1fe5f990b3fb9de9f",
+ "frozen": "621d962f7e5d3c36a9e04c58480b93811e6dfadf57eb8305accec4fae7edb0e2",
+ "author": "Claude (AI)",
+ "human_approved": 0,
+ "n": 50,
+ "right": 46,
+ "ci95": [
+  0.8116,
+  0.9685
+ ],
+ "new": {
+  "calculate:not_computed": 4,
+  "calculate:right": 27,
+  "clarify:right": 19
+ },
+ "old": {
+  "calculate:not_computed": 29,
+  "calculate:right": 2,
+  "clarify:not_computed": 14,
+  "clarify:right": 5
+ },
+ "router": {
+  "calculate->calculate": 27,
+  "calculate->clarify": 4,
+  "clarify->calculate": 9,
+  "clarify->clarify": 10
+ }
+}

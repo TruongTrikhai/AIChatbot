@@ -261,3 +261,11 @@ Pipeline ghép đạt 70/120 trên Dev khi chỉ nhận câu hỏi và ngày h�
 **Gate C không đổi.** [Router theo bảng dữ kiện](../src/training/router_checklist.py) đạt 91/98 trên bộ câu thứ ba, khóa trước khi viết mã và chấm một lần. Bản trước đạt 71/98, router luật cũ 42/98. Chọn bản này làm ứng viên nghiên cứu thay cho bản ở mục 27.
 
 Trên Dev, số câu trả lời được nhưng bị hỏi lại hoặc từ chối giảm từ 15 xuống 3/91. Pipeline tăng từ 70 lên 76/120. Số câu trả lời sai tăng từ 30 lên 35, nên ưu tiên tiếp theo là nội dung câu trả lời. Bộ đọc số liệu của máy tính mới nhận 1/8 câu tính toán ở bộ thứ ba. Chưa nối vào `Baseline`, chưa có người rà độc lập. [Chi tiết](pre_d34.md#asking-back-less).
+
+## 29. Ngày 26/12/2026 · Đọc số liệu tính toán và nội dung câu trả lời
+
+**Gate C không đổi.** [Bộ đọc số liệu mới](../src/rag/calc_inputs.py) cùng router theo bảng dữ kiện đạt 46/50 trên bộ câu khóa trước, chấm một lần. Cách cũ đạt 7/50. Không có lần nào ra số tiền hoặc số ngày sai. Chọn làm ứng viên nghiên cứu. Bốn câu còn lại bị hỏi lại thừa, đã sửa sau khi chấm nên không tính vào điểm.
+
+**Không áp dụng bước trả lời mới.** Trên Dev, pipeline đạt 94/120 so với 76. Đợt chấm sau dễ hơn đợt trước, tính cùng tiêu chuẩn thì mức cũ là 86. Trên 42 câu mới đã khóa, cách cũ và cách mới đều đúng 27/42. Phần lớn câu sai có đủ điều khoản trong ngữ cảnh, nên giới hạn tiếp theo là mô hình sinh.
+
+Đã chạy được mô hình sinh trên Colab T4 với cùng file trọng số, tốn 0,35 CU gồm cả phần dò lỗi khởi động, ghi vào mục `eval_export`. Quỹ 45 CU cho QLoRA chưa dùng. Claude soạn câu, đáp án và chấm, chưa có người rà độc lập. [Chi tiết](pre_d34.md#answer-content).
