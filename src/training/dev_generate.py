@@ -182,6 +182,8 @@ def run_local(records, folder, model_dir, files, hashes, config, render):
                 "type": "json_schema",
                 "json_schema": {"name": "teacher", "schema": config["response_schema"]},
             }
+        if "grammar" in config:
+            req["grammar"] = config["grammar"]
         request = Request(
             host + "/v1/chat/completions",
             data=json.dumps(req).encode(),

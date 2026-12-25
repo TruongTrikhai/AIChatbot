@@ -4,7 +4,7 @@ This research project explores how to answer Vietnamese-language questions about
 
 **Project status · December 25, 2026 · After Day 33 of 45**
 
-The [Silver research review](docs/silver_release.md) produced **446 supervised fine-tuning (SFT) examples** across 295 training and 151 validation items. The [teacher confirmation](docs/teacher_confirm.json) passed all nine thresholds after the preset retries. **Gate C permits pilots only.** The collection still needs 1,054 clean examples to reach the minimum, and target GPU measurements are pending. Day 34 QLoRA v1 training has not started.
+The [Silver research review](docs/silver_release.md) produced **446 supervised fine-tuning (SFT) examples** across 295 training and 151 validation items. The [teacher confirmation](docs/teacher_confirm.json) passed all nine thresholds after the preset retries. **Gate C permits pilots only.** The collection needs at least 1,500. A [pre-Day 34 review](docs/pre_d34.md) accepted 70 more, bringing the [research snapshot](docs/silver_pre_d34.json) to 516, and projects at most about 1,040 from the remaining sources. An A100 test passed within budget. Day 34 QLoRA v1 is skipped.
 
 > This is a research prototype. The reported scores rely on AI-generated labels and AI grading. Independent legal review is pending. Check the original legal texts and consult a qualified professional before applying any result to a real case. The FastAPI service and Gradio interface are still planned.
 
@@ -183,7 +183,7 @@ The full-success rate for E6-best was 9.17 percentage points below Oracle. The 9
 |---|---|
 | Gate A · Error analysis | Continue investigating retrieval, routing, and generation. The [decision log](docs/gate_decisions.md) records how the conclusions changed after each audit. |
 | Gate B · Retriever training | **Closed.** The [negative-example audit](docs/false_negative_audit.md) found no human-confirmed negative examples. The original embedding model and reranker remain in use. E7, E8, and E9 have not run. |
-| Gate C · Generator training | **Pilot only.** Checkpoint recovery passed on a T4. The teacher passed confirmation. The [merged collection](docs/silver_pairs.json) has 446 of the required 1,500 examples and only two answers use multiple documents. |
+| Gate C · Generator training | **Pilot only.** Checkpoint recovery passed on a T4. The teacher passed confirmation. The [merged collection](docs/silver_pairs.json) had 446 examples. The [current snapshot](docs/silver_pre_d34.json) has 516 of the required 1,500 and only two answers use multiple documents. [Bulk generation has stopped](docs/pre_d34.md). |
 
 <a id="sft"></a>
 
@@ -315,7 +315,7 @@ Use `check_planned_run` from [compute_logger.py](src/utils/compute_logger.py) to
 
 | Milestone | Planned work |
 |---|---|
-| Before Day 34 | Expand the 446-example Silver snapshot to 1,500–3,500 distinct examples, diversify the tasks, recheck leakage and measure target GPU memory, throughput and CU requirements. Training requires a new Gate C decision. |
+| Before Day 34 | Target GPU measurement is complete. The 1,500-example minimum is out of reach with the current sources, so Day 34 is skipped. A smaller experiment would need a new Gate C decision. A [new query router](docs/pre_d34.md#router-check) raises action accuracy on unseen questions from 53% to 82%. Reducing unnecessary clarification requests comes next. |
 | Days 34–35 | If approved, train QLoRA v1 and compare it with the base model on identical Dev contexts in E10. Consider v2 based on error analysis and budget. Check quality after quantization. |
 | Days 36–39 | Complete structured responses, independent verification, bounded repair, and calculator tool calls. Measure each component's contribution on Dev. |
 | Days 40–42 | Build the FastAPI service and Gradio client. Test privacy, session isolation, prompt injection defenses, data updates, and rollback. Freeze the release criteria and both evaluation configurations. |

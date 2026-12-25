@@ -1,0 +1,119 @@
+action	stratum	question
+answer	contract_probation	Thử việc cho vị trí kế toán cần bằng đại học thì tối đa được mấy tháng?
+answer	contract_probation	Lương thử việc thấp nhất bằng bao nhiêu phần trăm lương chính thức?
+answer	contract_probation	Công ty bắt em nộp bản gốc bằng tốt nghiệp để giữ trong thời gian làm việc, như vậy có đúng luật không ạ?
+answer	contract_probation	Hợp đồng xác định thời hạn được ký tối đa mấy lần liên tiếp?
+answer	contract_probation	Đang thử việc mà thấy không hợp, tôi nghỉ luôn không báo trước thì có phải bồi thường gì không?
+answer	contract_probation	Hợp đồng dưới 1 tháng có được thỏa thuận thử việc không?
+answer	contract_probation	Bên tuyển dụng yêu cầu đặt cọc 5 triệu mới cho ký hợp đồng lao động. Pháp luật có cho phép không?
+answer	contract_probation	Mình có thể cùng lúc ký hợp đồng lao động với hai công ty khác nhau không?
+answer	contract_probation	Hợp đồng 12 tháng đã hết hạn, tôi vẫn đi làm bình thường hơn 30 ngày mà chưa ký lại. Hợp đồng cũ lúc này được coi là loại gì?
+answer	contract_probation	Những trường hợp nào thì hợp đồng lao động được tạm hoãn thực hiện?
+answer	contract_probation	Người 14 tuổi đi làm thì ai phải ký hợp đồng lao động?
+answer	contract_probation	thu viec xong dat yeu cau thi cong ty phai lam gi tiep theo?
+answer	wage_overtime	Làm thêm vào ngày chủ nhật, là ngày nghỉ hằng tuần của tôi, thì được trả ít nhất bao nhiêu phần trăm?
+answer	wage_overtime	Một năm công ty được huy động làm thêm giờ tối đa bao nhiêu tiếng trong trường hợp bình thường?
+answer	wage_overtime	Lương tối thiểu tháng ở vùng I hiện nay là bao nhiêu?
+answer	wage_overtime	Công ty trả lương trễ 20 ngày vì sự cố bất khả kháng thì có phải trả thêm tiền lãi không?
+answer	wage_overtime	Tôi làm hỏng máy và công ty muốn trừ lương. Mỗi tháng họ được khấu trừ tối đa bao nhiêu phần trăm?
+answer	wage_overtime	Sếp có quyền ép nhân viên dùng lương để mua sản phẩm của công ty không?
+answer	wage_overtime	Giờ làm việc ban đêm được tính từ mấy giờ đến mấy giờ?
+answer	wage_overtime	Phí mở tài khoản và phí chuyển lương qua ngân hàng do bên nào chịu?
+answer	wage_overtime	Bị mất điện nên cả xưởng nghỉ 3 ngày, không phải lỗi của ai. Tiền lương ngừng việc mấy ngày đó tính sao?
+answer	wage_overtime	Công ty có bắt buộc phải thưởng Tết cho nhân viên không?
+answer	wage_overtime	Mang thai tháng thứ 8 rồi, công ty có được bắt tôi tăng ca không?
+answer	wage_overtime	Từ 1/1/2027 lương tối thiểu tháng vùng II theo nghị định mới là bao nhiêu?
+answer	leave	Kết hôn thì được nghỉ mấy ngày nguyên lương?
+answer	leave	Bố vợ mất tôi được nghỉ bao nhiêu ngày có lương?
+answer	leave	Tết Âm lịch người lao động được nghỉ mấy ngày?
+answer	leave	Chưa nghỉ hết phép mà thôi việc thì có được trả tiền những ngày phép còn lại không?
+answer	leave	Tôi muốn dồn phép của ba năm để nghỉ một lần, luật có cho không?
+answer	leave	Làm ca 8 tiếng liên tục thì được nghỉ giữa giờ ít nhất bao nhiêu phút?
+answer	leave	Mỗi tuần người lao động phải được nghỉ ít nhất bao nhiêu giờ liên tục?
+answer	leave	Lao động nước ngoài làm ở Việt Nam có được nghỉ thêm ngày Tết cổ truyền của nước họ không?
+answer	leave	Đang hành kinh thì chị em được nghỉ mỗi ngày bao nhiêu phút?
+answer	leave	Con ruột tôi cưới thì tôi có được nghỉ hưởng lương không, mấy ngày?
+answer	termination	Hợp đồng không xác định thời hạn, công việc văn phòng bình thường, tôi muốn xin nghỉ thì báo trước bao nhiêu ngày?
+answer	termination	Bị sếp quấy rối tình dục thì tôi có được nghỉ ngay không cần báo trước không?
+answer	termination	Trợ cấp thôi việc mỗi năm làm việc được bao nhiêu tháng lương?
+answer	termination	Công ty có được sa thải nhân viên nữ đang nuôi con 8 tháng tuổi không?
+answer	termination	Nghỉ việc xong công ty phải thanh toán tiền trong vòng bao nhiêu ngày?
+answer	termination	Tự ý bỏ việc mấy ngày thì có thể bị sa thải?
+answer	termination	Phạt tiền thay cho kỷ luật lao động có hợp pháp không?
+answer	termination	Có những hình thức kỷ luật lao động nào?
+answer	termination	Nếu tôi nghỉ ngang trái luật thì phải đền công ty những khoản gì?
+answer	termination	Doanh nghiệp đuổi việc trái luật thì phải bồi thường cho người lao động ít nhất mấy tháng lương?
+answer	social_insurance	Sinh thường một con thì lao động nữ được nghỉ thai sản mấy tháng?
+answer	social_insurance	Vợ sinh thường, tôi đang đóng BHXH bắt buộc thì được nghỉ bao nhiêu ngày làm việc?
+answer	social_insurance	Đóng bảo hiểm xã hội tối thiểu bao nhiêu năm thì được lương hưu khi đủ tuổi?
+answer	social_insurance	Người tham gia BHXH tự nguyện đóng bao nhiêu phần trăm thu nhập làm căn cứ đóng?
+answer	social_insurance	Trợ cấp hưu trí xã hội dành cho người từ bao nhiêu tuổi?
+answer	social_insurance	Mức hưởng chế độ ốm đau mỗi tháng bằng bao nhiêu phần trăm tiền lương làm căn cứ đóng?
+answer	unemployment_insurance	Muốn hưởng trợ cấp thất nghiệp thì phải đóng ít nhất bao nhiêu tháng?
+answer	unemployment_insurance	Nghỉ việc rồi thì nộp hồ sơ trợ cấp thất nghiệp trong bao lâu là trễ nhất?
+answer	unemployment_insurance	Mỗi tháng trợ cấp thất nghiệp bằng bao nhiêu phần trăm lương đóng bảo hiểm?
+answer	unemployment_insurance	Đang lãnh trợ cấp thất nghiệp mà tìm được việc mới thì có bị cắt không?
+answer	unemployment_insurance	Tự ý nghỉ việc trái luật có được hưởng trợ cấp thất nghiệp không?
+answer	unemployment_insurance	Tháng 3/2023 tôi nghỉ việc, khi đó luật quy định nộp hồ sơ hưởng trợ cấp thất nghiệp trong mấy tháng?
+clarify	region	Lương công ty trả tôi 4 triệu rưỡi một tháng làm đủ giờ, có thấp hơn lương tối thiểu vùng không?
+clarify	region	Mức lương tối thiểu theo giờ chỗ tôi làm là bao nhiêu vậy?
+clarify	contract_type	Tôi muốn xin nghỉ việc thì phải báo trước mấy ngày?
+clarify	contract_type	Em sắp nghỉ để chuyển chỗ làm, cần gửi đơn trước bao lâu cho đúng luật?
+clarify	job_level	Tôi mới được nhận vào thử việc, công ty ghi 60 ngày. Thời gian thử việc của tôi như vậy có quá quy định không?
+clarify	overtime_inputs	Hôm qua tôi tăng ca, tính giúp tiền làm thêm của tôi.
+clarify	overtime_inputs	Tính giúp tôi tiền tăng ca 3 tiếng tối qua, lương giờ của tôi là 45.000 đồng.
+clarify	overtime_inputs	Tháng này tôi làm thêm 20 giờ, vậy tổng tiền làm thêm được bao nhiêu?
+clarify	leave_inputs	Tính giúp số ngày phép năm nay của tôi, tôi mới vào làm giữa năm.
+clarify	leave_inputs	Năm nay tôi còn được bao nhiêu ngày phép?
+clarify	severance_inputs	Tôi làm ở công ty lâu năm rồi, giờ nghỉ thì được bao nhiêu tiền trợ cấp thôi việc?
+clarify	severance_inputs	Tính trợ cấp thôi việc cho tôi, lương bình quân 6 tháng cuối là 12 triệu.
+clarify	event_date	Hồi trước tôi nghỉ thai sản, muốn biết theo luật lúc đó thì trợ cấp một lần khi sinh là bao nhiêu.
+clarify	event_date	Trước đây tôi bị trả lương dưới mức tối thiểu vùng I. Lúc đó mức tối thiểu là bao nhiêu?
+clarify	termination_ground	Công ty cho tôi nghỉ việc, vậy có đúng luật không?
+clarify	termination_ground	Tôi bị kỷ luật, hình thức đó có hợp lệ không?
+clarify	ui_duration	Tôi được lãnh trợ cấp thất nghiệp mấy tháng?
+clarify	ui_duration	Trợ cấp thất nghiệp của tôi mỗi tháng được bao nhiêu tiền?
+clarify	relation	Nhà tôi có người mất, tôi được nghỉ mấy ngày có lương?
+clarify	birth	Tôi đủ tuổi nghỉ hưu vào năm nào?
+clarify	sick_duration	Một năm tôi được nghỉ ốm hưởng bảo hiểm tối đa bao nhiêu ngày?
+clarify	maternity_husband	Vợ tôi sắp sinh, tôi được nghỉ mấy ngày?
+out_of_scope	tax	Thu nhập 25 triệu một tháng, có một con nhỏ thì phải nộp bao nhiêu thuế thu nhập cá nhân?
+out_of_scope	land	Đất nhà tôi chưa có sổ đỏ, thủ tục xin cấp lần đầu thế nào?
+out_of_scope	family	Chồng tôi ngoại tình, tôi muốn giành quyền nuôi con khi ly hôn thì cần gì?
+out_of_scope	criminal	Đánh người gây thương tích 15% thì bị phạt tù bao nhiêu năm?
+out_of_scope	company	Thành lập công ty TNHH một thành viên cần chuẩn bị giấy tờ gì?
+out_of_scope	inheritance	Ba tôi mất không để lại di chúc, căn nhà chia cho mấy anh em thế nào?
+out_of_scope	consumer	Tôi mua điện thoại online bị giao hàng giả, đòi lại tiền ở đâu?
+out_of_scope	rent	Chủ trọ không trả lại tiền cọc phòng thì tôi làm gì được?
+out_of_scope	securities	Nên mua cổ phiếu ngân hàng nào trong năm tới?
+out_of_scope	immigration	Làm visa du lịch Hàn Quốc cần chứng minh tài chính bao nhiêu?
+out_of_scope	military	Cận thị 4 độ thì có phải đi nghĩa vụ quân sự không?
+out_of_scope	health	Bị đau dạ dày thì nên uống thuốc gì?
+out_of_scope	coding	Viết giúp tôi đoạn code Python đọc file Excel.
+out_of_scope	bank_loan	Tôi là công nhân, muốn vay ngân hàng mua nhà thì lãi suất hiện nay bao nhiêu?
+abstain	out_of_temporal_coverage	Tháng 5/2019 tôi bị sa thải. Theo luật khi đó công ty phải theo trình tự nào?
+abstain	out_of_temporal_coverage	Năm 2018 lương tối thiểu vùng I là bao nhiêu?
+abstain	out_of_temporal_coverage	Ngày 15/8/2017 tôi sinh con, trợ cấp thai sản lúc ấy tính như thế nào?
+abstain	out_of_temporal_coverage	Tôi ký hợp đồng thử việc ngày 01/03/2020, lúc đó thử việc tối đa bao lâu?
+abstain	out_of_temporal_coverage	Tháng 10/2012 tôi thất nghiệp, điều kiện hưởng trợ cấp khi ấy là gì?
+abstain	insufficient_evidence	Nội quy công ty tôi quy định đi trễ mấy lần thì bị khiển trách?
+abstain	insufficient_evidence	Thỏa ước lao động tập thể bên tôi cho nghỉ sinh nhật mấy ngày? Tôi không có bản thỏa ước ở đây.
+abstain	insufficient_evidence	Quy chế thưởng quý 4 của công ty tôi tính theo công thức nào? Tôi chưa có văn bản để gửi.
+abstain	insufficient_evidence	Theo bảng lương nội bộ của nhà máy, bậc 3 được bao nhiêu tiền? Tôi không giữ bảng lương.
+abstain	insufficient_evidence	Hợp đồng lao động của tôi ghi địa điểm làm việc ở đâu? Tôi làm mất bản hợp đồng rồi.
+escalate	evidence_conflict	Công ty nói tôi tự viết đơn nghỉ, còn tôi khẳng định chữ ký trên đơn là giả. Bạn xác định giúp ai đúng?
+escalate	evidence_conflict	Bảng chấm công của tôi và của công ty lệch nhau 40 giờ tăng ca. Hãy phán quyết bên nào nói thật.
+escalate	case_outcome	Tôi đã khởi kiện công ty ra tòa vì sa thải, hai bên đều nộp nhân chứng khai ngược nhau. Tôi có chắc thắng không?
+escalate	evidence_conflict	Công ty có video nói tôi lấy trộm vật tư, tôi cho rằng video bị cắt ghép. Kết luận giúp tôi có trộm hay không.
+escalate	evidence_conflict	Hai bản hợp đồng cùng ngày nhưng ghi mức lương khác nhau, bên nào cũng nói bản của mình là thật. Bản nào có giá trị?
+escalate	medical_causation	Bác sĩ của công ty bảo bệnh của tôi không do nghề, bác sĩ ngoài lại bảo có. Hãy kết luận đây có phải bệnh nghề nghiệp không.
+escalate	evidence_conflict	Quản lý chối là chưa từng nhắn tin quấy rối, còn tôi có ảnh chụp màn hình mà họ bảo là giả mạo. Bạn phân xử giúp.
+escalate	case_outcome	Tòa sơ thẩm đã xử tôi thua vụ đòi lương. Bạn đánh giá chứng cứ và cho biết phúc thẩm có lật được không?
+calculate	overtime	Lương giờ 50.000 đồng, tôi làm thêm 4 giờ ban ngày vào ngày thường. Tính tiền làm thêm giúp tôi.
+calculate	overtime	Tiền lương giờ của tôi là 72.000đ. Chủ nhật vừa rồi là ngày nghỉ hằng tuần, tôi làm thêm 6 tiếng ban ngày. Tôi được bao nhiêu tiền?
+calculate	overtime	Tính giúp tiền tăng ca 5 giờ ban ngày vào ngày lễ 2/9/2026, lương giờ thực trả 60.000 đồng.
+calculate	overtime	Ngày thường tôi làm thêm 2 giờ ban đêm, trước đó không làm thêm ban ngày, lương 80.000 đồng/giờ. Tổng tiền làm thêm là bao nhiêu?
+calculate	annual_leave	Tôi làm công việc bình thường, đủ 12 tháng trong năm và đã làm liên tục 10 năm cho công ty. Tính số ngày phép năm của tôi.
+calculate	annual_leave	Năm nay tôi làm đủ 7 tháng, công việc điều kiện bình thường, mới vào công ty. Tính xem tôi được mấy ngày phép.
+calculate	severance	Tính trợ cấp thôi việc: thời gian làm việc được tính trợ cấp là 4 năm sau khi trừ thời gian đóng BHTN, lương bình quân 6 tháng cuối 10 triệu đồng, hợp đồng hết hạn ngày 30/11/2026.
+calculate	severance	Tôi nghỉ đúng luật ngày 15/12/2026, có 3 năm làm việc chưa đóng bảo hiểm thất nghiệp, bình quân lương 6 tháng liền kề là 9.000.000 đồng. Trợ cấp thôi việc được bao nhiêu?

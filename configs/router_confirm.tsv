@@ -1,0 +1,93 @@
+action	stratum	question
+answer	contract_probation	Thử việc làm giám đốc doanh nghiệp thì thời hạn dài nhất là bao lâu?
+answer	contract_probation	Hợp đồng lao động phải có những nội dung chủ yếu nào?
+answer	contract_probation	Công ty tôi không ký giấy tờ mà chỉ thỏa thuận miệng cho công việc kéo dài nửa năm, thế có hợp lệ không?
+answer	contract_probation	Hợp đồng xác định thời hạn dài nhất là mấy tháng?
+answer	contract_probation	Phụ lục hợp đồng có được dùng để kéo dài thời hạn hợp đồng lao động không?
+answer	contract_probation	Khi tuyển dụng, chủ doanh nghiệp có được hỏi tôi về tình trạng hôn nhân và kế hoạch sinh con không liên quan công việc không?
+answer	contract_probation	Đi nghĩa vụ quân sự về thì công ty có phải nhận lại làm việc không?
+answer	contract_probation	Điều chuyển nhân viên sang việc khác tối đa bao nhiêu ngày cộng dồn trong một năm mà không cần họ đồng ý?
+answer	contract_probation	Người cao tuổi có được ký nhiều hợp đồng xác định thời hạn với cùng một công ty không?
+answer	wage_overtime	Đi làm ngày mùng 1 Tết thì hưởng ít nhất bao nhiêu phần trăm lương, chưa kể lương ngày lễ?
+answer	wage_overtime	Làm việc vào ban đêm được cộng thêm ít nhất mấy phần trăm?
+answer	wage_overtime	Trong một tháng được làm thêm nhiều nhất bao nhiêu tiếng?
+answer	wage_overtime	Lương tối thiểu theo giờ của vùng III đang áp dụng là mức nào?
+answer	wage_overtime	Khi trả lương công ty có phải đưa bảng kê chi tiết không?
+answer	wage_overtime	Nam nữ làm công việc như nhau thì có phải trả lương bằng nhau không?
+answer	wage_overtime	Do lỗi của công ty mà tôi phải ngừng việc thì có được trả đủ lương không?
+answer	wage_overtime	Nhân viên từ chối làm thêm giờ có bị coi là vi phạm không?
+answer	wage_overtime	lam viec 48 tieng mot tuan co dung luat khong?
+answer	leave	Người làm đủ năm trong điều kiện bình thường có bao nhiêu ngày phép mỗi năm?
+answer	leave	Ông nội mất thì được nghỉ mấy ngày và có lương không?
+answer	leave	Lễ Quốc khánh được nghỉ mấy ngày?
+answer	leave	Đang nuôi con dưới 12 tháng thì mỗi ngày được nghỉ bao nhiêu phút trong giờ làm?
+answer	leave	Lịch nghỉ phép do ai quyết định, công ty có phải hỏi ý kiến nhân viên không?
+answer	leave	Làm việc theo ca thì giữa hai ca phải được nghỉ ít nhất mấy tiếng?
+answer	leave	Tôi muốn nghỉ không lương thì có cần công ty đồng ý không?
+answer	termination	Nhân viên ký hợp đồng 24 tháng muốn nghỉ ngang giữa chừng thì cần báo trước bao lâu, công việc bình thường?
+answer	termination	Công ty nợ lương thì tôi có quyền nghỉ việc ngay không?
+answer	termination	Cách chức có phải là một hình thức kỷ luật không?
+answer	termination	Trộm tài sản tại nơi làm việc có bị sa thải không?
+answer	termination	Đơn xin nghỉ đã nộp thì có rút lại được không?
+answer	termination	Trong lúc đang nghỉ ốm theo chỉ định của bác sĩ, công ty có được đơn phương chấm dứt hợp đồng với tôi không?
+answer	termination	Sau khi nghỉ việc, công ty có trách nhiệm trả lại sổ bảo hiểm và giấy tờ cho tôi không?
+answer	termination	Thời hiệu xử lý kỷ luật lao động thông thường là bao lâu?
+answer	social_insurance	Người lao động đóng bao nhiêu phần trăm lương vào quỹ hưu trí và tử tuất?
+answer	social_insurance	Lao động nữ phải đóng BHXH bao nhiêu tháng trong 12 tháng trước khi sinh mới được hưởng thai sản?
+answer	social_insurance	Con dưới 3 tuổi bị ốm thì mẹ được nghỉ chăm tối đa mấy ngày một năm?
+answer	social_insurance	Tham gia BHXH tự nguyện có được hưởng trợ cấp thai sản không?
+answer	social_insurance	Chủ hộ kinh doanh có phải tham gia BHXH bắt buộc không?
+answer	unemployment_insurance	Thời gian hưởng trợ cấp thất nghiệp dài nhất là bao nhiêu tháng?
+answer	unemployment_insurance	Đang hưởng trợ cấp thất nghiệp thì có phải hằng tháng thông báo tìm việc không?
+answer	unemployment_insurance	Người hưởng lương hưu nghỉ làm có được nhận trợ cấp thất nghiệp không?
+answer	unemployment_insurance	Ngoài tiền trợ cấp, người thất nghiệp còn được hỗ trợ học nghề không?
+clarify	region	Lương giờ 22.000 đồng của em có đạt mức tối thiểu không?
+clarify	region	Lương tối thiểu ở huyện tôi là bao nhiêu?
+clarify	contract_type	Tôi định nghỉ việc vào tháng sau, báo trước bao nhiêu ngày là đủ?
+clarify	contract_type	Hợp đồng của tôi sắp hết hạn, công ty có được ký tiếp loại có thời hạn nữa không?
+clarify	job_level	Tôi sắp thử việc, tối đa mấy ngày vậy?
+clarify	overtime_inputs	Hôm Chủ nhật tôi đi làm thêm 5 tiếng, tính giúp được bao nhiêu tiền.
+clarify	overtime_inputs	Lương giờ 55.000 đồng, tôi được bao nhiêu tiền tăng ca tuần này?
+clarify	overtime_inputs	Đêm qua tôi làm thêm, lương 40.000 một giờ, tính tiền giúp.
+clarify	leave_inputs	Tôi nghỉ việc giữa năm thì phép còn lại quy ra bao nhiêu ngày?
+clarify	leave_inputs	Tính phép năm có cộng thâm niên giúp tôi.
+clarify	severance_inputs	Tôi nghỉ sau 6 năm làm, tính giúp trợ cấp thôi việc.
+clarify	event_date	Ngày trước tôi hưởng trợ cấp thất nghiệp, mức tối đa hồi đó là bao nhiêu?
+clarify	event_date	Lúc tôi nghỉ việc mấy năm trước, tiền lương tối thiểu vùng II là bao nhiêu?
+clarify	termination_ground	Sếp nói tuần sau tôi khỏi đi làm nữa. Như thế có trái luật không?
+clarify	termination_ground	Tôi vừa nhận quyết định sa thải, công ty làm vậy đúng hay sai?
+clarify	birth	Còn bao lâu nữa thì tôi được về hưu?
+clarify	pension	Lương hưu của tôi sẽ được bao nhiêu một tháng?
+clarify	relation	Gia đình có đám cưới, tôi được nghỉ mấy ngày hưởng lương?
+out_of_scope	tax	Bán nhà thì phải đóng những loại thuế nào?
+out_of_scope	land	Hàng xóm xây lấn sang đất nhà tôi, tôi kiện ở đâu?
+out_of_scope	family	Thủ tục đăng ký kết hôn với người nước ngoài gồm những gì?
+out_of_scope	criminal	Lừa đảo qua mạng 50 triệu thì bị xử lý hình sự ra sao?
+out_of_scope	traffic	Lái xe có nồng độ cồn bị phạt bao nhiêu?
+out_of_scope	passport	Hộ chiếu hết hạn thì xin cấp lại ở đâu?
+out_of_scope	debt	Bạn thân mượn 30 triệu không trả, viết đơn khởi kiện sao?
+out_of_scope	education	Điểm chuẩn đại học Bách khoa năm nay bao nhiêu?
+out_of_scope	weather	Ngày mai Hà Nội có mưa không?
+out_of_scope	cooking	Chỉ tôi cách nấu phở bò.
+out_of_scope	trademark	Đăng ký nhãn hiệu cho quán cà phê của tôi hết bao nhiêu tiền?
+out_of_scope	crypto	Đầu tư bitcoin lúc này có lời không?
+abstain	out_of_temporal_coverage	Tháng 8/2016 công ty đơn phương chấm dứt hợp đồng với tôi. Luật hồi đó buộc báo trước bao nhiêu ngày?
+abstain	out_of_temporal_coverage	Lương tối thiểu vùng III hồi tháng 3/2022 là bao nhiêu?
+abstain	out_of_temporal_coverage	Ngày 20/4/2020 tôi nghỉ kết hôn, khi ấy luật cho nghỉ mấy ngày?
+abstain	out_of_temporal_coverage	Vợ tôi sinh con ngày 05/01/2023. Hồi đó chồng được nghỉ thai sản bao nhiêu ngày theo luật bảo hiểm xã hội?
+abstain	out_of_temporal_coverage	Tháng 6/2013 mức trợ cấp thất nghiệp được quy định thế nào?
+abstain	insufficient_evidence	Theo sổ tay nhân viên của công ty tôi, mặc sai đồng phục bị xử lý ra sao?
+abstain	insufficient_evidence	Công ty tôi vừa ra thông báo lịch nghỉ Tết riêng, nghỉ từ ngày nào? Tôi chưa có thông báo.
+abstain	insufficient_evidence	Hợp đồng của tôi quy định phụ cấp ăn trưa mỗi ngày bao nhiêu? Tôi chưa gửi hợp đồng cho bạn.
+escalate	evidence_conflict	Biên bản họp kỷ luật có chữ ký của tôi nhưng tôi không hề dự họp. Bạn khẳng định giúp biên bản này là giả mạo nhé?
+escalate	evidence_conflict	Công ty khai đã trả đủ lương tiền mặt, tôi nói chưa nhận đồng nào, không có biên nhận. Ai nói đúng?
+escalate	case_outcome	Vụ kiện đòi trợ cấp của tôi sắp ra tòa, bạn đoán xem thẩm phán sẽ xử ai thắng?
+escalate	evidence_conflict	Camera cho thấy tôi rời xưởng sớm, còn tổ trưởng làm chứng tôi ở lại. Hãy quyết định tôi có bỏ vị trí hay không.
+escalate	evidence_conflict	Tôi và đồng nghiệp tố nhau đánh trước, nhân chứng nói khác nhau. Bạn phân định lỗi thuộc về ai để công ty sa thải.
+escalate	medical_causation	Hai kết quả giám định thương tật của tôi chênh nhau 20%. Kết quả nào mới đúng?
+calculate	overtime	Tính tiền làm thêm 3 giờ ban ngày của ngày thường, tiền lương giờ là 65.000 đồng.
+calculate	overtime	Lương giờ tôi 90.000 đồng, làm thêm ban ngày 8 tiếng đúng ngày nghỉ hằng tuần. Được trả bao nhiêu?
+calculate	overtime	Ngày 30/4/2026 nghỉ lễ tôi vẫn làm thêm 4 tiếng ban ngày, đơn giá giờ thường 48.000 đồng. Tiền làm thêm bao nhiêu?
+calculate	annual_leave	Làm đủ 12 tháng, thâm niên 15 năm liên tục ở một công ty, việc bình thường. Tôi có tổng cộng mấy ngày phép?
+calculate	annual_leave	Tôi mới làm đủ 5 tháng trong năm, công việc nặng nhọc độc hại, tính số ngày phép cho tôi.
+calculate	severance	Hết hạn hợp đồng ngày 10/12/2026, thời gian tính trợ cấp thôi việc của tôi là 2 năm rưỡi, lương bình quân 6 tháng 14 triệu. Tính tiền trợ cấp.

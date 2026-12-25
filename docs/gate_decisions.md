@@ -227,3 +227,31 @@ Chủ dự án chọn [quy trình v2.2](ai_review_plan.md). Codex đối chiếu
 [Teacher](teacher_confirm.json) đạt 94/100 ban đầu trên 100 câu mới, 100/100 sau lượt sửa định trước và 98/100 nếu tính trượt hai câu do Codex chấm lại. Hai cách tính cuối đều qua chín ngưỡng. Đã xử lý 136 ca tồn đọng theo vai trò gốc. Có 98 nhãn Silver, 37 ca cách ly và một ca loại. Không chuyển các ca này vào SFT.
 
 [Bộ mới](silver_release.md) có 446 mẫu Silver từ 1.567 bản nháp, gồm 295 train và 151 validation. Đã kiểm tra tách nhóm nguồn, mã băm tập đánh giá và mặt nạ loss. Còn thiếu 1.054 mẫu để đạt tối thiểu 1.500. Có 296 bài chọn điểm và chỉ hai câu cần hai văn bản. Cần bổ sung tình huống đa dạng, rà lại tập gộp và đo GPU trước khi xét mở Gate C. Chưa có nhãn Gold do chuyên gia xác nhận.
+
+## 25. Ngày 25/12/2026 · Dừng sinh dữ liệu hàng loạt, bỏ qua Ngày 34
+
+**Gate C vẫn chỉ cho phép thử nghiệm. Bỏ qua QLoRA v1 Ngày 34.** Giữ mô hình nền và E6-best. [Báo cáo trước Ngày 34](pre_d34.md) ghi đủ số liệu.
+
+Codex chốt 95 mẫu mới, nhận 70 và giữ lại 25. Tập chính thức vẫn là 446 mẫu. Bản gộp tạm có 516 mẫu, chưa qua bước xác minh tập đánh giá vì tài khoản chạy không đọc được thư mục đã khóa. Dự báo sau một lượt trên toàn bộ nguồn còn lại là 673 đến 869 mẫu, trường hợp căng nhất 1.040. Tất cả đều dưới mức tối thiểu 1.500 nên dừng sinh hàng loạt.
+
+Mục này bổ sung phép đo còn thiếu ở mục 24. A100 chạy 50 bước trên dữ liệu giả lập, đỉnh 20.279 MiB, khôi phục khớp mã băm, tốn 0,78 CU gồm cả phí treo trước đó. Dự toán cận trên là 10,8 CU cho 1.500 mẫu, trong trần 45 CU. Ràng buộc mã hành động nâng E6-best từ 51 lên 54/120 và Oracle từ 62 lên 70/120 mà không cần huấn luyện.
+
+Codex hết hạn mức trước khi rà mục này. Quyết định do Claude soạn theo quy tắc dừng đã đặt từ trước.
+
+## 26. Ngày 25/12/2026 · Khóa tập 516 mẫu, chốt bỏ qua Ngày 34
+
+Chủ dự án giao Claude quyết định thay Codex cho phần chuẩn bị trước Ngày 34. Các nhãn trong tập này vẫn do Codex chốt. Mọi mẫu giữ `human_approved=false`.
+
+Quyền đọc tập đánh giá đã được khôi phục. `freeze_splits --before-training` đạt bằng tài khoản `PC`. [Tập nghiên cứu](silver_pre_d34.json) được khóa với **516 mẫu**, gồm 326 train và 190 validation. Nội dung khớp hoàn toàn bản tạm ở mục 25.
+
+**Quyết định: Gate C giữ mức thử nghiệm, bỏ qua QLoRA v1 Ngày 34 và E10 Ngày 35.** Mức tối thiểu 1.500 được đặt trước khi có kết quả nên không hạ xuống để vừa với 516 mẫu. Có 330 mẫu là bài chọn điểm, trong khi mô hình nền yếu ở hỏi lại, từ chối ngoài phạm vi và chuyển chuyên gia. Validation chỉ có rất ít mẫu cho hai hành động sau.
+
+Mô hình sinh của hệ thống là Qwen2.5-7B-Instruct gốc với E6-best. Ngày 35 rút lại còn chốt mô hình này và kiểm tra bản GGUF. Gate D đóng vì không có QLoRA v1. Quỹ 45 CU giữ nguyên, chưa dùng. Chỉ xét lại khi có thêm nguồn luật hoặc cách soạn mẫu mới đủ để dự báo vượt 1.500.
+
+## 27. Ngày 26/12/2026 · Kiểm tra router trên câu mới
+
+**Gate C không đổi, vẫn bỏ qua Ngày 34.** Đính chính mục 25 và 26: điểm 0 ở hỏi lại, ngoài phạm vi, chuyển chuyên gia và tính toán là của riêng bộ sinh, phép đo đó không gọi router.
+
+Router luật khớp 116/120 trên Dev nhưng chỉ 68/118 và 49/92 trên hai bộ câu mới. Mức 116 do đã chỉnh luật trên chính tập Dev. [Router mới](../src/training/router_llm.py) đạt 75/92 trên bộ xác nhận, chấm một lần sau khi khóa. Chọn router mới làm ứng viên nghiên cứu, chưa thay router trong `Baseline`.
+
+Pipeline ghép đạt 70/120 trên Dev khi chỉ nhận câu hỏi và ngày hỏi, R4 trước đó đạt 72/120. Còn 15/91 câu trả lời được bị hỏi lại hoặc từ chối nhầm. NLI có AUC 0,57 nên không dùng để duyệt câu trả lời. Claude soạn câu, gán nhãn và chấm, chưa có người rà độc lập. [Chi tiết](pre_d34.md#router-check).

@@ -40,3 +40,7 @@ Ví dụ từ [đợt rà Gemini Web](sft_web_review.json), L041 khớp nhầm m
 - Giữ nguyên tập đánh giá đã khóa. Không dùng dữ liệu Blind hoặc Release để tạo mẫu, rà trước, chỉnh prompt hay chọn ngưỡng. D43 chạy một lần theo kế hoạch. D44 Codex phân tích lỗi trên đầu ra đã khóa, báo riêng các bất đồng về nhãn, không sửa điểm hồi tố.
 - Báo cáo số mẫu do AI rà, số mẫu tự rà, số mẫu có phản biện từ mô hình khác và số mẫu có chuyên gia xác nhận. Ghi rõ các nhóm có thể giao nhau. Nêu rủi ro các mô hình cùng mắc lỗi và giới hạn khi đo độ chính xác so với nhãn AI.
 - Quy trình này áp dụng cho nhãn nghiên cứu. Việc cập nhật hiệu lực nguồn, phát hành dữ liệu, triển khai công khai và xác nhận chuyên môn vẫn theo các quy trình riêng. Không gửi dữ liệu riêng, nhãn ẩn hay thông tin tài khoản cho dịch vụ ngoài.
+
+## Cập nhật 25/12/2026
+
+Codex hết hạn mức sau khi chốt 95 nhãn cuối. Chủ dự án giao Claude quyết định phần chuẩn bị trước Ngày 34. Nhãn đã chốt không đổi. Nếu có đợt nhãn mới, người quyết định không được là tác giả mẫu và sổ phải ghi đúng tên người quyết định. Bộ kiểm tra sổ hiện chỉ nhận `Codex` nên cần cập nhật mã trước đợt đó.

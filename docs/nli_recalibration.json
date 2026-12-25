@@ -1,0 +1,42 @@
+{
+  "rules": {
+    "size": 200,
+    "unsupported_per_half": 60,
+    "supported_per_half": 40,
+    "margin": 0.5,
+    "floor": 0.98,
+    "test_false_accepts": 0,
+    "test_accept_rate": 0.9
+  },
+  "design_sha256": "2473656b2f5a8ae97d6c95bcdde5a385039a498d7d9fa291d4a6e89851d0fa3c",
+  "marks_sha256": "37079456385f46282decf00e543cc8c0d1cf266bcd6e54addb26901466a8b61e",
+  "author": "Gemini",
+  "label_reviewer": "Claude",
+  "human_approved": 0,
+  "dropped_for_label": 0,
+  "previous": 0.998168,
+  "proposed": 0.9995516524304768,
+  "calibration": {
+    "supported": 40,
+    "accepted": 0,
+    "unsupported": 60,
+    "false_accepts": 0,
+    "passed": false
+  },
+  "test": {
+    "supported": 40,
+    "accepted": 0,
+    "unsupported": 60,
+    "false_accepts": 0,
+    "passed": false
+  },
+  "test_with_previous": {
+    "supported": 40,
+    "accepted": 28,
+    "unsupported": 60,
+    "false_accepts": 8,
+    "passed": false
+  },
+  "adopted": false,
+  "threshold": 0.998168
+}

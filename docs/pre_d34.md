@@ -1,0 +1,63 @@
+# Pre-Day 34 backlog review
+
+**December 25, 2026.** Gate C remains **pilot only**. Day 34 QLoRA v1 and the Day 35 E10 comparison are skipped. The base Qwen2.5-7B-Instruct model stays as the generator. No training on Silver examples has taken place.
+
+## Results
+
+| Item | Result |
+|---|---|
+| Constrained action codes | On the 120 locked development questions, E6-best rises from 51 to 54 successes and Oracle from 62 to 70. Clarify, out-of-scope, escalate and calculate score zero because this test runs the generator alone, without the query router. See [Router check](#router-check) |
+| Draft reselection | 53 earlier drafts recovered with unchanged thresholds. 38 accepted, 15 held |
+| New draft pilot | 84 drafts, limited by 46 clean unused clause pairs. 42 passed screening, 32 accepted, 10 held |
+| A100 measurement | 50 synthetic steps at batch 8 without memory errors. Peak 20,279 MiB, 2,198 tokens per second. Resume at step 25 matched its checksum. 0.78 CU, including earlier pending charges |
+| Trainer | [Configuration](../configs/qlora_v1.json) and runner are ready. The runner refuses to start without a Gate C file that binds the dataset and configuration checksums |
+
+Codex made all 95 final label decisions after its own first pass, then read a separate Claude critique. Its credits ran out before the decisions were saved. Claude rebuilt the file from Codex's session log and recorded the session checksum. No decision was changed.
+
+## Collection size
+
+The [new research snapshot](silver_pre_d34.json) has **516 examples**, with 326 train and 190 validation. It extends the earlier [446-example snapshot](silver_pairs.json), which is unchanged. It passes the evaluation guard and the ledger, source, split overlap and mask checks. It is not a released or training-approved dataset.
+
+Reused drafts get new IDs linked to their parents. Of the 516, 330 are point selections. The pilot adds 10 out-of-scope and 5 escalation examples, all worded from similar templates. The teacher was not certified for those two actions.
+
+## Forecast
+
+In the pilot, 17 of 69 drafts that need a statute source were accepted. The 95% interval is 16% to 36%. There are 1,310 unused clauses, and all of them failed the pilot's clean-pair filter.
+
+| Scenario | Projected total |
+|---|---:|
+| Lower bound | 673 |
+| Observed rate | 758 |
+| Upper bound | 869 |
+| Upper bound with the denser drafting of earlier rounds | 1,040 |
+
+None reaches 1,500. Bulk generation stops under the rule set before the pilot. These projections cover one pass over the current corpus. New legal sources or a different task design would need a new estimate.
+
+Compute is not the constraint. The upper-side estimate is 3.3 CU for the provisional set and 10.8 CU at 1,500 examples, against a 45 CU cap. These figures come from synthetic inputs.
+
+## Router check
+
+The Day 15 query router matches 116 of 120 development actions, but its rules were tuned on those questions. Two new question files were written and hash-locked to test it. The [second file](../configs/router_confirm.tsv) was locked before any errors were inspected and scored once, after the new router was frozen.
+
+| Router | First file, used for development | Second file, scored once |
+|---|---:|---:|
+| Existing rules | 68/118 | 49/92 (53%, 95% interval 43% to 63%) |
+| New router | 107/118 | 75/92 (82%, 95% interval 72% to 88%) |
+
+The [new router](../src/training/router_llm.py) asks the local 7B model for five facts about the question, then fixed code picks the action. It keeps the existing rules only for complete calculator inputs and named missing facts.
+
+**End to end on development questions: 70/120** (95% interval 49% to 67%). The run receives only the question and its date. The generator alone scored 54, using dates from the labels. The earlier full pipeline scored 72 with the rules tuned on these questions, so 70 is not an improvement on this set. The gain shows up on new questions.
+
+- **Asking too much.** The new router declined or asked back on 15 of 91 answerable questions, often for a fact already stated. This is the next thing to fix, and needs a new locked file.
+- **Answer content.** Of 76 answerable questions that got an answer, 46 were correct. With complete evidence it was 37 of 56.
+- **Retrieval.** Eight seed passages instead of five, in the same token budget, would complete the evidence for 72 of 93 questions instead of 69. Not adopted, because the gain is small and was measured on development data.
+- **Semantic check.** Passage-level NLI barely separates correct from incorrect answers (AUC 0.57). It must not be used to approve or block answers.
+- **Calculations.** Only 2 of 6 calculation requests in the second file were routed to the calculator.
+
+Claude wrote and labelled both files and graded the outputs. No person or second model has checked them. [Aggregate results](router_pre_d34.json).
+
+## Not done
+
+- Semantic threshold recalibration. The owner has not approved its risk standard. It was deferred because the estimated gain of 90 to 150 examples would not close the gap.
+- Private Hugging Face export, which depends on a training-ready dataset.
+- Codex review of the merge code, forecast and Gate C entries. The owner assigned these decisions to Claude after Codex ran out of credits.

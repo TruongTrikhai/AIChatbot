@@ -1,0 +1,146 @@
+{
+  "evaluation_snapshot_verified": true,
+  "inputs": {
+    "s": "e5397210a191169421538d5f428996860fbfe99f00aacde0aef934be732c0126",
+    "p": "27dff8c47d0e25d6b5a321903fc9014f2ccdc0e11a3395a79c2a30f3a78b527a"
+  },
+  "critique_sha256": "745b7fbc119cfe300cc2b1ace35d76b0c8ca5daf628b9e431e95ad9d01ee9afc",
+  "previous": {
+    "train": "d1cde7b0853d7337152f065ef9d53852b189d36697c4be18a63d5d8a702adfb5",
+    "val": "e8e1b0fd97b49f2b5588e8ba298b99b8632f9ef4c2125561f6eac8ac467bc1fd"
+  },
+  "ledger_sha256": "dcb79bb670f2d663eca4c0945bc5e92d743a1f6efb42d38cfabb469245d3b735",
+  "split_sha256": {
+    "train": "72ec7965263f4224bda33d49968d1fe0d4f8b15498fe87ce6bce87acff5956c2",
+    "val": "18d24d53a31fc3e8d7e588276003c8c6294241fbf7c0274cd88eed1ac8468396"
+  },
+  "reviewed": 95,
+  "outcomes": {
+    "s/hold": 15,
+    "s/accept": 38,
+    "p/accept": 32,
+    "p/hold": 10
+  },
+  "counts": {
+    "train": 326,
+    "val": 190
+  },
+  "actions": {
+    "clarify": 49,
+    "abstain": 57,
+    "answer": 395,
+    "out_of_scope": 10,
+    "escalate": 5
+  },
+  "merged": {
+    "screened": 516,
+    "passed": 516,
+    "by_split": {
+      "train": 326,
+      "val": 190
+    },
+    "by_action": {
+      "clarify": 49,
+      "abstain": 57,
+      "answer": 395,
+      "out_of_scope": 10,
+      "escalate": 5
+    },
+    "by_sources": {
+      "0": 121,
+      "1": 376,
+      "2": 19
+    },
+    "by_difficulty": {
+      "partial": 49,
+      "missing": 57,
+      "single": 46,
+      "multi": 19,
+      "point_selection": 330,
+      "outside": 10,
+      "dispute": 5
+    },
+    "by_date": {
+      "2026-12-22": 516
+    },
+    "topics": 140,
+    "cross_document_answers": 2,
+    "failures": {},
+    "checks": {
+      "answer_hidden": {
+        "applicable": 395,
+        "passed": 395
+      },
+      "budget": {
+        "applicable": 516,
+        "passed": 516
+      },
+      "chatml": {
+        "applicable": 516,
+        "passed": 516
+      },
+      "citation": {
+        "applicable": 395,
+        "passed": 395
+      },
+      "distractor": {
+        "applicable": 330,
+        "passed": 330
+      },
+      "duplicate_screen": {
+        "applicable": 516,
+        "passed": 516
+      },
+      "event_date": {
+        "applicable": 330,
+        "passed": 330
+      },
+      "graph": {
+        "applicable": 395,
+        "passed": 395
+      },
+      "nli": {
+        "applicable": 65,
+        "passed": 65
+      },
+      "numbers": {
+        "applicable": 65,
+        "passed": 65
+      },
+      "parent": {
+        "applicable": 330,
+        "passed": 330
+      },
+      "quote_request": {
+        "applicable": 330,
+        "passed": 330
+      },
+      "source_removed": {
+        "applicable": 395,
+        "passed": 395
+      },
+      "temporal": {
+        "applicable": 501,
+        "passed": 501
+      },
+      "transcription": {
+        "applicable": 330,
+        "passed": 330
+      },
+      "unicode_roundtrip": {
+        "applicable": 516,
+        "passed": 516
+      }
+    }
+  },
+  "masks": {
+    "checked": 516,
+    "max_tokens": 880,
+    "supervised": 22090,
+    "masked": 297522
+  },
+  "shortfall": 984,
+  "human_approved": 0,
+  "training_allowed": false,
+  "gate_c": "pilot_only"
+}
