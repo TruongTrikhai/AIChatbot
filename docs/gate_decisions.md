@@ -219,3 +219,11 @@ Chỉ thử phân nhóm trên mã mẫu, 34 mã train và 8 mã validation. Khô
 Chủ dự án chọn [quy trình v2.2](ai_review_plan.md). Codex đối chiếu căn cứ và chốt nhãn Silver cho nghiên cứu. Không bắt buộc có chuyên gia ký duyệt để tiếp tục SFT. Mọi bản ghi AI giữ `human_approved=false`. Không thay các nhãn, phiếu hoặc số liệu đã khóa.
 
 **Gate C vẫn ở mức thử nghiệm.** Trước D34 cần triển khai sổ quyết định AI, xác nhận teacher trên đề mới, hoàn tất tập SFT đủ chất lượng và kiểm tra kỹ thuật. Ghi quyết định mở huấn luyện riêng khi có đủ kết quả. Gate B và phạm vi phát hành giữ nguyên.
+
+## 24. Ngày 25/12/2026 · Kết quả rà Silver và kiểm định teacher
+
+**Gate C chỉ cho phép thử nghiệm. Tạm bỏ qua huấn luyện QLoRA v1 Ngày 34.** Giữ mô hình nền và cấu hình truy xuất E6-best. Trần cho lần chạy v1 vẫn là 45 CU. Hai yêu cầu L4 và A100 trả 503. D33 đã khôi phục checkpoint T4 trên dữ liệu giả lập. Chưa có số đo bộ nhớ, tốc độ và dự toán theo GPU mục tiêu.
+
+[Teacher](teacher_confirm.json) đạt 94/100 ban đầu trên 100 câu mới, 100/100 sau lượt sửa định trước và 98/100 nếu tính trượt hai câu do Codex chấm lại. Hai cách tính cuối đều qua chín ngưỡng. Đã xử lý 136 ca tồn đọng theo vai trò gốc. Có 98 nhãn Silver, 37 ca cách ly và một ca loại. Không chuyển các ca này vào SFT.
+
+[Bộ mới](silver_release.md) có 446 mẫu Silver từ 1.567 bản nháp, gồm 295 train và 151 validation. Đã kiểm tra tách nhóm nguồn, mã băm tập đánh giá và mặt nạ loss. Còn thiếu 1.054 mẫu để đạt tối thiểu 1.500. Có 296 bài chọn điểm và chỉ hai câu cần hai văn bản. Cần bổ sung tình huống đa dạng, rà lại tập gộp và đo GPU trước khi xét mở Gate C. Chưa có nhãn Gold do chuyên gia xác nhận.

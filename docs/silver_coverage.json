@@ -1,0 +1,19 @@
+{
+  "pool": 2810,
+  "used_in_designs": 1408,
+  "remaining": 1402,
+  "categories": {
+    "outside_short_text_filter": 649,
+    "needs_parent_and_competitor": 148,
+    "article_or_area": 392,
+    "unpaired_clause": 133,
+    "outside_pair_length_or_ending": 80
+  },
+  "unpaired_by_split": {
+    "val": 39,
+    "train": 94
+  },
+  "unpaired_with_references": 49,
+  "inventory_sha256": "0627ff6ac01dec761671e6e537cc1afa126613a77d92e0b1ce83bf76805008d0",
+  "training_allowed": false
+}

@@ -1,0 +1,32 @@
+{
+  "ledger_sha256": "6a44dd22d7f4cb0572b9a2caa88f6f452f606f55252d902a0e0fa12d975e05f0",
+  "unique": 136,
+  "appearances": 144,
+  "decisions": {
+    "accept": 87,
+    "fix": 17,
+    "hold": 31,
+    "reject": 1
+  },
+  "by_role": {
+    "lookup_control": {
+      "accept": 24,
+      "reject": 1,
+      "fix": 1
+    },
+    "pilot": {
+      "hold": 31,
+      "fix": 13,
+      "accept": 52
+    },
+    "teacher_evaluation": {
+      "accept": 11,
+      "fix": 3
+    }
+  },
+  "self_review": 67,
+  "other_model": 130,
+  "second_pass_only": 6,
+  "human_approved": 0,
+  "training_allowed": false
+}

@@ -1,0 +1,429 @@
+{
+  "lock_sha256": "61667b106166d3e2fce44ea5739ca2ccd43fdf89eb2fa3ce6dc500e1f4d9cbf5",
+  "first": {
+    "metrics": {
+      "format": {
+        "correct": 94,
+        "n": 100,
+        "rate": 0.94,
+        "passed": false
+      },
+      "action": {
+        "correct": 94,
+        "n": 100,
+        "rate": 0.94,
+        "passed": true
+      },
+      "factual": {
+        "correct": 54,
+        "n": 60,
+        "rate": 0.9,
+        "passed": true
+      },
+      "citation": {
+        "correct": 54,
+        "n": 54,
+        "rate": 1,
+        "passed": true
+      },
+      "evidence": {
+        "correct": 54,
+        "n": 60,
+        "rate": 0.9,
+        "passed": false
+      },
+      "clarify": {
+        "correct": 20,
+        "n": 20,
+        "rate": 1,
+        "passed": true
+      },
+      "abstain": {
+        "correct": 20,
+        "n": 20,
+        "rate": 1,
+        "passed": true
+      },
+      "natural": {
+        "correct": 94,
+        "n": 100,
+        "rate": 0.94,
+        "passed": true
+      },
+      "overall": {
+        "correct": 94,
+        "n": 100,
+        "rate": 0.94,
+        "passed": true
+      }
+    },
+    "failed": [
+      "format",
+      "evidence"
+    ],
+    "pre_filter": {
+      "format": {
+        "correct": 100,
+        "n": 100,
+        "rate": 1,
+        "passed": true
+      },
+      "action": {
+        "correct": 100,
+        "n": 100,
+        "rate": 1,
+        "passed": true
+      },
+      "factual": {
+        "correct": 60,
+        "n": 60,
+        "rate": 1,
+        "passed": true
+      },
+      "citation": {
+        "correct": 60,
+        "n": 60,
+        "rate": 1,
+        "passed": true
+      },
+      "evidence": {
+        "correct": 60,
+        "n": 60,
+        "rate": 1,
+        "passed": true
+      },
+      "clarify": {
+        "correct": 20,
+        "n": 20,
+        "rate": 1,
+        "passed": true
+      },
+      "abstain": {
+        "correct": 20,
+        "n": 20,
+        "rate": 1,
+        "passed": true
+      },
+      "natural": {
+        "correct": 94,
+        "n": 100,
+        "rate": 0.94,
+        "passed": true
+      },
+      "overall": {
+        "correct": 94,
+        "n": 100,
+        "rate": 0.94,
+        "passed": true
+      }
+    },
+    "by_kind": {
+      "partial": {
+        "other": 10,
+        "toi": 10
+      },
+      "complete": {
+        "other": 10,
+        "toi": 10
+      },
+      "other": {
+        "other": 10,
+        "toi": 10
+      },
+      "both": {
+        "other": 6,
+        "toi": 8
+      },
+      "missing": {
+        "other": 10,
+        "toi": 10
+      }
+    },
+    "paired_success": 20,
+    "route": {
+      "ask_when_missing": 20,
+      "ask_when_unneeded": 0,
+      "exact": 100,
+      "correct_action": 100,
+      "answer_complete": 20
+    },
+    "independent_disagreement": [
+      "239b48099bf6c540"
+    ],
+    "flag_counts": {
+      "length": 6
+    },
+    "quarantined": 6,
+    "threshold": {
+      "format": 0.98,
+      "action": 0.9,
+      "factual": 0.9,
+      "citation": 1,
+      "evidence": 0.95,
+      "clarify": 0.9,
+      "abstain": 0.9,
+      "natural": 0.9,
+      "overall": 0.85
+    },
+    "models": {
+      "route": "gemini-4-neon-medium",
+      "write": "gemini-4-neon-low",
+      "review": "claude-sonnet-5-5-low"
+    },
+    "review_sha256": "87074b5277d36f4e2571a283626b5a5da10bbfb76367b7d7d343516ca3085679",
+    "output_sha256": "0d4a6eb5d42ff5c527d00186c57d8b804172bdbe66bce0c96fda153ef844e4a4",
+    "protocol_sha256": "cbc55e4a962b3b6cbed7962d774e160250e466fe74eb2d24ca26ec6f685cda7b",
+    "routes_sha256": "a577534b0b4947a5fe9fe524ad1e9d708a15bc8c8f0767076c3ff6022729c0e7",
+    "table_sha256": "9c64511fb2e89aa93e279cdb312bd9d20b844ab6853f8f54a7783d50e6268a09",
+    "prompt_sha256": "2ebe32b8b14d50d37e0dab3c351911b16b97e43e5cce958413217e2343b21571",
+    "human_approved": 0,
+    "training_allowed": false,
+    "full_generation": false,
+    "teacher_selected": false,
+    "training_started": false,
+    "gate_b_open": false
+  },
+  "final": {
+    "metrics": {
+      "format": {
+        "correct": 100,
+        "n": 100,
+        "rate": 1,
+        "passed": true
+      },
+      "action": {
+        "correct": 100,
+        "n": 100,
+        "rate": 1,
+        "passed": true
+      },
+      "factual": {
+        "correct": 60,
+        "n": 60,
+        "rate": 1,
+        "passed": true
+      },
+      "citation": {
+        "correct": 60,
+        "n": 60,
+        "rate": 1,
+        "passed": true
+      },
+      "evidence": {
+        "correct": 60,
+        "n": 60,
+        "rate": 1,
+        "passed": true
+      },
+      "clarify": {
+        "correct": 20,
+        "n": 20,
+        "rate": 1,
+        "passed": true
+      },
+      "abstain": {
+        "correct": 20,
+        "n": 20,
+        "rate": 1,
+        "passed": true
+      },
+      "natural": {
+        "correct": 100,
+        "n": 100,
+        "rate": 1,
+        "passed": true
+      },
+      "overall": {
+        "correct": 100,
+        "n": 100,
+        "rate": 1,
+        "passed": true
+      }
+    },
+    "failed": [],
+    "pre_filter": {
+      "format": {
+        "correct": 100,
+        "n": 100,
+        "rate": 1,
+        "passed": true
+      },
+      "action": {
+        "correct": 100,
+        "n": 100,
+        "rate": 1,
+        "passed": true
+      },
+      "factual": {
+        "correct": 60,
+        "n": 60,
+        "rate": 1,
+        "passed": true
+      },
+      "citation": {
+        "correct": 60,
+        "n": 60,
+        "rate": 1,
+        "passed": true
+      },
+      "evidence": {
+        "correct": 60,
+        "n": 60,
+        "rate": 1,
+        "passed": true
+      },
+      "clarify": {
+        "correct": 20,
+        "n": 20,
+        "rate": 1,
+        "passed": true
+      },
+      "abstain": {
+        "correct": 20,
+        "n": 20,
+        "rate": 1,
+        "passed": true
+      },
+      "natural": {
+        "correct": 100,
+        "n": 100,
+        "rate": 1,
+        "passed": true
+      },
+      "overall": {
+        "correct": 100,
+        "n": 100,
+        "rate": 1,
+        "passed": true
+      }
+    },
+    "by_kind": {
+      "partial": {
+        "other": 10,
+        "toi": 10
+      },
+      "complete": {
+        "other": 10,
+        "toi": 10
+      },
+      "other": {
+        "other": 10,
+        "toi": 10
+      },
+      "both": {
+        "other": 10,
+        "toi": 10
+      },
+      "missing": {
+        "other": 10,
+        "toi": 10
+      }
+    },
+    "paired_success": 20,
+    "route": {
+      "ask_when_missing": 20,
+      "ask_when_unneeded": 0,
+      "exact": 100,
+      "correct_action": 100,
+      "answer_complete": 20
+    },
+    "independent_disagreement": [],
+    "flag_counts": {},
+    "quarantined": 0,
+    "threshold": {
+      "format": 0.98,
+      "action": 0.9,
+      "factual": 0.9,
+      "citation": 1,
+      "evidence": 0.95,
+      "clarify": 0.9,
+      "abstain": 0.9,
+      "natural": 0.9,
+      "overall": 0.85
+    },
+    "models": {
+      "route": "gemini-4-neon-medium",
+      "write": "gemini-4-neon-low",
+      "review": "claude-sonnet-5-5-low"
+    },
+    "review_sha256": "fa4e215003ba64051c1a15f4308b2903bfbd7d6c125293ddc5bd1af384d6e7e8",
+    "output_sha256": "5804e5c37798fb1ca7b4d794ec5536e38d905f9955c2401f5b89536d0889d8d9",
+    "protocol_sha256": "cbc55e4a962b3b6cbed7962d774e160250e466fe74eb2d24ca26ec6f685cda7b",
+    "routes_sha256": "a577534b0b4947a5fe9fe524ad1e9d708a15bc8c8f0767076c3ff6022729c0e7",
+    "table_sha256": "9c64511fb2e89aa93e279cdb312bd9d20b844ab6853f8f54a7783d50e6268a09",
+    "prompt_sha256": "2ebe32b8b14d50d37e0dab3c351911b16b97e43e5cce958413217e2343b21571",
+    "human_approved": 0,
+    "training_allowed": false,
+    "full_generation": false,
+    "teacher_selected": false,
+    "training_started": false,
+    "gate_b_open": false
+  },
+  "length_retries": 6,
+  "style_attempts": 21,
+  "changed": 27,
+  "meets_thresholds": true,
+  "conservative": {
+    "format": {
+      "correct": 100,
+      "n": 100,
+      "rate": 1,
+      "passed": true
+    },
+    "action": {
+      "correct": 100,
+      "n": 100,
+      "rate": 1,
+      "passed": true
+    },
+    "factual": {
+      "correct": 58,
+      "n": 60,
+      "rate": 0.9666666666666667,
+      "passed": true
+    },
+    "citation": {
+      "correct": 60,
+      "n": 60,
+      "rate": 1,
+      "passed": true
+    },
+    "evidence": {
+      "correct": 60,
+      "n": 60,
+      "rate": 1,
+      "passed": true
+    },
+    "clarify": {
+      "correct": 20,
+      "n": 20,
+      "rate": 1,
+      "passed": true
+    },
+    "abstain": {
+      "correct": 20,
+      "n": 20,
+      "rate": 1,
+      "passed": true
+    },
+    "natural": {
+      "correct": 98,
+      "n": 100,
+      "rate": 0.98,
+      "passed": true
+    },
+    "overall": {
+      "correct": 98,
+      "n": 100,
+      "rate": 0.98,
+      "passed": true
+    }
+  },
+  "recheck_reviewers": {
+    "Claude": 25,
+    "Codex": 2
+  },
+  "deviation": "Claude quota exhausted on last two rewrites. Codex reviewed these separately. Conservative scores count both as failed for meaning and style.",
+  "training_allowed": false,
+  "human_approved": 0
+}

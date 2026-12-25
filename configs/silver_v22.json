@@ -1,0 +1,35 @@
+{
+  "version": "silver-v2.2-backlog-1",
+  "reviewer": "Codex",
+  "reviewed_at": "2026-12-24T11:46:33+07:00",
+  "second_pass_at": "2026-12-24T11:44:00+07:00",
+  "confirmed_locations": [
+    "L038", "L040", "L042", "L043", "L044", "L045", "L046", "L047",
+    "L077", "L078", "L079", "L080", "L081", "L082", "L083",
+    "L121", "L122", "L123", "L124", "L125", "L126", "L127", "L128", "L129"
+  ],
+  "minimum": {"format": 0.98, "action": 0.9, "factual": 0.9, "citation": 1, "evidence": 0.95, "clarify": 0.9, "abstain": 0.9, "natural": 0.9, "overall": 0.85},
+  "minimum_clean": 1500,
+  "maximum_clean": 3500,
+  "packets": {
+    "transfer": "3a3222ad84226aa3dbb638b6e9ee93d1df1fd63845f330799fe3983ac17c8f86",
+    "validation_all": "4b89daa7e2377451479e2c649270c571b7ff2b319d631f8ea5ba48f5a5da94d4",
+    "disagreements": "c221cba8e46dba81cd26ce1f69abc1e69a2a1ebede2ae58ce1c3c75cfc6e2fd5",
+    "balanced": "5ebc57cdf39bc894b5298fc87cdd3be2c6cc84205c82aff3ced3035d6a21c5b3",
+    "strata": "7ddac9c1cdf743ce8a743fefba8a742556625b90f82ac74b95d5f81c65c03e06"
+  },
+  "opinions": {
+    "staged/transfer/short/marks": "cdd91d58ffb9efcee27d63618345793ecc5391c8d9aeed49727241253c5f6fc7",
+    "d335/judge/marks": "f5fe4f03ac4168bb4e3c9ad85e4f616d64f4a9e465546707c0057f56fbb747f7",
+    "d335/web/index": "2f9d4914418f31f5d999c0297347e62f14c88be4db5f081b356e63deae27e98c",
+    "d335/web/model_opinion": "dd0aee0a08277f12931bba328e19a7d79276d99d6e17cc561fff893822a4eb6d"
+  },
+  "second_pass": {
+    "B01": "Nếu là bên sử dụng thì phải thực hiện giải pháp, nếu là người làm thì phải chấp hành. Vai trò làm đổi câu trả lời.",
+    "B09": "05 năm là nhiệm kỳ. Căn cứ còn lại nói về hòa giải viên, không cho phép suy ra số người.",
+    "B11": "Đã kiểm cả hai vai trò. Không đoạn nào có nhóm huấn luyện hoặc con số giờ.",
+    "B40": "Đoạn bổ nhiệm hòa giải viên không xác định người đã ký quyết định thành lập hội đồng đang xét.",
+    "B42": "Không thể suy mức hỗ trợ từ nghĩa vụ bảo đảm điều kiện lao động. Câu trả lời chỉ giới hạn trong hai khoản.",
+    "B43": "Mua hàng có thể ảnh hưởng hoặc không ảnh hưởng quyền lợi. Cần hỏi về tác động thực tế."
+  }
+}

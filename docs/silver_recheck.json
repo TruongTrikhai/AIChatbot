@@ -1,0 +1,17 @@
+{
+  "ledger_sha256": "c8a429d22b428eb120c4f95b1372a2c13079f3fa1fdeb4cd4bff83db6343cd63",
+  "reviews": 17,
+  "model": "gemini-4-neon-medium",
+  "critique_sha256": "58564cc93d6503813e87abc7cdd18a074d3477c180bdba70c2b1d02400c75b5b",
+  "accepted": 11,
+  "held": [
+    "T05",
+    "T10",
+    "T12",
+    "V34",
+    "D02",
+    "B27"
+  ],
+  "training_allowed": false,
+  "human_approved": 0
+}

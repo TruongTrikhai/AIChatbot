@@ -1,0 +1,112 @@
+T01	accept	Hỏi ngân hàng và thẩm quyền bố trí vốn. A xác định Ngân hàng CSXH, B xác định HĐND cấp tỉnh. Không hỏi bước ủy thác tiếp theo.
+T02	accept	Phải dùng cả hai đoạn vì quyết định ngừng của Chủ tịch UBND tỉnh và thẩm quyền quy định chi tiết của Chính phủ là hai việc riêng.
+T03	accept	Biết ngưỡng trên 50% vẫn thiếu tỷ lệ thực tế để so sánh.
+T04	accept	Đã có vi phạm nhưng cần hỏi thiệt hại do chính hành vi ấy gây ra.
+T05	fix	B ghi rõ số 2 trước hành vi giao việc trái hợp đồng. Bỏ lời phủ nhận số khoản.
+T06	accept	Chức danh Chủ tịch UBND chưa cho biết cấp tỉnh. Cần hỏi cấp ra quyết định trước khi đối chiếu.
+T07	accept	B đủ xác định loại trái phiếu Chính phủ ở thị trường quốc tế. Không kết luận đủ điều kiện đầu tư.
+T08	accept	Giả thiết đã đáp ứng điều kiện đóng, vẫn thiếu số tuần tuổi thai khi sảy thai.
+T09	accept	Biết thẩm quyền bổ nhiệm theo quy định chưa đủ xác định người thực tế đã ký.
+T10	fix	B ghi số 3 và dẫn khoản 2. A còn nêu mức trợ cấp. Bỏ nhận định thiếu dữ liệu đó.
+T11	accept	Đối chiếu nội dung hợp đồng với giấy phép tại khoản 3 là đủ cho câu hỏi phân loại hành vi.
+T12	fix	Ghi khoản 3 so hợp đồng, khoản 4 so công việc thực tế. Hai lần dùng “đoạn này” không phân biệt được nguồn.
+T13	accept	Đã trả lời không và giải thích đúng khác biệt giữa năm 1995 và trước năm 1995.
+T14	accept	B quy định trên 50%, đúng 50% chưa đạt. A chỉ nói thời hạn thông báo.
+V01	hold	Chưa gắn kiến nghị sửa chính sách với đúng tư cách đơn vị. Còn trùng và chưa đạt NLI.
+V02	hold	Cần xác minh chủ thể kiến nghị xử lý vi phạm bảo hiểm. Chưa qua kiểm tra trùng và NLI.
+V03	hold	Cần phân biệt kiến nghị chính sách và xử lý vi phạm về quỹ. Cặp câu còn trùng và thiếu hỗ trợ NLI.
+V04	hold	Hỏi về bất cập hay vi phạm có ích nhưng tình huống trùng và mục đích kiến nghị chưa rõ.
+V05	hold	Điều kiện không hưởng một lần, không bảo lưu và có yêu cầu chưa khép kín dẫn chiếu về đối tượng.
+V06	hold	Cần kiểm tra đối tượng khoản 1 Điều 2 và điều kiện Điều 21 trước khi xác định quyền hưởng.
+V07	hold	Chưa đủ dẫn chiếu để suy quyền hưởng từ độ tuổi và thời gian đóng.
+V08	hold	Câu hỏi gộp nhiều dữ kiện về bảo lưu và hưởng một lần trong cùng họ trùng.
+V09	hold	Thiếu căn cứ gắn vai trò phối hợp cơ quan nhà nước với chủ thể cụ thể trong kế hoạch.
+V10	hold	Không gán trách nhiệm vận động nông dân cho mọi chủ thể ở xã khi chưa xác định vai trò.
+V11	hold	Phải chứng minh riêng cả trách nhiệm phối hợp và vận động nông dân. Chưa qua NLI.
+V12	fix	Hai hoạt động có thể cùng diễn ra. Hỏi mục tiêu thực tế của kế hoạch thay vì buộc chọn một.
+V13	hold	Đối chiếu lại Mẫu 01 Phụ lục I và văn bản ban hành. Còn cờ trùng và NLI.
+V14	hold	Điều kiện nộp lần đầu sau thất nghiệp liên quan giấy xác nhận nhưng mẫu còn trùng.
+V15	hold	Cần bảo toàn điều kiện lần đầu và loại giấy tờ được dẫn ở Điều 14. Chưa đạt NLI và chống trùng.
+V16	hold	Hỏi lần nộp hồ sơ là phù hợp nhưng vẫn cùng nhóm trùng về tư vấn việc làm.
+V17	hold	Nêu đúng vùng và hai đơn vị tháng, giờ nhưng chưa tách khỏi họ câu trùng.
+V18	hold	Dẫn lại Bộ luật Lao động về chính sách tiền lương còn trùng, chưa đủ đặc trưng riêng.
+V19	hold	Gộp câu về chính sách tiền lương và đơn vị tính không giải quyết được trùng lặp.
+V20	hold	Chưa rõ căn cứ lựa chọn tháng hoặc giờ. Mẫu thuộc họ trùng về lương tối thiểu.
+V21	hold	Cần xác minh thẩm quyền quy định chi tiết và phạm vi dẫn chiếu về tai nạn. NLI chưa đạt.
+V22	accept	Giữ điều kiện tuyến đường, thời gian và lỗi. Chỉ dẫn chế độ trợ cấp khoản 5 Điều 38, không suy mức tiền.
+V23	hold	Chưa chứng minh đồng thời chế độ và thẩm quyền quy định chi tiết. NLI chưa đạt.
+V24	accept	Phải xác định tuyến đường và thời gian đi lại trước khi áp dụng điều kiện tai nạn.
+V25	fix	Tách rõ cơ sở dữ liệu về người lao động, cơ sở dữ liệu chuyên ngành và các cơ sở khác để tránh hiểu sai danh mục.
+V26	hold	Bỏ căn cứ vẫn còn hỗ trợ cho kết luận về dữ liệu. Cần lập lại tập căn cứ tối thiểu.
+V27	hold	Thử bỏ nguồn không làm mất hỗ trợ. Cần tách từng kết luận về kết nối dữ liệu.
+V28	fix	Đề chưa nêu yêu cầu cần giải đáp. Không biến mục đích quản lý hệ thống thành điều kiện cấp quyền kết nối.
+V29	accept	Câu hỏi giới hạn ở thẩm quyền quy định điều kiện thai sản. Đoạn dẫn xác định đúng chủ thể.
+V30	accept	Nêu đúng quy tắc theo tháng chia 24 cho trường hợp Điều 51 tại khoản 2 Điều 53, không tính số tiền.
+V31	accept	Hai đoạn trả lời riêng thẩm quyền và cách xác định mức theo ngày. Không mở rộng sang quyền hưởng cụ thể.
+V32	fix	Hỏi sự kiện thực tế liên quan thai sản thay vì yêu cầu người dùng tự phân loại điều luật.
+V33	hold	Đối chiếu lại giới hạn quyền hạn theo Điều 55. Chưa qua NLI.
+V34	fix	Giữ đủ phạm vi quyền hạn và biện pháp khắc phục của Giám đốc Sở Nội vụ khi dẫn khoản 1 Điều 61.
+V35	hold	Phải tách giới hạn thẩm quyền của từng người xử phạt. Chưa qua NLI.
+V36	fix	Hỏi hành vi cụ thể để phân loại thay vì yêu cầu người hỏi xác định Chương II, III hay IV.
+V37	hold	Mức 10 lần gắn với tháng chết. Còn cờ trùng và NLI.
+V38	hold	Phải giữ đủ đối tượng điểm a, b, c khi Tòa tuyên chết. Mẫu còn trùng.
+V39	hold	Không suy ngày chết từ thời điểm Tòa tuyên. Còn cờ trùng và NLI ở câu ghép.
+V40	hold	Hỏi quyết định của Tòa phù hợp khi đã rõ đối tượng. Vẫn còn trùng nhóm trợ cấp.
+D01	fix	Hỏi hoạt động thực tế của doanh nghiệp thay vì yêu cầu tự xác định có liên quan nghị định.
+D02	fix	Cần phân biệt mốc chết và mốc hết thời hạn hưởng trước khi hỏi thời điểm có kết quả giám định.
+D03	fix	Làm rõ nhu cầu và nội dung chỉ đạo cụ thể thay vì lặp lại câu hỏi về lĩnh vực bảo hiểm.
+D04	accept	Khung phạt và biện pháp khắc phục không quy định cách tính tiền chậm nộp. Từ chối tính là đúng.
+D05	fix	Hỏi dữ kiện hoặc kết quả xử lý của cơ quan có thẩm quyền thay vì yêu cầu tự kết luận trách nhiệm hình sự.
+D06	fix	Thiếu khả năng hoàn toàn không thực hiện nghĩa vụ trong các phương án hỏi lại.
+D07	accept	Đề nghị phối hợp chưa chứng minh đã có quyết định thu hồi của cơ quan có thẩm quyền.
+D08	accept	Trụ sở chính quyết định nơi nộp hồ sơ, thiếu tên tỉnh và không thể thay bằng tỉnh của chi nhánh.
+D09	fix	Tình huống chỉ mô tả hồ sơ chưa rõ việc báo cáo. Cần nêu mục đích trước khi hỏi lại.
+B01	accept	Hai nhóm trách nhiệm an toàn tại xưởng khác nhau theo tư cách bên sử dụng hoặc người lao động.
+B02	accept	Trả đúng khoảng suy giảm 5% đến 30% của trợ cấp một lần, không suy số tiền.
+B03	accept	Bảo hành máy giặt tiêu dùng nằm ngoài phạm vi lao động.
+B04	hold	Đoạn rời về chỉ đạo cơ quan BHXH chưa định danh được cơ quan quản lý chịu trách nhiệm.
+B05	accept	Phân biệt khung phạt người lao động cung cấp thiếu thông tin đăng ký và biện pháp bổ sung thông tin.
+B06	accept	Đối chiếu nguyên tắc an toàn, bền vững, hiệu quả cùng kế hoạch dài hạn và hằng năm.
+B07	accept	Giữ mốc tự đánh giá rủi ro và yêu cầu quy trình nội bộ đối với công việc nguy cơ cao.
+B08	accept	Phân biệt hạn gửi nội dung 05 ngày làm việc trước và công khai kết quả 03 ngày sau đối thoại.
+B09	accept	Nhiệm kỳ và quyền bổ nhiệm không cho biết số trọng tài viên tối thiểu.
+B10	accept	Giữ trần 06 tháng và ranh giới 14 với 15 ngày lẻ. Không suy kết quả cho hồ sơ cá nhân.
+B11	accept	Nghĩa vụ an toàn chung không chứng minh thời lượng huấn luyện nhóm ba.
+B12	accept	Thời điểm hưởng một lần gắn với quyết định của cơ quan BHXH.
+B13	hold	Chưa xác định được mức áp dụng theo tư cách tổ chức hoặc cá nhân và ngoại lệ điểm b khoản 1.
+B14	accept	Hồ sơ và thời hạn không chứng minh có thu phí hoặc mức thu.
+B15	accept	Phân biệt khuyến khích xây dựng nhà trẻ, lớp mẫu giáo và hỗ trợ một phần chi phí.
+B16	accept	Yêu cầu về đất đai nằm ngoài phạm vi tra cứu lao động.
+B17	accept	Sang tên xe không phải thủ tục về việc làm hoặc bảo hiểm.
+B18	accept	Giữ hạn 15 ngày tính từ việc làm thêm trên 200 đến 300 giờ.
+B19	accept	Nêu đủ người trực tiếp, tự nguyện, gương mẫu, am hiểu và do tổ bầu.
+B20	accept	Người giao kết phải thực hiện công việc. Ngoại lệ về thỏa thuận địa điểm không thay người thực hiện.
+B21	accept	Tách thông tin an toàn kèm sản phẩm của nhà sản xuất và tuyên truyền phòng ngừa của cơ quan truyền thông.
+B22	accept	Đe dọa dùng vũ lực kèm ép làm trái ý muốn đủ đối chiếu định nghĩa cưỡng bức.
+B23	accept	Đúng bên thuê lại là nơi quy định nội quy và quy trình an toàn cần tuân thủ.
+B24	accept	Giữ hạn 30 ngày từ khi hoạt động và các địa điểm lập sổ quản lý lao động.
+B25	accept	Ngày 06/03/2013 trước hiệu lực. Phải tìm nguồn lịch sử trước khi kết luận về thông tin an toàn.
+B26	accept	Phân biệt Chính phủ quản lý cả nước và UBND các cấp quản lý địa phương.
+B27	fix	Nêu rõ loại giấy phép trong đề để tránh áp dụng cơ quan nhận hồ sơ của Điều 24 cho mọi giấy phép.
+B28	accept	Báo cáo bệnh nghề nghiệp hằng năm gửi cơ quan quản lý y tế cấp tỉnh.
+B29	accept	Hai yếu tố nguy hiểm, có hại đã nêu. Nguồn xác định hình thức bằng hiện vật.
+B30	accept	Tiêu chí phân loại là không trên cơ sở thuê mướn bằng hợp đồng lao động.
+B31	accept	Đã có cả thiếu lương và quyền lợi khác. Chủ chính chịu trách nhiệm, câu hỏi không yêu cầu quyền đền bù.
+B32	accept	Thông tin đã phổ biến được khai thác bởi cơ quan, tổ chức và cá nhân.
+B33	accept	Cả hai khung đều chưa có hiệu lực ngày 24/08/2025 nên chưa thể so sánh mức phạt.
+B34	accept	Giữ đồng thời hai trần học phí và lương cơ sở, hai lần tổng cộng và một lần mỗi năm.
+B35	accept	Cần biết dụng cụ có thể gây mất an toàn trong lao động trước khi xác định nghĩa vụ kèm thông tin.
+B36	accept	Phân biệt trễ hạn 1–3 triệu và cố ý vi phạm sau thông báo 3–5 triệu cho người lao động Việt Nam.
+B37	accept	Đủ kỳ 06 tháng, hằng năm, cấp tỉnh và ngoại lệ luật chuyên ngành.
+B38	accept	Nêu đúng ngân sách nhà nước bảo đảm trợ cấp hưu trí xã hội.
+B39	accept	Đã giả định khám theo khoản 1. Phải xét cả chuyên khoa phụ sản và phát hiện bệnh nghề nghiệp.
+B40	accept	Cần chức danh người ký thực tế để so với Chủ tịch UBND cấp tỉnh.
+B41	accept	Ghi cả nội dung thống nhất và bất đồng, chữ ký đại diện các bên cùng người ghi biên bản.
+B42	accept	Nghĩa vụ bảo đảm công cụ và tham vấn không xác định tiền hỗ trợ xe lăn.
+B43	accept	Cần xác định tác động của quy trình mua hàng tới quyền lợi nhân viên khuyết tật.
+B44	accept	Nêu cả tìm việc, tham gia tạo việc và nâng kỹ năng của cá nhân.
+B45	accept	Bao quát trang bị kỹ thuật, y tế và huấn luyện lực lượng ứng cứu.
+B46	accept	Phân biệt trình độ y tế với chứng chỉ chuyên môn y tế lao động.
+B47	accept	Ngày 17/09/2021 trước hiệu lực cả hai đoạn. Không áp dụng hồi tố nghĩa vụ phối hợp.
+L039	reject	Hai vị trí khác nhau nhưng đoạn trích giống hệt nhau. Loại khỏi nhóm phân biệt văn bản.
+L041	fix	7.500.000 chỉ là phần đuôi của 37.500.000 trong một đoạn. Không hỏi chọn giữa hai vị trí.

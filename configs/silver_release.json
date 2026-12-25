@@ -1,0 +1,15 @@
+{
+  "reviewed_at": "2026-12-25T12:57+07:00",
+  "screen_sha256": "b574b97bb2eed65edeecd799ab20b47c6098cdd635280803f93327fbcd3e7cde",
+  "alias_sha256": "fca97a6f76107460d254f4f2af80d56b6a5f6abc6a517d0bac0780675ebc99ba",
+  "scenarios_sha256": "b6b910e1eeb5a6624ec533a240d04299230e90cc1471497519739ad0b79b5b34",
+  "selection_sha256": "12647b0f1a57ee45792c1a603a278e77ddd68668ceff0b7f55d056c77d1b8f9e",
+  "blind_choice_sha256": "c70c5bb6a60ba58ec6af2c8e66a484b4941140504a051ed9c0cfb310745259e4",
+  "teacher_sha256": "9f40fd6c27f337200e7bda2aeafc63fe5cdae65eba817d33e0292aecc3d9e8e9",
+  "d30_sha256": "c3a125458e15262c64c7eef8daef3223fadaa2ea66d3bf422bc07bce689fc18e",
+  "split_manifest_sha256": "97e4213714740b36466efdd2ae52b7ab32f30cd4889dc0f876d3b2749b045222",
+  "adjudications": {
+    "431": "Đề gộp mua sổ ở điểm a và nhận cầm cố ở điểm b, không thể chọn riêng điểm a.",
+    "662": "Tình huống chưa loại trừ giấy ra viện tại điểm b. Không chỉ có giấy xác nhận tại điểm d."
+  }
+}

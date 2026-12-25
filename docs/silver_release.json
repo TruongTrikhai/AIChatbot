@@ -1,0 +1,728 @@
+{
+  "config_sha256": "0c8c4e01dec5a5f54e7908a2471e0e56cb6f33120ad49df9e4e9a4802411c4cf",
+  "ledger_sha256": "da116fb58ac12b8d0f7a16fa1f0790a01f792ae5130e7723604c8c90e34d1dcd",
+  "split_sha256": {
+    "train": "282d4373f6e7366eab015ffb60e9e301b59f520cc87d4c4c97d270c8702da08a",
+    "val": "f00d75442c88c433d41962c7120566dea8d80c067efe85e550043a7ebc72a557"
+  },
+  "teacher_passed": true,
+  "d30": {
+    "best": 51,
+    "oracle": 62
+  },
+  "screen": {
+    "design_sha256": "5ed84a6a8df11a749fbcd274484e6e2f41daab4e72fa89bafbeff029465a71bb",
+    "indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "early_rejections": {
+      "0": 4,
+      "1": 9,
+      "2": 6,
+      "3": 7,
+      "4": 2,
+      "5": 7,
+      "6": 9,
+      "7": 5
+    },
+    "scenarios": {
+      "screened": 1498,
+      "passed": 535,
+      "by_split": {
+        "train": 358,
+        "val": 177
+      },
+      "by_action": {
+        "clarify": 61,
+        "abstain": 53,
+        "answer": 421
+      },
+      "by_sources": {
+        "0": 114,
+        "1": 401,
+        "2": 20
+      },
+      "by_difficulty": {
+        "partial": 61,
+        "missing": 53,
+        "single": 45,
+        "multi": 20,
+        "point_selection": 356
+      },
+      "by_date": {
+        "2026-12-22": 535
+      },
+      "topics": 117,
+      "cross_document_answers": 1,
+      "failures": {
+        "nli": 276,
+        "duplicate_screen": 754,
+        "numbers": 7,
+        "source_removed": 29,
+        "graph": 20,
+        "distractor": 39,
+        "event_date": 2,
+        "answer_hidden": 2
+      },
+      "checks": {
+        "answer_hidden": {
+          "applicable": 1223,
+          "passed": 1221
+        },
+        "budget": {
+          "applicable": 1498,
+          "passed": 1498
+        },
+        "chatml": {
+          "applicable": 1498,
+          "passed": 1498
+        },
+        "citation": {
+          "applicable": 1223,
+          "passed": 1223
+        },
+        "distractor": {
+          "applicable": 792,
+          "passed": 753
+        },
+        "duplicate_screen": {
+          "applicable": 1498,
+          "passed": 744
+        },
+        "event_date": {
+          "applicable": 792,
+          "passed": 790
+        },
+        "graph": {
+          "applicable": 1223,
+          "passed": 1203
+        },
+        "nli": {
+          "applicable": 431,
+          "passed": 155
+        },
+        "numbers": {
+          "applicable": 431,
+          "passed": 424
+        },
+        "parent": {
+          "applicable": 792,
+          "passed": 792
+        },
+        "quote_request": {
+          "applicable": 792,
+          "passed": 792
+        },
+        "source_removed": {
+          "applicable": 1223,
+          "passed": 1194
+        },
+        "temporal": {
+          "applicable": 1498,
+          "passed": 1498
+        },
+        "transcription": {
+          "applicable": 792,
+          "passed": 792
+        },
+        "unicode_roundtrip": {
+          "applicable": 1498,
+          "passed": 1498
+        }
+      }
+    },
+    "control": {
+      "screened": 866,
+      "passed": 33,
+      "by_split": {
+        "train": 22,
+        "val": 11
+      },
+      "by_action": {
+        "answer": 33
+      },
+      "by_sources": {
+        "1": 33
+      },
+      "by_difficulty": {
+        "single": 33
+      },
+      "by_date": {
+        "2026-12-22": 33
+      },
+      "topics": 7,
+      "cross_document_answers": 0,
+      "failures": {
+        "transcription": 523,
+        "graph": 13,
+        "duplicate_screen": 515,
+        "unicode_roundtrip": 6
+      },
+      "checks": {
+        "budget": {
+          "applicable": 866,
+          "passed": 866
+        },
+        "chatml": {
+          "applicable": 866,
+          "passed": 866
+        },
+        "citation": {
+          "applicable": 866,
+          "passed": 866
+        },
+        "duplicate_screen": {
+          "applicable": 866,
+          "passed": 351
+        },
+        "graph": {
+          "applicable": 866,
+          "passed": 853
+        },
+        "intent": {
+          "applicable": 866,
+          "passed": 866
+        },
+        "temporal": {
+          "applicable": 866,
+          "passed": 866
+        },
+        "transcription": {
+          "applicable": 866,
+          "passed": 343
+        },
+        "unicode_roundtrip": {
+          "applicable": 866,
+          "passed": 860
+        }
+      }
+    },
+    "masks": {
+      "checked": 2358,
+      "max_tokens": 885,
+      "supervised": 120786,
+      "masked": 1280707,
+      "held_non_nfc": 6
+    },
+    "similarity_links": 14848,
+    "rows_sha256": "4a28d9159a7ccd88d16aee756994528b7e5bb4f317fed93ea532515329c80d18",
+    "candidates_sha256": "ee9d41527340eff4583c8139080929c22888fbc2b78e3c171669a5698161cbd9",
+    "cross_alerts_after_screen": 0,
+    "human_approved": 0,
+    "training_allowed": false,
+    "case_quote": {
+      "screened": 792,
+      "passed": 356,
+      "by_split": {
+        "val": 111,
+        "train": 245
+      },
+      "by_action": {
+        "answer": 356
+      },
+      "by_sources": {
+        "1": 356
+      },
+      "by_difficulty": {
+        "point_selection": 356
+      },
+      "by_date": {
+        "2026-12-22": 356
+      },
+      "topics": 9,
+      "cross_document_answers": 0,
+      "failures": {
+        "graph": 12,
+        "duplicate_screen": 392,
+        "distractor": 39,
+        "event_date": 2,
+        "answer_hidden": 2
+      },
+      "checks": {
+        "answer_hidden": {
+          "applicable": 792,
+          "passed": 790
+        },
+        "budget": {
+          "applicable": 792,
+          "passed": 792
+        },
+        "chatml": {
+          "applicable": 792,
+          "passed": 792
+        },
+        "citation": {
+          "applicable": 792,
+          "passed": 792
+        },
+        "distractor": {
+          "applicable": 792,
+          "passed": 753
+        },
+        "duplicate_screen": {
+          "applicable": 792,
+          "passed": 400
+        },
+        "event_date": {
+          "applicable": 792,
+          "passed": 790
+        },
+        "graph": {
+          "applicable": 792,
+          "passed": 780
+        },
+        "parent": {
+          "applicable": 792,
+          "passed": 792
+        },
+        "quote_request": {
+          "applicable": 792,
+          "passed": 792
+        },
+        "source_removed": {
+          "applicable": 792,
+          "passed": 792
+        },
+        "temporal": {
+          "applicable": 792,
+          "passed": 792
+        },
+        "transcription": {
+          "applicable": 792,
+          "passed": 792
+        },
+        "unicode_roundtrip": {
+          "applicable": 792,
+          "passed": 792
+        }
+      }
+    },
+    "guarded": {
+      "screened": 706,
+      "passed": 179,
+      "by_split": {
+        "train": 113,
+        "val": 66
+      },
+      "by_action": {
+        "clarify": 61,
+        "abstain": 53,
+        "answer": 65
+      },
+      "by_sources": {
+        "0": 114,
+        "1": 45,
+        "2": 20
+      },
+      "by_difficulty": {
+        "partial": 61,
+        "missing": 53,
+        "single": 45,
+        "multi": 20
+      },
+      "by_date": {
+        "2026-12-22": 179
+      },
+      "topics": 108,
+      "cross_document_answers": 1,
+      "failures": {
+        "nli": 276,
+        "duplicate_screen": 362,
+        "numbers": 7,
+        "source_removed": 29,
+        "graph": 8
+      },
+      "checks": {
+        "answer_hidden": {
+          "applicable": 431,
+          "passed": 431
+        },
+        "budget": {
+          "applicable": 706,
+          "passed": 706
+        },
+        "chatml": {
+          "applicable": 706,
+          "passed": 706
+        },
+        "citation": {
+          "applicable": 431,
+          "passed": 431
+        },
+        "duplicate_screen": {
+          "applicable": 706,
+          "passed": 344
+        },
+        "graph": {
+          "applicable": 431,
+          "passed": 423
+        },
+        "nli": {
+          "applicable": 431,
+          "passed": 155
+        },
+        "numbers": {
+          "applicable": 431,
+          "passed": 424
+        },
+        "source_removed": {
+          "applicable": 431,
+          "passed": 402
+        },
+        "temporal": {
+          "applicable": 706,
+          "passed": 706
+        },
+        "unicode_roundtrip": {
+          "applicable": 706,
+          "passed": 706
+        }
+      }
+    },
+    "skipped": 2,
+    "case_design_sha256": "497a0703e68e0ca56e2edaa25886bb8c8925ba5d4c3e05130cac76e7f3089f6e"
+  },
+  "generated": 1547,
+  "reviewed": 535,
+  "self_review": 0,
+  "blind_choice": 356,
+  "blind_choice_disagreements": 2,
+  "held": 91,
+  "accepted": 444,
+  "by_role": {
+    "scenario": {
+      "accept": 148,
+      "hold": 31
+    },
+    "case_quote": {
+      "accept": 296,
+      "hold": 60
+    }
+  },
+  "by_source_document": {
+    "145-2020-ND-CP": 103,
+    "41-2024-QH15": 46,
+    "45-2019-QH14": 39,
+    "374-2025-ND-CP": 11,
+    "84-2015-QH13": 72,
+    "74-2025-QH15": 23,
+    "159-2025-ND-CP": 6,
+    "283-2026-ND-CP": 129,
+    "158-2025-ND-CP": 22
+  },
+  "groups": {
+    "train": {
+      "screened": 294,
+      "passed": 294,
+      "by_split": {
+        "train": 294
+      },
+      "by_action": {
+        "clarify": 29,
+        "abstain": 28,
+        "answer": 237
+      },
+      "by_sources": {
+        "0": 57,
+        "1": 229,
+        "2": 8
+      },
+      "by_difficulty": {
+        "partial": 29,
+        "missing": 28,
+        "single": 27,
+        "multi": 8,
+        "point_selection": 202
+      },
+      "by_date": {
+        "2026-12-22": 294
+      },
+      "topics": 73,
+      "cross_document_answers": 0,
+      "failures": {},
+      "checks": {
+        "answer_hidden": {
+          "applicable": 237,
+          "passed": 237
+        },
+        "budget": {
+          "applicable": 294,
+          "passed": 294
+        },
+        "chatml": {
+          "applicable": 294,
+          "passed": 294
+        },
+        "citation": {
+          "applicable": 237,
+          "passed": 237
+        },
+        "distractor": {
+          "applicable": 202,
+          "passed": 202
+        },
+        "duplicate_screen": {
+          "applicable": 294,
+          "passed": 294
+        },
+        "event_date": {
+          "applicable": 202,
+          "passed": 202
+        },
+        "graph": {
+          "applicable": 237,
+          "passed": 237
+        },
+        "nli": {
+          "applicable": 35,
+          "passed": 35
+        },
+        "numbers": {
+          "applicable": 35,
+          "passed": 35
+        },
+        "parent": {
+          "applicable": 202,
+          "passed": 202
+        },
+        "quote_request": {
+          "applicable": 202,
+          "passed": 202
+        },
+        "source_removed": {
+          "applicable": 237,
+          "passed": 237
+        },
+        "temporal": {
+          "applicable": 294,
+          "passed": 294
+        },
+        "transcription": {
+          "applicable": 202,
+          "passed": 202
+        },
+        "unicode_roundtrip": {
+          "applicable": 294,
+          "passed": 294
+        }
+      }
+    },
+    "val": {
+      "screened": 150,
+      "passed": 150,
+      "by_split": {
+        "val": 150
+      },
+      "by_action": {
+        "clarify": 14,
+        "abstain": 25,
+        "answer": 111
+      },
+      "by_sources": {
+        "0": 39,
+        "1": 107,
+        "2": 4
+      },
+      "by_difficulty": {
+        "partial": 14,
+        "missing": 25,
+        "single": 13,
+        "multi": 4,
+        "point_selection": 94
+      },
+      "by_date": {
+        "2026-12-22": 150
+      },
+      "topics": 39,
+      "cross_document_answers": 0,
+      "failures": {},
+      "checks": {
+        "answer_hidden": {
+          "applicable": 111,
+          "passed": 111
+        },
+        "budget": {
+          "applicable": 150,
+          "passed": 150
+        },
+        "chatml": {
+          "applicable": 150,
+          "passed": 150
+        },
+        "citation": {
+          "applicable": 111,
+          "passed": 111
+        },
+        "distractor": {
+          "applicable": 94,
+          "passed": 94
+        },
+        "duplicate_screen": {
+          "applicable": 150,
+          "passed": 150
+        },
+        "event_date": {
+          "applicable": 94,
+          "passed": 94
+        },
+        "graph": {
+          "applicable": 111,
+          "passed": 111
+        },
+        "nli": {
+          "applicable": 17,
+          "passed": 17
+        },
+        "numbers": {
+          "applicable": 17,
+          "passed": 17
+        },
+        "parent": {
+          "applicable": 94,
+          "passed": 94
+        },
+        "quote_request": {
+          "applicable": 94,
+          "passed": 94
+        },
+        "source_removed": {
+          "applicable": 111,
+          "passed": 111
+        },
+        "temporal": {
+          "applicable": 150,
+          "passed": 150
+        },
+        "transcription": {
+          "applicable": 94,
+          "passed": 94
+        },
+        "unicode_roundtrip": {
+          "applicable": 150,
+          "passed": 150
+        }
+      }
+    }
+  },
+  "all_accepted": {
+    "screened": 444,
+    "passed": 444,
+    "by_split": {
+      "train": 294,
+      "val": 150
+    },
+    "by_action": {
+      "clarify": 43,
+      "abstain": 53,
+      "answer": 348
+    },
+    "by_sources": {
+      "0": 96,
+      "1": 336,
+      "2": 12
+    },
+    "by_difficulty": {
+      "partial": 43,
+      "missing": 53,
+      "single": 40,
+      "multi": 12,
+      "point_selection": 296
+    },
+    "by_date": {
+      "2026-12-22": 444
+    },
+    "topics": 104,
+    "cross_document_answers": 0,
+    "failures": {},
+    "checks": {
+      "answer_hidden": {
+        "applicable": 348,
+        "passed": 348
+      },
+      "budget": {
+        "applicable": 444,
+        "passed": 444
+      },
+      "chatml": {
+        "applicable": 444,
+        "passed": 444
+      },
+      "citation": {
+        "applicable": 348,
+        "passed": 348
+      },
+      "distractor": {
+        "applicable": 296,
+        "passed": 296
+      },
+      "duplicate_screen": {
+        "applicable": 444,
+        "passed": 444
+      },
+      "event_date": {
+        "applicable": 296,
+        "passed": 296
+      },
+      "graph": {
+        "applicable": 348,
+        "passed": 348
+      },
+      "nli": {
+        "applicable": 52,
+        "passed": 52
+      },
+      "numbers": {
+        "applicable": 52,
+        "passed": 52
+      },
+      "parent": {
+        "applicable": 296,
+        "passed": 296
+      },
+      "quote_request": {
+        "applicable": 296,
+        "passed": 296
+      },
+      "source_removed": {
+        "applicable": 348,
+        "passed": 348
+      },
+      "temporal": {
+        "applicable": 444,
+        "passed": 444
+      },
+      "transcription": {
+        "applicable": 296,
+        "passed": 296
+      },
+      "unicode_roundtrip": {
+        "applicable": 444,
+        "passed": 444
+      }
+    }
+  },
+  "masks": {
+    "checked": 444,
+    "max_tokens": 880,
+    "supervised": 18369,
+    "masked": 258710
+  },
+  "target": [
+    1500,
+    3500
+  ],
+  "shortfall": 1056,
+  "human_approved": 0,
+  "training_allowed": false,
+  "gate_c": "pilot_only",
+  "day34": "skipped",
+  "cu_ceiling": 45,
+  "target_gpu_measured": false
+}

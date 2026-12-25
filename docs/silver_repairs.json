@@ -1,0 +1,29 @@
+{
+  "children": 17,
+  "status": {
+    "hold": 5,
+    "pending_ai": 12
+  },
+  "failures": {
+    "nli": 5
+  },
+  "nli": {
+    "model": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli@8adb042d524ecd5c26d3e3ba0e3fbcf7e2d0864c",
+    "start": "2026-12-24T04:55:40.902523+00:00",
+    "end": "2026-12-24T04:56:20.721349+00:00",
+    "seconds": 39.818826,
+    "tokens": 2390,
+    "peak_mib": 1111,
+    "count": 16,
+    "run_id": "d32-nli-417ca61a141635ed",
+    "sha256": "417ca61a141635edacd0e396f0ae07b70487a2e00642eed12f674d236094f9fd"
+  },
+  "masks": {
+    "checked": 17,
+    "max_tokens": 646,
+    "supervised": 643,
+    "masked": 8794
+  },
+  "digest": "735d1fd999b84c73090f944ee38c57dcb56724cab8f4d939323a893ef5d8fa67",
+  "training_allowed": false
+}

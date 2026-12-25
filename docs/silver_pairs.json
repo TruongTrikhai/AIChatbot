@@ -1,0 +1,211 @@
+{
+  "screen": {
+    "pilot_sha256": "3d0bfcc743b7bb916818ad8352a1264df04b324b6c62cafaf85dbfd506033660",
+    "generated": 20,
+    "excluded": 0,
+    "stats": {
+      "screened": 20,
+      "passed": 4,
+      "by_split": {
+        "train": 3,
+        "val": 1
+      },
+      "by_action": {
+        "answer": 4
+      },
+      "by_sources": {
+        "2": 4
+      },
+      "by_difficulty": {
+        "multi": 4
+      },
+      "by_date": {
+        "2026-12-22": 4
+      },
+      "topics": 4,
+      "cross_document_answers": 4,
+      "failures": {
+        "nli": 11,
+        "source_removed": 6,
+        "duplicate_screen": 2
+      },
+      "checks": {
+        "answer_hidden": {
+          "applicable": 20,
+          "passed": 20
+        },
+        "budget": {
+          "applicable": 20,
+          "passed": 20
+        },
+        "chatml": {
+          "applicable": 20,
+          "passed": 20
+        },
+        "citation": {
+          "applicable": 20,
+          "passed": 20
+        },
+        "duplicate_screen": {
+          "applicable": 20,
+          "passed": 18
+        },
+        "graph": {
+          "applicable": 20,
+          "passed": 20
+        },
+        "nli": {
+          "applicable": 20,
+          "passed": 9
+        },
+        "numbers": {
+          "applicable": 20,
+          "passed": 20
+        },
+        "source_removed": {
+          "applicable": 20,
+          "passed": 14
+        },
+        "temporal": {
+          "applicable": 20,
+          "passed": 20
+        },
+        "unicode_roundtrip": {
+          "applicable": 20,
+          "passed": 20
+        }
+      }
+    },
+    "masks": {
+      "checked": 20,
+      "max_tokens": 634,
+      "supervised": 1352,
+      "masked": 9336,
+      "held_non_nfc": 0
+    },
+    "candidates_sha256": "ce4fa98cfe34c621d19088b780e7a97ecc1528dd44c95c8ddd7fd466d5473344",
+    "screened_sha256": "3c5d335f4e721c864ede0dbf2efb4e97a6f98f71582da2d80f68d5345acab3b9",
+    "previous": {
+      "train": "282d4373f6e7366eab015ffb60e9e301b59f520cc87d4c4c97d270c8702da08a",
+      "val": "f00d75442c88c433d41962c7120566dea8d80c067efe85e550043a7ebc72a557"
+    },
+    "training_allowed": false,
+    "human_approved": 0
+  },
+  "ledger_sha256": "b6461b19915120553427bd6144c7e434157ee9dbdaa03da33ab5bba9977c6333",
+  "self_review": 4,
+  "peer_review": 4,
+  "accepted": 2,
+  "merged": {
+    "screened": 446,
+    "passed": 446,
+    "by_split": {
+      "train": 295,
+      "val": 151
+    },
+    "by_action": {
+      "clarify": 43,
+      "abstain": 53,
+      "answer": 350
+    },
+    "by_sources": {
+      "0": 96,
+      "1": 336,
+      "2": 14
+    },
+    "by_difficulty": {
+      "partial": 43,
+      "missing": 53,
+      "single": 40,
+      "multi": 14,
+      "point_selection": 296
+    },
+    "by_date": {
+      "2026-12-22": 446
+    },
+    "topics": 106,
+    "cross_document_answers": 2,
+    "failures": {},
+    "checks": {
+      "answer_hidden": {
+        "applicable": 350,
+        "passed": 350
+      },
+      "budget": {
+        "applicable": 446,
+        "passed": 446
+      },
+      "chatml": {
+        "applicable": 446,
+        "passed": 446
+      },
+      "citation": {
+        "applicable": 350,
+        "passed": 350
+      },
+      "distractor": {
+        "applicable": 296,
+        "passed": 296
+      },
+      "duplicate_screen": {
+        "applicable": 446,
+        "passed": 446
+      },
+      "event_date": {
+        "applicable": 296,
+        "passed": 296
+      },
+      "graph": {
+        "applicable": 350,
+        "passed": 350
+      },
+      "nli": {
+        "applicable": 54,
+        "passed": 54
+      },
+      "numbers": {
+        "applicable": 54,
+        "passed": 54
+      },
+      "parent": {
+        "applicable": 296,
+        "passed": 296
+      },
+      "quote_request": {
+        "applicable": 296,
+        "passed": 296
+      },
+      "source_removed": {
+        "applicable": 350,
+        "passed": 350
+      },
+      "temporal": {
+        "applicable": 446,
+        "passed": 446
+      },
+      "transcription": {
+        "applicable": 296,
+        "passed": 296
+      },
+      "unicode_roundtrip": {
+        "applicable": 446,
+        "passed": 446
+      }
+    }
+  },
+  "masks": {
+    "checked": 446,
+    "max_tokens": 880,
+    "supervised": 18492,
+    "masked": 259624
+  },
+  "split_sha256": {
+    "train": "d1cde7b0853d7337152f065ef9d53852b189d36697c4be18a63d5d8a702adfb5",
+    "val": "e8e1b0fd97b49f2b5588e8ba298b99b8632f9ef4c2125561f6eac8ac467bc1fd"
+  },
+  "shortfall": 1054,
+  "human_approved": 0,
+  "training_allowed": false,
+  "gate_c": "pilot_only",
+  "day34": "skipped"
+}

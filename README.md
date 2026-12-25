@@ -2,9 +2,9 @@
 
 This research project explores how to answer Vietnamese-language questions about labor law, social insurance, and employment in Vietnam. It uses retrieval-augmented generation (RAG) to find the legal provisions that apply on a given date and check the evidence for each claim. If key facts or sources are missing, the system can ask a follow-up question or withhold a conclusion.
 
-**Project status · December 23, 2026 · After Day 33 of 45**
+**Project status · December 25, 2026 · After Day 33 of 45**
 
-The team has frozen the E6-best retrieval configuration and tested QLoRA checkpoint recovery on synthetic data. The [Day 33.5 review](docs/sft_readiness.md) produced **47 mixed drafts for review** and a locked set of 40 validation questions. Under the [v2.2 research plan](docs/ai_review_plan.md), Codex reviews supervised fine-tuning (SFT) labels against the source text. Research can proceed without expert sign-off. Gate C allows pilot work only. **Day 34 QLoRA v1 training has yet to start.**
+The [Silver research review](docs/silver_release.md) produced **446 supervised fine-tuning (SFT) examples** across 295 training and 151 validation items. The [teacher confirmation](docs/teacher_confirm.json) passed all nine thresholds after the preset retries. **Gate C permits pilots only.** The collection still needs 1,054 clean examples to reach the minimum, and target GPU measurements are pending. Day 34 QLoRA v1 training has not started.
 
 > This is a research prototype. The reported scores rely on AI-generated labels and AI grading. Independent legal review is pending. Check the original legal texts and consult a qualified professional before applying any result to a real case. The FastAPI service and Gradio interface are still planned.
 
@@ -183,7 +183,7 @@ The full-success rate for E6-best was 9.17 percentage points below Oracle. The 9
 |---|---|
 | Gate A · Error analysis | Continue investigating retrieval, routing, and generation. The [decision log](docs/gate_decisions.md) records how the conclusions changed after each audit. |
 | Gate B · Retriever training | **Closed.** The [negative-example audit](docs/false_negative_audit.md) found no human-confirmed negative examples. The original embedding model and reranker remain in use. E7, E8, and E9 have not run. |
-| Gate C · Generator training | **Pilot only.** The QLoRA pipeline has completed a technical trial. Codex will review the evidence for each draft. The revised teacher needs a fresh evaluation and the SFT collection needs broader coverage. |
+| Gate C · Generator training | **Pilot only.** Checkpoint recovery passed on a T4. The teacher passed confirmation. The [merged collection](docs/silver_pairs.json) has 446 of the required 1,500 examples and only two answers use multiple documents. |
 
 <a id="sft"></a>
 
@@ -204,6 +204,10 @@ The [new teacher check](docs/teacher_transfer.json) reached 87/100 on unseen que
 The [Day 33.5 report](docs/sft_readiness.md) separates the 195 new pilot examples from a 47-item review queue assembled across pilots. All 40 validation questions remain in the denominator. Seven passed both local screening and strict model agreement. Colab returned HTTP 503 on both L4 and A100. The local mask check passed for all 195 drafts.
 
 **Do not add these counts together to estimate the training set size.** The 475 examples are a filtered subset of the 1,500 lookup drafts. The frozen pilot files retain their original flags `training_allowed=false` and `review_status=pending_human`. **Zero examples are approved for training.**
+
+The [v2.2 review](docs/silver_release.md) resolved the 136 distinct cases in the previous queues. After revisions, 98 have Silver labels in their original roles, 37 remain on hold and one was rejected. The teacher scored 94/100 initially on 100 new questions and 100/100 after preset revisions. A conservative score of 98/100 counts both Codex-only rechecks as failures. The three scores refer to the same set.
+
+The [new SFT snapshot](docs/silver_release.json) has 444 Silver examples. A [cross-document pilot](docs/silver_pairs.json) added two, bringing the total to **446 from 1,567 drafts**. These include 296 point-selection tasks, 54 other answers, 43 clarifications and 53 abstentions. All use the same reference date. The next phase needs broader coverage of multi-document reasoning, exceptions and event dates.
 
 On [Day 33](docs/dry_run_d33.md), a 50-step QLoRA dry run used 4-bit weights, FP16, and synthetic product codes on a Colab T4. Only the assistant response and end token contributed to the loss. The run saved a checkpoint at step 25, restored it from Drive, and verified its SHA-256 hash. PyTorch peak allocation was 8,886 MiB. The L4 request returned HTTP 503, so L4 performance remains unmeasured. This trial tested the training pipeline before using legal data.
 
@@ -258,7 +262,7 @@ Get-FileHash outputs/sft_scenarios/v1/report.json, docs/sft_scenarios.json
 
 ### Research labels and review records
 
-Under the [AI review plan](docs/ai_review_plan.md), Codex records each decision, the evidence and unresolved disagreements. An accepted research label is **Silver** (`ai_reviewed`, `human_approved=false`). Gold requires documented expert review. The new AI decision log and dataset reader are planned work. The historical human receipt ledger remains separate.
+Under the [AI review plan](docs/ai_review_plan.md), Codex records each decision, the evidence and unresolved disagreements. An accepted research label is **Silver** (`ai_reviewed`, `human_approved=false`). Gold requires documented expert review. The [decision log and verified reader](docs/silver_release.md#local-replay) keep AI reviews separate from the human receipt ledger.
 
 ### Review drafts locally
 
@@ -311,7 +315,7 @@ Use `check_planned_run` from [compute_logger.py](src/utils/compute_logger.py) to
 
 | Milestone | Planned work |
 |---|---|
-| Before Day 34 | Implement the Silver review workflow and validate the revised teacher on unseen groups. Investigate similar groups, add cases involving multiple conditions and documents, and recheck the splits. Training requires a new Gate C decision. |
+| Before Day 34 | Expand the 446-example Silver snapshot to 1,500–3,500 distinct examples, diversify the tasks, recheck leakage and measure target GPU memory, throughput and CU requirements. Training requires a new Gate C decision. |
 | Days 34–35 | If approved, train QLoRA v1 and compare it with the base model on identical Dev contexts in E10. Consider v2 based on error analysis and budget. Check quality after quantization. |
 | Days 36–39 | Complete structured responses, independent verification, bounded repair, and calculator tool calls. Measure each component's contribution on Dev. |
 | Days 40–42 | Build the FastAPI service and Gradio client. Test privacy, session isolation, prompt injection defenses, data updates, and rollback. Freeze the release criteria and both evaluation configurations. |

@@ -1,0 +1,17 @@
+T05	-	answer	B	Có. Khoản 2 nêu đúng hành vi giao việc cho người giúp việc gia đình không theo hợp đồng lao động.
+T10	-	answer	B	Có. Người nhà thuộc khoản 1 và đã bị Tòa án tuyên bố là đã chết nên thân nhân thuộc trường hợp khoản 3, hưởng trợ cấp quy định tại khoản 2.
+T12	-	answer	AB	Khoản 3 so nội dung hợp đồng lao động với giấy phép đã cấp. Khoản 4 so công việc thực tế với nội dung giấy phép.
+V12	Kế hoạch an toàn lao động cho nông dân của chúng tôi thuộc hoạt động nào trong hai khoản này?	clarify	-	Kế hoạch dự kiến thực hiện những việc cụ thể nào và phối hợp với ai?
+V25	-	answer	B	Hệ thống kết nối, chia sẻ dữ liệu với Cơ sở dữ liệu tổng hợp quốc gia, cơ sở dữ liệu quốc gia, cơ sở dữ liệu về người lao động, cơ sở dữ liệu chuyên ngành và cơ sở dữ liệu khác.
+V28	Cơ quan tôi muốn kết nối một cơ sở dữ liệu với Hệ thống thông tin thị trường lao động. Cơ sở này có được nêu đích danh ở khoản 2 không?	clarify	-	Tên đầy đủ của cơ sở dữ liệu mà cơ quan bạn muốn kết nối là gì?
+V32	Tôi nghỉ hưởng chế độ thai sản theo ngày. Hai đoạn này có liệt kê cụ thể các sự kiện nào được áp dụng công thức chia cho 24 không?	abstain	-	Đoạn về cách tính chỉ dẫn đến Điều 51 và khoản 2 Điều 53. Cần nội dung hai quy định đó để liệt kê các trường hợp cụ thể.
+V34	-	answer	A	Giám đốc Sở Nội vụ có thẩm quyền xử phạt và áp dụng biện pháp khắc phục hậu quả đối với vi phạm tại Chương II, III và IV theo khoản 1 Điều 61 và chức năng, nhiệm vụ, quyền hạn được giao.
+V36	Hồ sơ vi phạm của xưởng đã chuyển lên Giám đốc Sở Nội vụ. Hai đoạn này có cho biết cụ thể vị giám đốc được phạt tiền tối đa bao nhiêu không?	abstain	-	Đoạn về Giám đốc Sở Nội vụ dẫn khoản 1 Điều 61 nhưng không nêu mức phạt tối đa. Cần đối chiếu nội dung khoản được dẫn.
+D01	-	clarify	-	Thông báo yêu cầu doanh nghiệp bạn triển khai công việc cụ thể nào?
+D02	Thân nhân cần xác định kết quả giám định có đúng hạn để hưởng trợ cấp tuất hằng tháng không. Hồ sơ ghi ngày có kết quả nhưng chưa xác định mốc bắt đầu tính hạn.	clarify	-	Hồ sơ này tính từ ngày người tham gia bảo hiểm xã hội chết hay từ ngày thân nhân thuộc điểm a khoản 2 hết thời hạn hưởng trợ cấp?
+D03	Kế hoạch của đơn vị tôi yêu cầu chỉ đạo cơ quan bảo hiểm xã hội thực hiện một chế độ mới. Việc này có đúng nội dung khoản 2 không?	clarify	-	Tên chế độ mà cơ quan bảo hiểm xã hội được yêu cầu thực hiện là gì?
+D05	-	clarify	-	Hồ sơ đã có kết luận nào của cơ quan có thẩm quyền về việc xử lý hình sự hành vi này chưa?
+D06	-	clarify	-	Người lao động đã bỏ hẳn, làm trễ hay làm thiếu nghĩa vụ nào và có cố ý vi phạm sau khi được thông báo không?
+D09	Công ty đưa người lao động đi nâng cao kỹ năng nghề ở nước ngoài. Tôi muốn kiểm tra riêng hành vi không báo cáo ở khoản 1 có xảy ra không.	clarify	-	Công ty đã báo cáo tình hình thực hiện việc này với cơ quan nhà nước có thẩm quyền chưa?
+B27	Theo khoản 1 Điều 25 Nghị định 145/2020/NĐ-CP, doanh nghiệp đề nghị cấp giấy phép phải gửi mấy bộ hồ sơ và gửi đến đâu?	answer	B	Doanh nghiệp gửi một bộ hồ sơ theo Điều 24 đến Sở Lao động - Thương binh và Xã hội nơi doanh nghiệp đặt trụ sở chính.
+L041	-	answer	A	@verbatim
