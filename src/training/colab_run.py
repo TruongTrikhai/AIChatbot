@@ -37,7 +37,7 @@ WORKER = Path("src/training/colab_worker.py")
 # Weight files in GB (None is the 7B model), and the largest total each GPU is used for.
 SIZE_GB = {None: 4.7, "qwen2.5-14b": 9.0, "qwen3-14b": 9.0}
 GPUS = ((6, "T4"), (30, "A100"))
-FALLBACK = {"A100": ("L4", "G4")}  # tried in order when Colab has no capacity
+FALLBACK = {"A100": ("L4", "G4", "T4")}  # tried in order when Colab has no capacity
 
 
 def pick_gpu(size):

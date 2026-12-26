@@ -17,12 +17,14 @@ from src.rag.answer_context import Library, place
 from src.rag.query_rewriter import rewrite
 from src.rag.verifier import Identifier, StrictModel
 
-BUDGET, WHOLE = 1800, 450
+BUDGET, WHOLE = 3600, 900
 POOL, SEEDS, SEED_BUDGET, EXPANSION_BUDGET = 25, 5, 1200, 1200
 CONTEXT, MAX_NEW = 8192, 3000
 RULES = """Bạn trả lời câu hỏi về pháp luật lao động, bảo hiểm xã hội và việc làm Việt Nam. Chỉ dùng các trích đoạn luật được cung cấp, chúng đang có hiệu lực vào thời điểm được hỏi.
 - Chọn khoản, điểm đúng với người và hoàn cảnh trong câu hỏi. Bỏ qua trích đoạn nói về đối tượng hoặc việc khác.
-- Trả lời thẳng câu hỏi trước: có hay không, bao nhiêu, ai, bao lâu. Sau đó nêu điều kiện và ngoại lệ có trong trích đoạn.
+- Trả lời thẳng câu hỏi trước: có hay không, bao nhiêu, ai, bao lâu.
+- Chỉ nêu thêm điều kiện hoặc ngoại lệ khi trích đoạn ghi rõ, thuộc đúng khoản, điểm đang áp dụng và có thể làm đổi câu trả lời cho chính người hỏi. Nếu không có thì dừng, không viết mục "Ngoại lệ".
+- Trước khi viết, đối chiếu từng ý với trích đoạn: ý đó nằm ở khoản, điểm nào và khoản đó có nói về người hỏi không. Bỏ mọi ý không chỉ ra được.
 - Câu hỏi có nhiều ý thì trả lời đủ từng ý.
 - Giữ đúng con số, tỷ lệ, thời hạn và chữ "ít nhất", "tối đa", "không quá" như trong trích đoạn.
 - Không thêm điều trích đoạn không nói. Không nêu ngày hiệu lực nếu không được hỏi. Ý nào không có căn cứ trong trích đoạn thì nói rõ là chưa có căn cứ.

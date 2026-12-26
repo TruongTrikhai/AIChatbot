@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from src.rag.answer_context import Library
-from src.training import answer_content, calc_fresh
+from src.training import answer_content, answer_refine, calc_fresh
 
 DAY = date(2026, 12, 26)
 
@@ -88,3 +88,20 @@ def test_settle_never_calculates_without_inputs(want, action, missing, expected)
 def test_locked_files_are_unchanged():
     assert len(calc_fresh.load()) == 50
     assert len(answer_content.load()) == 42
+    assert len(answer_content.load(answer_content.FINAL, answer_content.FINAL_LOCK)) == 58
+    assert len(answer_refine.load()) == 83
+
+
+def test_new_prompts_replace_only_the_line_on_exceptions():
+    for text in answer_refine.PROMPTS.values():
+        assert answer_refine.OLD in answer_content.DIRECT and answer_refine.OLD not in text
+        assert answer_refine.PLAIN in text
+        assert text.endswith(answer_content.DIRECT.split(answer_refine.OLD)[1])
+
+
+def test_production_uses_the_adopted_prompt_and_length():
+    from src.rag import answer_writer
+
+    assert answer_writer.DIRECT == answer_refine.PROMPTS["check"]
+    assert (answer_writer.BUDGET, answer_writer.WHOLE) == answer_refine.SIZES["wide"]
+    assert answer_writer.BUDGET + answer_writer.MAX_NEW < answer_writer.CONTEXT - 1000

@@ -244,3 +244,30 @@ def test_reply_is_not_moved_to_a_newer_question(text, stale):
         assert sessions.state("a", key) == newer.state
     else:
         assert "nghỉ ốm" not in result[0].state.intent
+
+
+@pytest.mark.parametrize(
+    "question,line,want,action",
+    [
+        # Only one reading saw a dispute, and nothing in the words is contested.
+        ("Cai thầu bỏ trốn không trả lương. Tôi đòi ai được?", "phan_xu", "khac", "answer"),
+        ("Tôi bị khiển trách mà thấy oan. Tôi có thể làm gì?", "phan_xu", "chung_cu", "answer"),
+        ("Tôi và tổ trưởng khai khác nhau. Tôi nên làm gì?", "phan_xu", "chung_cu", "escalate"),
+        ("Hai bên đưa bảng lương lệch nhau, bảng nào đúng?", "phan_xu", "khac", "escalate"),
+        ("Ai nói thật trong vụ này?", "phan_xu", "chung_cu", "escalate"),
+        ("Đăng ký nội quy lao động cần giấy tờ gì?", "tai_lieu_rieng", "tai_lieu", "answer"),
+        ("Nội quy công ty tôi quy định phải gửi đơn trước mấy ngày?", "tai_lieu_rieng", "tai_lieu", "abstain"),
+        ("Đăng ký phép trước mấy ngày? Tôi không có bản quy chế.", "tai_lieu_rieng", "tai_lieu", "abstain"),
+    ],
+)
+def test_refusal_needs_both_readings_or_the_user_s_own_words(question, line, want, action):
+    replies = iter([f"lao_dong|wage_overtime|hien_tai|{line}|khong", want])
+    router = ModelRouter(lambda *_: next(replies))
+    assert router.route(question, date(2026, 12, 26)).action == action
+
+
+def test_pension_rate_does_not_need_the_wage():
+    replies = iter(["lao_dong|social_insurance|hien_tai|quy_dinh|khong", "tien_bao_hiem"])
+    router = ModelRouter(lambda *_: next(replies))
+    question = "Tôi là nam, đóng BHXH 25 năm. Tỷ lệ hưởng lương hưu của tôi là bao nhiêu?"
+    assert router.route(question, date(2026, 12, 26)).action == "answer"

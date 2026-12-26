@@ -11,6 +11,7 @@ from datetime import date
 import logging
 import re
 from threading import Lock
+import unicodedata
 
 from src.rag import calc_inputs, calc_routing, router_checklist, router_slots, temporal
 from src.rag.query_rewriter import normalize
@@ -114,6 +115,48 @@ def _stated_day(text, today, changes):
     return None
 
 
+# Matched without accents. Someone has to weigh evidence or predict a ruling.
+CONTESTED = re.compile(
+    r"\b(?:ai|ben nao|ban nao|cai nao|to nao|phieu nao|ket qua nao)\b[^.?!]{0,20}\b(?:noi|dung|sai|that|thang|thua|gia)\b|"
+    r"\bnoi (?:that|doi)\b|\bchung cu\b|\bbang chung\b|\bnhan chung\b|\blam chung\b|\bgiam dinh\b|"
+    r"\bphan (?:xu|quyet|dinh)\b|\bket luan (?:giup|ho|gium|vu)\b|\b(?:xac dinh|quyet dinh|danh gia) (?:giup|ho|gium)\b|"
+    r"\bgia (?:mao|chu ky)\b|\blam gia\b|\bcat ghep\b|\bbi sua\b|\btrai (?:nguoc|nhau)\b|\bmau thuan\b|\bphu nhan\b|"
+    r"\b(?:khac|lech|chenh) nhau\b|\bkhang dinh\b|\bkhai\b(?! bao)|\b(?:toa|tham phan)\b[^.?!]{0,30}\bxu\b|"
+    r"\b(?:thang|thua) (?:kien|vu)\b|\bco thang\b|\bchac thang\b"
+)
+OPTIONS = re.compile(r"\b(?:lam gi|lam sao|lam the nao|doi ai|o dau|khieu nai)\b")
+# The law on such documents, not what one of them says.
+ABOUT_DOCUMENTS = re.compile(
+    r"\bđăng ký\b|\bthủ tục\b|\bgiấy tờ\b|\bnội dung (?:chủ yếu|bắt buộc)\b|"
+    r"\bphải (?:ghi|có|lập|đăng ký|gửi|nộp|công khai|niêm yết)\b"
+)
+
+
+OWN_DOCUMENT = re.compile(
+    r"\b(?:của|công ty|bên|xưởng|nhà máy|quán|cơ quan|chỗ|đơn vị) (?:tôi|em|mình|tụi|chúng)\b|\bnội bộ\b"
+)
+
+
+def _plain(text):
+    text = unicodedata.normalize("NFD", normalize(text)).replace("đ", "d")
+    return "".join(c for c in text if not unicodedata.combining(c))
+
+
+def _reconcile(slots, want, question):
+    """Undo a refusal that only one of the two readings supports."""
+    text = normalize(question)
+    if slots["loai"] == "phan_xu" and not CONTESTED.search(_plain(question)):
+        if want == "khac" or want == "chung_cu" and OPTIONS.search(_plain(question)):
+            return slots | dict(loai="quy_dinh"), "khac"
+    if want == "tai_lieu" and slots["loai"] == "tai_lieu_rieng":
+        own = OWN_DOCUMENT.search(text) or router_checklist.DOCUMENT_ABSENT.search(text)
+        if ABOUT_DOCUMENTS.search(text) and not own:
+            return slots | dict(loai="quy_dinh"), "khac"
+    if want == "tien_bao_hiem" and re.search(r"\bt[ỷỉ] lệ\b", text):
+        want = "khac"  # a pension rate does not depend on the wage
+    return slots, want
+
+
 class ModelRouter:
     def __init__(self, read, *, rules=None):
         """`read(messages, grammar, max_tokens)` returns the model's constrained text."""
@@ -166,7 +209,7 @@ class ModelRouter:
         reply = self._ask(text, query_date)
         if reply is None:
             return rule
-        slots, want = reply
+        slots, want = _reconcile(*reply, text)
         dated = any((facts.applicable_date, facts.event_date, facts.event_start, facts.event_end))
         typed_day = rule.applicable_date if dated else None
         if dated and typed_day is None:

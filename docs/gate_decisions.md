@@ -277,3 +277,15 @@ Trên Dev, số câu trả lời được nhưng bị hỏi lại hoặc từ ch
 Đã nối vào `Baseline` dưới dạng tùy chọn, cần GPU thuê. Khi GPU không dùng được hoặc câu trả lời hỏng, hệ thống trích một đoạn luật như trước. Qua cả bộ định tuyến, chuỗi đúng đủ 43/58 câu và sai 4. Chưa có bước kiểm tra nội dung câu trả lời, và chưa chạy thử với máy chủ 14B thật.
 
 Tốn 2,85 CU trên T4, ghi vào mục `eval_export`. Quỹ 45 CU cho QLoRA chưa dùng. Claude soạn câu, đáp án và chấm khi đã ẩn tên cách làm, chưa có người hoặc Codex rà lại. Không còn bộ câu khóa nào chưa dùng, nên kết luận mới cần bộ câu mới. [Chi tiết](pre_d34.md#larger-model).
+
+## 31. Ngày 26/12/2026 · Bớt ngoại lệ thừa, giảm chuyển nhầm và đính chính mục 30
+
+**Gate C không đổi. Bỏ qua Ngày 34 và chuyển sang Ngày 35.** Chủ dự án xác nhận đây là bản nghiên cứu, không có người am hiểu luật rà lại, và chỉ dùng Colab khi cần GPU thuê.
+
+**Áp dụng lời nhắc mới và ngữ cảnh 3.600 token cho bước 14B.** Trên 60 câu khóa trước, chấm một lần, số câu sai hoặc thêm ý không có căn cứ giảm từ 13 xuống 5, số câu đúng đủ từ 47 lên 50. Codex chấm độc lập ra 21 xuống 6, và 38 lên 50. Điều kiện đặt trước đã đạt. Theo điểm của Claude, chênh lệch chưa có ý nghĩa thống kê.
+
+**Áp dụng bản sửa router.** Trên 83 câu, chọn đúng hành động tăng từ 69 lên 71, không bỏ sót thêm ca chuyển chuyên gia hay tài liệu riêng. Còn 9/60 câu trả lời được bị hỏi lại, từ chối hoặc chuyển nhầm. Đây là phần mất nhiều nhất hiện nay.
+
+**Đính chính mục 30.** Codex không xác nhận mức 48 so với 35 câu đúng đủ. Lần chấm đầu cho 30 câu với 14B và 33 với 7B. Sau khi đọc đủ trích đoạn, 14B được 41, còn 7B nằm trong khoảng 33 đến 38. Cả hai người chấm đều thấy 14B sai ít hơn (Claude 18 xuống 4, Codex 18 xuống 8). Giữ lựa chọn 14B vì lý do này, không vì mức tăng đúng đủ.
+
+Tốn 2,06 CU, mục `eval_export`. Quỹ 45 CU cho QLoRA chưa dùng. Máy chủ 14B vẫn chưa chạy thử thật. [Chi tiết](pre_d34.md#fewer-added-exceptions).

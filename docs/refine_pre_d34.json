@@ -1,0 +1,230 @@
+{
+ "schema": "pre-d34-refine-v1",
+ "reviewer": "Claude (AI)",
+ "human_approved": 0,
+ "questions": "a81f07119cb86ac36a8cf954c04f29f1654a08a6f38ec8dc9a531fa8a2541f13",
+ "frozen": {
+  "prompt": "check",
+  "size": [
+   "wide",
+   3600,
+   900
+  ],
+  "adopt": {
+   "prompt": "no fewer complete answers, and fewer that are wrong or add an unsupported claim",
+   "router": "more correct actions, and no more missed escalations or private documents"
+  },
+  "model": {
+   "larger": "qwen3-14b",
+   "context": 8192,
+   "parallel": 4,
+   "thinking": true,
+   "max_new": 3000
+  },
+  "questions": "a81f07119cb86ac36a8cf954c04f29f1654a08a6f38ec8dc9a531fa8a2541f13",
+  "text": "5ed340358f56ac920dde0e17851a364911990cd5f99393b8fad19a0ab407e413",
+  "evidence": "e3ec0ae63735dec3190de82f03d4eed801c1f9ce31afba4db227b62b791901f1",
+  "router": "dd3958b41815ce3b2b6434610c9eeeeea24ed9fddabbd2a48caf8313bf4c31f9"
+ },
+ "used_48": {
+  "old": {
+   "H": 8,
+   "A": 29,
+   "P": 4,
+   "W": 5,
+   "Q": 2
+  },
+  "check": {
+   "A": 38,
+   "P": 4,
+   "W": 4,
+   "Q": 1,
+   "H": 1
+  },
+  "plain": {
+   "A": 35,
+   "P": 5,
+   "W": 7,
+   "H": 1
+  },
+  "check_wide": {
+   "A": 39,
+   "P": 5,
+   "W": 3,
+   "H": 1
+  }
+ },
+ "answers": {
+  "old": {
+   "complete": 47,
+   "n": 60,
+   "ci95": [
+    0.6638,
+    0.8688
+   ],
+   "marks": {
+    "A": 47,
+    "H": 9,
+    "W": 4
+   },
+   "after_router": {
+    "answered": 49,
+    "marks": {
+     "A": 38,
+     "H": 7,
+     "W": 4
+    }
+   }
+  },
+  "new": {
+   "complete": 50,
+   "n": 60,
+   "ci95": [
+    0.7197,
+    0.9069
+   ],
+   "marks": {
+    "P": 5,
+    "A": 50,
+    "W": 5
+   },
+   "after_router": {
+    "answered": 51,
+    "marks": {
+     "P": 5,
+     "A": 41,
+     "W": 5
+    }
+   }
+  },
+  "paired_complete": {
+   "only_old_faulty": 9,
+   "only_new_faulty": 6,
+   "exact_p": 0.6072
+  },
+  "paired_wrong_or_unsupported": {
+   "only_old_faulty": 11,
+   "only_new_faulty": 3,
+   "exact_p": 0.0574
+  }
+ },
+ "router": {
+  "old": {
+   "correct": 69,
+   "n": 83,
+   "ci95": [
+    0.7366,
+    0.8968
+   ],
+   "by_action": {
+    "abstain": [
+     7,
+     9
+    ],
+    "answer": [
+     49,
+     60
+    ],
+    "escalate": [
+     13,
+     14
+    ]
+   }
+  },
+  "new": {
+   "correct": 71,
+   "n": 83,
+   "ci95": [
+    0.7641,
+    0.9153
+   ],
+   "by_action": {
+    "abstain": [
+     7,
+     9
+    ],
+    "answer": [
+     51,
+     60
+    ],
+    "escalate": [
+     13,
+     14
+    ]
+   }
+  }
+ },
+ "second_reviewer": {
+  "reviewer": "Codex (AI)",
+  "refine": {
+   "old": {
+    "marks": {
+     "W": 11,
+     "A": 38,
+     "H": 10,
+     "Q": 1
+    },
+    "agrees_on_complete": [
+     51,
+     60
+    ],
+    "added": {
+     "unsupported": 1,
+     "misapplied": 4,
+     "supported": 5
+    },
+    "complete_after_second_reading": 43
+   },
+   "new": {
+    "marks": {
+     "A": 50,
+     "Q": 3,
+     "W": 5,
+     "P": 1,
+     "H": 1
+    },
+    "agrees_on_complete": [
+     56,
+     60
+    ],
+    "added": {
+     "misapplied": 1
+    },
+    "complete_after_second_reading": 50
+   }
+  },
+  "larger_model": {
+   "old": {
+    "marks": {
+     "A": 33,
+     "W": 18,
+     "H": 5,
+     "P": 2
+    },
+    "agrees_on_complete": [
+     52,
+     58
+    ]
+   },
+   "new": {
+    "marks": {
+     "A": 30,
+     "H": 18,
+     "W": 8,
+     "Q": 1,
+     "P": 1
+    },
+    "agrees_on_complete": [
+     40,
+     58
+    ],
+    "added": {
+     "supported": 11,
+     "misapplied": 6,
+     "unsupported": 1
+    },
+    "complete_after_second_reading": 41
+   }
+  }
+ }
+}

@@ -13,7 +13,7 @@ from pathlib import Path
 import random
 
 from src.rag import answer_context
-from src.rag.answer_writer import BUDGET, DIRECT, RULES, WHOLE, renderer
+from src.rag.answer_writer import renderer
 from src.training import colab_run, dev_generate as gen, router_e2e as e2e
 from src.training import router_checklist as checklist, router_llm as base
 from src.training.teacher_pilot import freeze as save, read
@@ -26,6 +26,16 @@ FINAL = Path("configs/answer_confirm.tsv")
 FINAL_LOCK = "d822b1e7451a3e0c79657ff19e9bfc3b5b1c25f7660392526ba8e2b1f3b96e4d"
 ADOPT = "more complete answers than the current step, exact paired p < 0.05, no more wrong answers"
 MAX_NEW = 420
+# As scored. `answer_refine` later changed the exceptions line and the length for production.
+BUDGET, WHOLE = 1800, 450
+RULES = """Bạn trả lời câu hỏi về pháp luật lao động, bảo hiểm xã hội và việc làm Việt Nam. Chỉ dùng các trích đoạn luật được cung cấp, chúng đang có hiệu lực vào thời điểm được hỏi.
+- Chọn khoản, điểm đúng với người và hoàn cảnh trong câu hỏi. Bỏ qua trích đoạn nói về đối tượng hoặc việc khác.
+- Trả lời thẳng câu hỏi trước: có hay không, bao nhiêu, ai, bao lâu. Sau đó nêu điều kiện và ngoại lệ có trong trích đoạn.
+- Câu hỏi có nhiều ý thì trả lời đủ từng ý.
+- Giữ đúng con số, tỷ lệ, thời hạn và chữ "ít nhất", "tối đa", "không quá" như trong trích đoạn.
+- Không thêm điều trích đoạn không nói. Không nêu ngày hiệu lực nếu không được hỏi. Ý nào không có căn cứ trong trích đoạn thì nói rõ là chưa có căn cứ.
+"""
+DIRECT = RULES + "Viết tiếng Việt, tối đa 90 từ, chỉ viết câu trả lời."
 QUOTE = RULES + """Viết đúng hai phần:
 Căn cứ: chép nguyên văn những câu trong trích đoạn quyết định câu trả lời, kèm số điều, khoản, điểm.
 Trả lời: câu trả lời bằng tiếng Việt, tối đa 90 từ, chỉ dựa vào phần căn cứ vừa chép."""

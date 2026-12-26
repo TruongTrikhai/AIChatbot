@@ -143,10 +143,13 @@ Four 14B variants were tried on questions that were already used. On the 42 used
 
 - **The adoption rule is met.** The 14B step alone was correct on 16 questions and the 7B step alone on 3 (exact paired p = 0.0044). It also gave fewer wrong answers.
 - **The gain has two causes.** The comparison changes the model and the way evidence is shown. It does not measure model size alone.
-- **Claude graded these answers.** Arm names were hidden, but the writing style made some recognisable. Claude also wrote the questions and the code. No person or second reviewer has checked the marks.
+- **A second grader does not confirm the size of the gain.** The table uses Claude's marks. Claude also wrote the questions and the code. Codex later graded the same answers without arm names and accepted 30 for the 14B step and 33 for the 7B step. It saw one article per question and rejected 18 answers of the 14B step for added claims. After reading every passage the model was shown, it found 11 of those claims supported. That gives 41 for the 14B step. The 7B step has five such answers that were not read again, so its count is between 33 and 38.
+- **Both graders see fewer wrong answers with 14B.** Claude counts 18 and 4, Codex 18 and 8. No person has checked the marks.
 - **The third row is a replay.** The router read these questions after they had been used. It stopped five that the 14B step answers completely.
 
-**In `Baseline`.** `Baseline(..., write=HttpWriter(url, key))` uses the [answer writer](../src/rag/answer_writer.py) for ordinary questions. Exact lookups, calculations and transition rules are unchanged. For all 51 questions that the router lets through, the request is identical to the one that was graded.
+The prompt and evidence length of this step were later changed, see [Fewer added exceptions](#fewer-added-exceptions).
+
+**In `Baseline`.** `Baseline(..., write=HttpWriter(url, key))` uses the [answer writer](../src/rag/answer_writer.py) for ordinary questions. Exact lookups, calculations and transition rules are unchanged. For all 51 questions that the router let through, the request was identical to the one that was graded.
 
 - **Fallback.** One passage is quoted, as before, when the GPU is unreachable, a shown source is stale, or the reply is empty, cut off, partly in Chinese or names an article that was not shown.
 - **What the user sees.** The answer, up to three related articles and a note that AI wrote it and nobody checked it. The governing article is among the three for 42 of the 43 complete answers. This ordering was chosen on the same questions.
@@ -156,9 +159,40 @@ Four 14B variants were tried on questions that were already used. On the 42 used
 
 **Colab.** Generation can now run on a Colab T4 with the same model file and llama.cpp build through [`colab_run`](../src/training/colab_run.py). The 84 locked answers took 8.3 minutes and 0.15 CU, about five of them spent compiling GPU code at startup. A further 0.20 CU went to finding that startup problem. Development answers were generated locally. The 14B trials, the final comparison and the router replay ran on a T4 and used 2.85 CU. A100, L4 and G4 had no free capacity. The 45 CU reserved for QLoRA are untouched.
 
+### Fewer added exceptions
+
+**The 14B step now adds far fewer unsupported exceptions. The number of plainly wrong answers did not clearly change.**
+
+About half of its faulty answers added an exception that did not apply, because the prompt asked for one. Two replacement prompts were tried on 48 used questions, which include every question the first prompt had failed. The chosen prompt allows an exception only when it belongs to the clause being applied and could change the result for this user, and asks the model to locate each statement in the text first. The evidence budget was then raised from 1,800 to 3,600 tokens. On development questions with labelled dates, complete evidence rises from 77 to 84 of 93.
+
+| 48 used questions | Complete | Wrong or unsupported claim |
+|---|---:|---:|
+| First prompt | 29 | 13 |
+| New prompt | 38 | 5 |
+| New prompt, 3,600 tokens | 39 | 4 |
+
+The prompt, budget, router and adoption rules were fixed before [83 new questions](../configs/refine_fresh.tsv) were scored once. Sixty need an answer, 14 an expert and 9 the user's own document.
+
+| 60 new questions | First prompt | New step |
+|---|---:|---:|
+| Complete, Claude | 47 (78%, 95% interval 66% to 87%) | 50 (83%, 72% to 91%) |
+| Wrong or unsupported claim, Claude | 13 | **5** |
+| Complete, Codex | 38, or 43 after a second reading | 50 |
+| Wrong or unsupported claim, Codex | 21 | **6** |
+| Complete behind the router, Claude | 38 | 41 |
+
+- **The adoption rule is met.** It asked for no fewer complete answers and fewer that are wrong or add an unsupported claim. In Claude's marks neither difference is significant (exact paired p = 0.61 and 0.057). In Codex's first marks both are (p = 0.012 and 0.0007). Five of the ten added claims that Codex first rejected in the old answers are supported by other passages.
+- **Shorter answers lose some conditions.** Claude marked five new answers as incomplete and none of the old ones.
+- **Remaining errors.** Four of the ten faulty new answers lacked the governing clause. The others had it. One denies that a worker aged 65 can sign a third fixed-term contract, although the clause allows it.
+- **The old style is recognisable.** Its answers often contain the word for "exception", so hiding the arm names does not fully blind the grader.
+
+**Fewer wrong escalations.** The router now escalates only when both model readings point to a dispute or the wording is contested, and answers general questions about documents. On the 83 questions, correct actions rise from 69 to 71. It misses one of 14 escalations and answers or misreads two of nine private-document questions, the same as before. The difference is too small to be conclusive. Nine of the 60 answerable questions are still asked back, declined or escalated, and the 14B step answers all nine completely. This is now the largest single loss.
+
+[Aggregate results](refine_pre_d34.json). The four Colab T4 sessions used 2.06 CU.
+
 ## Not done
 
-- A second reviewer for the 58 final answers, and a live run of the 14B server.
+- A person who knows labour law to review answers, and a live run of the 14B server. The owner decided to publish a research version without legal review.
 - Semantic threshold recalibration. The owner has not approved its risk standard. It was deferred because the estimated gain of 90 to 150 examples would not close the gap.
 - Private Hugging Face export, which depends on a training-ready dataset.
 - Codex review of the merge code, forecast and Gate C entries. The owner assigned these decisions to Claude after Codex ran out of credits.
