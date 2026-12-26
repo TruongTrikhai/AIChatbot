@@ -182,7 +182,7 @@ def audit_corpus(store):
     return counts
 
 
-def run(python, root, output, writer_url=None):
+def run(python, root, output, writer_url=None, colab=None):
     output.mkdir(parents=True, exist_ok=True)
     metrics, results = {}, []
 
@@ -210,6 +210,10 @@ def run(python, root, output, writer_url=None):
             return loaded().read(messages, grammar, max_tokens)
 
         write = HttpWriter(writer_url, os.environ["WRITER_KEY"]) if writer_url else None
+        if colab:
+            from src.utils.colab_writer import ColabWriter
+
+            write = stack.enter_context(ColabWriter(output / "colab", gpu=colab))
         baseline = Baseline(store, Expander.local(store), generate)
         # The routed questions need no retrieval, so the server never shares the GPU.
         routed = Baseline(store, baseline.expander, generate, read=read)
@@ -249,6 +253,9 @@ if __name__ == "__main__":
     parser.add_argument(
         "--writer-url", help="also test a Qwen3-14B llama-server; its key is read from WRITER_KEY"
     )
+    parser.add_argument(
+        "--colab", choices=("T4", "L4", "G4", "A100"), help="also test Qwen3-14B on this Colab GPU"
+    )
     parser.add_argument("--audit-only", action="store_true")
     args = parser.parse_args()
     if args.audit_only:
@@ -258,4 +265,4 @@ if __name__ == "__main__":
         (args.output / "bounds.json").write_text(json.dumps(counts, indent=2), "utf8")
         print(counts)
     else:
-        run(args.python, args.root, args.output, args.writer_url)
+        run(args.python, args.root, args.output, args.writer_url, args.colab)

@@ -1,6 +1,7 @@
 """Router used by `Baseline` when a local model is available.
 
-Two short constrained model calls read the question. Fixed code picks the action, checks the
+Two short constrained model calls read the question. A third one runs only when the question
+mentions a paper, and says whether the answer is in the law or in that paper. Fixed code picks the action, checks the
 missing facts and reads calculator inputs. The rule router still resolves topics, exact
 lookups and typed dates, and takes over when the model is unavailable or replies badly.
 """
@@ -13,12 +14,12 @@ import re
 from threading import Lock
 import unicodedata
 
-from src.rag import calc_inputs, calc_routing, router_checklist, router_slots, temporal
+from src.rag import calc_inputs, calc_routing, router_checklist, router_private, router_slots, temporal
 from src.rag.query_rewriter import normalize
 from src.rag.query_router import RULES, Facts, QueryRouter
 
 LOG = logging.getLogger(__name__)
-SLOT_TOKENS, WANT_TOKENS = 192, 24
+SLOT_TOKENS, WANT_TOKENS, PRIVATE_TOKENS = 192, 24, 4
 CACHE = 256
 # Checklist facts under the names that conversations store.
 NAMES = {
@@ -124,7 +125,10 @@ CONTESTED = re.compile(
     r"\b(?:khac|lech|chenh) nhau\b|\bkhang dinh\b|\bkhai\b(?! bao)|\b(?:toa|tham phan)\b[^.?!]{0,30}\bxu\b|"
     r"\b(?:thang|thua) (?:kien|vu)\b|\bco thang\b|\bchac thang\b"
 )
-OPTIONS = re.compile(r"\b(?:lam gi|lam sao|lam the nao|doi ai|o dau|khieu nai)\b")
+OPTIONS = re.compile(
+    r"\b(?:lam gi|lam sao|lam the nao|doi ai|o dau|khieu nai)\b|\bai (?:phai )?(?:tra|chiu|dong|lo|nop)\b|"
+    r"\btham quyen\b|\bco quan nao\b"
+)
 # The law on such documents, not what one of them says.
 ABOUT_DOCUMENTS = re.compile(
     r"\bđăng ký\b|\bthủ tục\b|\bgiấy tờ\b|\bnội dung (?:chủ yếu|bắt buộc)\b|"
@@ -142,18 +146,121 @@ def _plain(text):
     return "".join(c for c in text if not unicodedata.combining(c))
 
 
-def _reconcile(slots, want, question):
-    """Undo a refusal that only one of the two readings supports."""
+# The second call picks the closest item even when something nearby is asked. An item that would
+# ask the user for facts is kept only if the question asks for exactly that.
+DECISION = re.compile(
+    r"\b(?:sa thải|đuổi|thôi việc|cho[^.?!,]{0,12} nghỉ|chấm dứt|cách chức|khiển trách|kỷ luật|nâng lương|"
+    r"(?:khỏi|không cần|đừng|thôi)[^.?!,]{0,6} làm)\b"
+)
+VERDICT = re.compile(
+    r"\b(?:đúng|sai|trái|hợp pháp|hợp lệ|vi phạm)\b(?:(?!nhưng|thì|mà)[^.?!]){0,20}\b(?:không|ko|chưa|hay)\b|\bhay (?:là )?(?:sai|trái)\b"
+)
+ASKS = {
+    "luong_toi_thieu": lambda text: not re.search(r"\bthử\b", text),  # a share of the full wage
+    "so_ngay_nghi_om": lambda text: re.search(r"\bốm\b|\bbệnh\b(?! viện)", text),
+    "tinh_lam_them": lambda text: not re.search(r"\bgiới hạn\b|\btối đa\b", text),
+    "bao_truoc": lambda text: "giúp việc" not in text,  # one period, whatever the contract
+    "bi_cham_dut_dung_sai": lambda text: DECISION.search(text) and VERDICT.search(text),
+    "tuoi_nghi_huu": lambda text: re.search(
+        r"\btuổi\b|\b(?:khi|lúc|năm|tháng|chừng) nào\b|\bbao (?:giờ|lâu)\b|\bhưu (?:được )?chưa(?= (?:ạ|vậy|nhỉ|ta)\b|\W*$|[?.!,])", text
+    )
+    and not re.search(r"\bđóng\b[^.?!]{0,50}\b(?:mấy|bao nhiêu) năm\b", text),
+    "so_thang_that_nghiep": lambda text: re.search(r"\btháng\b|\bbao lâu\b", text)
+    and not re.search(r"\bhọc\b|\bđào tạo\b|\bcòn lại\b|\bbảo lưu\b|\bnộp\b|\bbáo\b", text),
+    "tien_bao_hiem": lambda text: not re.search(r"\bt[ỷỉ] lệ\b|\bmai táng\b|\btuất\b|\bqua đời\b|\bmất\b", text),
+}
+# Work that the first call takes for a private matter between two people.
+HOUSEHOLD = re.compile(
+    r"\b(?:thuê|mướn|nhận)\b[^.?!,]{0,15}\b(?:giúp việc|trẻ|bé|cháu|học sinh|người làm|nhân viên|lao động)\b|"
+    r"\bgiúp việc\b.*\b(?:chủ|gia chủ|nghỉ|lương|hợp đồng)\b"
+)
+# Words of labour law. "Tôi là người lao động" says who is asking, not what is asked.
+LABOUR = re.compile(
+    r"(?<!\blà )\bngười lao động\b|\bngười sử dụng lao động\b|\bgiới thiệu việc làm\b|\bcông đoàn\b|"
+    r"\bhợp đồng lao động\b|\btai nạn lao động\b|\bbảo hiểm (?:xã hội|thất nghiệp)\b"
+)
+WORK_CASE = re.compile(
+    r"\b(?:lương|thưởng|sa thải|đuổi việc|thôi việc|nghỉ việc|tăng ca|làm thêm|bhxh|bảo hiểm xã hội|"
+    r"hợp đồng lao động|tai nạn lao động)\b"
+)
+TAX = re.compile(r"\bthuế (?:tncn|thu nhập)\b")
+# What the user's own paper says. "Ask" must follow the paper without a comma, because a comma
+# usually starts a question about the law ("Hợp đồng của tôi ghi 12 tháng, nghỉ phải báo mấy ngày?").
+_WHO = r"(?:tôi|em|mình|tụi|chúng)"
+_PLACE = rf"(?:công ty|bên|xưởng|nhà máy|quán|cơ quan|chỗ|đơn vị|của) {_WHO}\b"
+_ASK = r"[^.?!,]*\b(?:mấy|bao nhiêu|bao lâu|gì|nào|ra sao)\b"
+OWN_CONTENT = re.compile(
+    rf"\b(?:nội quy|quy chế|thỏa ước|nội bộ|bảng phân ca|lịch trực|sổ tay)\b[^.?!,]{{0,40}}\b{_PLACE}{_ASK}|"
+    rf"\btheo (?:nội quy|quy chế|thỏa ước|hợp đồng|cam kết|thỏa thuận|phụ lục)\b[^.?!,]{{0,40}}\b{_WHO}\b{_ASK}|"
+    rf"\b(?:hợp đồng|phụ lục|cam kết|thỏa thuận|thông báo)\b[^.?!,]{{0,30}}\b{_WHO}\b[^.?!,]{{0,30}}\b(?:ghi|là)\b{_ASK}|"
+    rf"\b(?:thưởng|phụ cấp)\b[^.?!,]{{0,20}}\b{_PLACE}{_ASK}|"
+    rf"\b{_PLACE} quy định{_ASK}"
+)
+PAPER = re.compile(
+    r"\b(?:nội quy|quy chế|thỏa ước|nội bộ|quy định|hợp đồng|phụ lục|cam kết|thỏa thuận|thông báo|bảng|lịch|"
+    r"sổ|văn bản|tài liệu|giấy|đơn|thưởng|phụ cấp)\b"
+)
+ABOUT_LAW = re.compile(
+    r"(?<!kỷ )\bluật\b|\b(?:được|đúng|sai) (?:không|ko)\b|\bcó được\b|\b(?:bị|mức) phạt\b|\btối thiểu\b|"
+    r"\bđăng ký (?:nội quy|thỏa ước)\b"
+)
+
+
+# Papers that only the user or the employer has. The third call says "own paper" for one in five
+# ordinary questions, so it is asked, and believed, only when the wording names such a paper.
+OWN_PAPER = re.compile(
+    r"\b(?:nội quy|quy chế|thỏa ước|nội bộ|hợp đồng|phụ lục|cam kết|thỏa thuận|thông báo|lịch|danh sách|bảng|"
+    r"sổ tay|email|thư|kế hoạch|quy trình|biên bản|đơn giá|chính sách|quyết toán|thưởng|phụ cấp|hứa)\b"
+)
+OWN_PAPER_PLAIN = re.compile(
+    r"\b(?:noi quy|quy che|thoa uoc|noi bo|hop dong|phu luc|cam ket|thoa thuan|thong bao|lich|danh sach|so tay|"
+    r"email|ke hoach|quy trinh|bien ban|don gia)\b"
+)
+OWNER = re.compile(r"\b(?:tôi|em|mình|tụi|chúng|toi|minh|công ty|cong ty|xưởng|phòng)\b")
+NOT_SHOWN = re.compile(
+    r"\b(?:chưa|không|quên|chua|khong|quen)\b[^.?!]{0,25}"
+    r"\b(?:gửi|đưa|cung cấp|đính kèm|nhớ|có bản|có thư|chép|gui|dua|cung cap|co ban|co bang)\b"
+)
+AMOUNT = re.compile(r"\b(?:tăng ca|làm thêm|ot|phép năm|ngày phép|ngay phep|trợ cấp|thôi việc|thoi viec|tối thiểu)\b")
+
+
+def _names_paper(question):
     text = normalize(question)
-    if slots["loai"] == "phan_xu" and not CONTESTED.search(_plain(question)):
-        if want == "khac" or want == "chung_cu" and OPTIONS.search(_plain(question)):
+    paper = OWN_PAPER.search(text) or text == _plain(question) and OWN_PAPER_PLAIN.search(text)
+    if not paper or not OWNER.search(text):
+        return False
+    legal = ABOUT_LAW.search(text) or AMOUNT.search(text) or re.search(r"\bcó phải\b", text)
+    return bool(NOT_SHOWN.search(text) or not legal)
+
+
+def _reconcile(slots, want, question, rule=None):
+    """Correct a refusal or a request for facts that the wording does not support."""
+    text, plain = normalize(question), _plain(question)
+    if TAX.search(text):
+        return slots | dict(pham_vi="khac"), want
+    if slots["pham_vi"] == "khac" and (
+        HOUSEHOLD.search(text)
+        or rule and not rule.excluded_domains and (rule.topics or LABOUR.search(text))
+        or slots["loai"] == "phan_xu" and want == "chung_cu" and WORK_CASE.search(text)
+    ):
+        slots = slots | dict(pham_vi="lao_dong")
+    elif slots["pham_vi"] == "khac":
+        return slots, want
+    if OWN_CONTENT.search(text) and not ABOUT_LAW.search(text) and slots["loai"] != "phan_xu":
+        return slots | dict(loai="tai_lieu_rieng"), "tai_lieu"
+    if want in ASKS and not ASKS[want](text):
+        want = "khac"
+    if slots["loai"] == "phan_xu" and not CONTESTED.search(plain):
+        if want != "chung_cu":
+            return slots | dict(loai="quy_dinh"), want
+        if OPTIONS.search(plain):
             return slots | dict(loai="quy_dinh"), "khac"
     if want == "tai_lieu" and slots["loai"] == "tai_lieu_rieng":
+        if not PAPER.search(text):
+            return slots | dict(loai="quy_dinh"), "khac"
         own = OWN_DOCUMENT.search(text) or router_checklist.DOCUMENT_ABSENT.search(text)
         if ABOUT_DOCUMENTS.search(text) and not own:
             return slots | dict(loai="quy_dinh"), "khac"
-    if want == "tien_bao_hiem" and re.search(r"\bt[ỷỉ] lệ\b", text):
-        want = "khac"  # a pension rate does not depend on the wage
     return slots, want
 
 
@@ -197,6 +304,28 @@ class ModelRouter:
                 self._cache.popitem(last=False)
         return slots, want
 
+    def _private(self, question):
+        """Whether the answer is only in the user's own paper. An unreadable reply means no."""
+        key = ("private", question)
+        with self._lock:
+            if key in self._cache:
+                self._cache.move_to_end(key)
+                return self._cache[key]
+        try:
+            reply = self.read(
+                router_private.render(dict(question=question)), router_private.GRAMMAR, PRIVATE_TOKENS
+            ).strip()
+            if reply not in ("luat", "giay_to"):
+                raise ValueError("Unknown place")
+        except Exception as problem:
+            LOG.warning("Private-paper check failed (%s).", type(problem).__name__)
+            return False
+        with self._lock:
+            self._cache[key] = reply == "giay_to"
+            while len(self._cache) > CACHE:
+                self._cache.popitem(last=False)
+        return reply == "giay_to"
+
     def route(
         self, text, query_date, *, facts=Facts(), change_dates=(), confirmed=False,
         evidence="pending",
@@ -209,7 +338,15 @@ class ModelRouter:
         reply = self._ask(text, query_date)
         if reply is None:
             return rule
-        slots, want = _reconcile(*reply, text)
+        slots, want = _reconcile(*reply, text, rule)
+        read_as_private = slots["loai"] == "tai_lieu_rieng" and want == "tai_lieu"
+        if slots["pham_vi"] != "khac" and slots["loai"] != "phan_xu" and not read_as_private:
+            if _names_paper(text) and self._private(text):
+                slots, want = slots | dict(loai="tai_lieu_rieng"), "tai_lieu"
+        facts_of = _names(router_checklist.WANTS[reply[1]][1])
+        read = rule
+        if want != reply[1] in ASKS and rule.action == "clarify" and set(rule.missing_facts) & set(facts_of):
+            read = replace(rule, reason="unclear_request")  # the rules saw the same wrong item
         dated = any((facts.applicable_date, facts.event_date, facts.event_start, facts.event_end))
         typed_day = rule.applicable_date if dated else None
         if dated and typed_day is None:
@@ -230,8 +367,10 @@ class ModelRouter:
                 slots = slots | dict(thoi_diem=stated.isoformat())
             elif stated is False and slots["thoi_diem"] == "hien_tai":
                 slots = slots | dict(thoi_diem="qua_khu_khong_ro")  # a past year read as today
+        # "During that time" is the period just described, not an undated past.
+        question = re.sub(r"(?i)\btrong lúc (?:đó|ấy)\b", "trong thời gian này", question)
         action, day, missing = router_checklist.route(
-            slots, want, question, str(query_date), self.manifest, rule
+            slots, want, question, str(query_date), self.manifest, read
         )
         day = typed_day or day
         kind = calc_routing.KIND.get(want)

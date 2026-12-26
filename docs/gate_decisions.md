@@ -289,3 +289,15 @@ Tốn 2,85 CU trên T4, ghi vào mục `eval_export`. Quỹ 45 CU cho QLoRA chư
 **Đính chính mục 30.** Codex không xác nhận mức 48 so với 35 câu đúng đủ. Lần chấm đầu cho 30 câu với 14B và 33 với 7B. Sau khi đọc đủ trích đoạn, 14B được 41, còn 7B nằm trong khoảng 33 đến 38. Cả hai người chấm đều thấy 14B sai ít hơn (Claude 18 xuống 4, Codex 18 xuống 8). Giữ lựa chọn 14B vì lý do này, không vì mức tăng đúng đủ.
 
 Tốn 2,06 CU, mục `eval_export`. Quỹ 45 CU cho QLoRA chưa dùng. Máy chủ 14B vẫn chưa chạy thử thật. [Chi tiết](pre_d34.md#fewer-added-exceptions).
+
+## 32. Ngày 26/12/2026 · Hoàn tất Ngày 35, giữ hai mô hình gốc
+
+**Không có adapter để so sánh vì Ngày 34 đã bỏ qua.** Bản nghiên cứu dùng Qwen2.5-7B trên máy cá nhân cho bộ định tuyến và chọn trích đoạn, và Qwen3-14B trên Colab để viết câu trả lời. Khi 14B không trả lời được, hệ thống trích một đoạn luật.
+
+**Cả hai đã chạy thật qua `Baseline`.** Trên máy cá nhân, năm phép thử đều đạt. Trên T4, 14B trả lời đúng một câu về lương thử việc. Một câu chỉ cho thấy đường nối hoạt động, không đo chất lượng. Câu đó mất 134 giây, nên tốc độ là vấn đề cần tính đến khi làm bản demo.
+
+**Áp dụng bản sửa router.** Trên 144 câu khóa trước, chấm một lần, chọn đúng hành động tăng từ 79 lên 96 (p theo cặp 0,0002). Mức tăng chủ yếu ở câu hỏi về giấy tờ riêng, từ 7 lên 22/30. Bản sửa đầu tiên không có tác dụng trên 200 câu khác (158 so với 159) và đã bị loại.
+
+**Chưa giải quyết được câu hỏi thiếu dữ kiện.** Router chỉ hỏi lại 5/38 câu. Các cách sửa đã thử ở bước 14B hoặc bỏ sót phần lớn, hoặc làm hỏng nhiều câu đang đúng, nên không áp dụng cách nào. Việc nêu rõ câu trả lời đang giả định điều gì chuyển sang bước kiểm tra câu trả lời ở Ngày 36 và 37.
+
+Tốn 2,55 CU, mục `eval_export`. Quỹ 45 CU cho QLoRA chưa dùng. Codex soạn câu và nhãn, chưa có người rà lại. [Chi tiết](router_d35.md).

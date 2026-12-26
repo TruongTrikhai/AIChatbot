@@ -3,7 +3,7 @@ from threading import Event, Thread
 
 import pytest
 
-from src.rag import router_checklist, router_slots
+from src.rag import router_checklist, router_private, router_slots
 from src.rag.conversation import CALCULATION_CASES, Conversations, StaleTurn, clarify_reply
 from src.rag.model_router import CACHE, ModelRouter
 from src.rag.query_router import Facts, QueryRouter
@@ -20,6 +20,8 @@ class Model:
 
     def __call__(self, messages, grammar, max_tokens):
         self.calls += 1
+        if grammar is router_private.GRAMMAR:
+            return "luat"
         assert grammar in (router_slots.GRAMMAR, router_checklist.GRAMMAR)
         return self.line if grammar is router_slots.GRAMMAR else self.want
 
@@ -271,3 +273,89 @@ def test_pension_rate_does_not_need_the_wage():
     router = ModelRouter(lambda *_: next(replies))
     question = "Tôi là nam, đóng BHXH 25 năm. Tỷ lệ hưởng lương hưu của tôi là bao nhiêu?"
     assert router.route(question, date(2026, 12, 26)).action == "answer"
+
+
+@pytest.mark.parametrize(
+    "question,line,want,action",
+    [
+        # The second call picked a nearby item that would ask for facts nobody needs.
+        ("Tôi bị khiển trách, sau mấy tháng thì hết kỷ luật?", "quy_dinh", "bi_cham_dut_dung_sai", "answer"),
+        ("Công ty sa thải tôi trái luật thì phải đền gì?", "quy_dinh", "bi_cham_dut_dung_sai", "answer"),
+        ("Tôi bị cho nghỉ trái luật nhưng không muốn quay lại, được đền gì?", "quy_dinh", "bi_cham_dut_dung_sai", "answer"),
+        ("Công ty cắt lương tôi thay cho kỷ luật. Làm vậy được không?", "phan_xu", "bi_cham_dut_dung_sai", "answer"),
+        ("Bố tôi mất khi còn hai tháng lương hưu chưa lĩnh. Gia đình có được nhận không?", "quy_dinh", "tuoi_nghi_huu", "answer"),
+        ("Đang nhận trợ cấp thất nghiệp mà tôi đi học nghề thì được hỗ trợ mấy tháng?", "quy_dinh", "so_thang_that_nghiep", "answer"),
+        ("Tôi xin bản sao hồ sơ thì ai trả tiền photo?", "phan_xu", "chung_cu", "answer"),
+        # The same items when the question does ask for them.
+        ("Sếp nói mai tôi khỏi đi làm. Như thế có trái luật không?", "quy_dinh", "bi_cham_dut_dung_sai", "clarify"),
+        ("Công ty sa thải tôi như vậy là đúng hay sai?", "phan_xu", "bi_cham_dut_dung_sai", "clarify"),
+        ("Mẹ tôi tới tuổi hưu chưa?", "ca_nhan", "tuoi_nghi_huu", "clarify"),
+        ("Tôi được hưởng trợ cấp thất nghiệp mấy tháng?", "ca_nhan", "so_thang_that_nghiep", "clarify"),
+        # The user's own paper, and the law on such papers.
+        ("Theo hợp đồng đào tạo tôi đã ký thì phải làm lại bao nhiêu năm?", "ca_nhan", "khac", "abstain"),
+        ("Thưởng Tết của công ty em năm nay là bao nhiêu?", "tinh_toan", "khac", "abstain"),
+        ("Hợp đồng của tôi ghi 12 tháng, muốn nghỉ thì báo trước mấy ngày?", "quy_dinh", "bao_truoc", "answer"),
+        ("Nội quy công ty tôi phạt tiền người đi trễ, có được không?", "quy_dinh", "khac", "answer"),
+    ],
+)
+def test_item_is_kept_only_when_the_question_asks_for_it(question, line, want, action):
+    replies = iter([f"lao_dong|termination|hien_tai|{line}|khong", want])
+    assert ModelRouter(lambda *_: next(replies)).route(question, DAY).action == action
+
+
+@pytest.mark.parametrize(
+    "question,scope,line,want,action",
+    [
+        ("Tôi vừa thuê người giúp việc. Có phải báo phường không?", "khac", "quy_dinh", "khac", "answer"),
+        ("Tôi giúp việc theo tháng, muốn nghỉ thì báo chủ nhà trước mấy ngày?", "khac", "ca_nhan", "bao_truoc", "answer"),
+        ("Tôi kiện công ty nợ tiền thưởng, khả năng thắng là bao nhiêu?", "khac", "phan_xu", "chung_cu", "escalate"),
+        ("Hàng xóm kiện tôi vụ ranh đất, khả năng tôi thắng bao nhiêu?", "khac", "phan_xu", "chung_cu", "out_of_scope"),
+        ("Chủ nhà cho tôi thuê phòng đòi tăng giá, có được không?", "khac", "quy_dinh", "khac", "out_of_scope"),
+        ("Lương tôi 20 triệu thì đóng thuế thu nhập cá nhân bao nhiêu?", "lao_dong", "tinh_toan", "khac", "out_of_scope"),
+    ],
+)
+def test_household_work_and_wage_cases_are_in_scope(question, scope, line, want, action):
+    replies = iter([f"{scope}|none|hien_tai|{line}|khong", want])
+    assert ModelRouter(lambda *_: next(replies)).route(question, DAY).action == action
+
+
+@pytest.mark.parametrize(
+    "question,place,action,calls",
+    [
+        ("Theo danh sách của công ty thì tôi lên xe tuyến nào?", "giay_to", "abstain", 3),
+        ("Phụ lục hợp đồng của tôi có gì mới không?", "luat", "answer", 3),
+        ("Phụ lục hợp đồng của tôi có gì mới không?", "không rõ", "answer", 3),
+        ("Phu luc hop dong cua toi tang luong tu ngay nao? Toi chua gui phu luc.", "giay_to", "abstain", 3),
+        # The third call is wrong about one in five ordinary questions, so these never reach it.
+        ("Lương thử việc bằng bao nhiêu phần trăm lương chính thức?", "giay_to", "answer", 2),
+        ("Nội quy công ty tôi phạt tiền người đi trễ, có được không?", "giay_to", "answer", 2),
+        ("Tôi có phải trả tiền xe khi chị giúp việc hết hợp đồng không?", "giay_to", "answer", 2),
+    ],
+)
+def test_third_call_reads_only_questions_about_a_paper(question, place, action, calls):
+    asked = []
+
+    def read(messages, grammar, max_tokens):
+        asked.append(grammar)
+        return {router_slots.GRAMMAR: "lao_dong|contract_probation|hien_tai|quy_dinh|khong",
+                router_checklist.GRAMMAR: "khac"}.get(grammar, place)
+
+    router = ModelRouter(read)
+    assert router.route(question, DAY).action == action
+    assert len(asked) == calls
+    if place in ("luat", "giay_to"):
+        router.route(question, DAY)
+        assert len(asked) == calls  # all replies are kept
+
+
+@pytest.mark.parametrize(
+    "question,want",
+    [
+        ("Lương công việc tôi đang thử là 12 triệu. Lương thử việc tối thiểu là bao nhiêu?", "luong_toi_thieu"),
+        ("Tôi triệt sản tại bệnh viện thì được nghỉ tối đa bao nhiêu ngày?", "so_ngay_nghi_om"),
+        ("Giới hạn làm thêm mỗi ngày của tôi là mấy tiếng?", "tinh_lam_them"),
+    ],
+)
+def test_limits_and_shares_need_no_personal_facts(question, want):
+    replies = iter(["lao_dong|leave|hien_tai|ca_nhan|khong", want])
+    assert ModelRouter(lambda *_: next(replies)).route(question, DAY).action == "answer"

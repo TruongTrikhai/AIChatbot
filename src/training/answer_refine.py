@@ -41,10 +41,10 @@ SIZES = {"narrow": (content.BUDGET, content.WHOLE), "wide": (3600, 900)}
 PROMPTS = {"plain": content.DIRECT.replace(OLD, PLAIN), "check": content.DIRECT.replace(OLD, CHECK)}
 
 
-def request(records, system, folder, gpu=None):
+def request(records, system, folder, gpu=None, **changes):
     return colab_run.request(
         records, folder, render=writer.renderer(system), system=system,
-        retrieval="whole-clauses", gpu=gpu, **MODEL,
+        retrieval="whole-clauses", gpu=gpu, **(MODEL | changes),
     )
 
 
@@ -192,7 +192,7 @@ def routes():
         days = store.change_dates
     router, current, result = Stored(None), model_router._reconcile, {}
     try:
-        for name, step in (("old", lambda slots, want, _: (slots, want)), ("new", current)):
+        for name, step in (("old", lambda slots, want, *_: (slots, want)), ("new", current)):
             model_router._reconcile = step
             result[name] = [router.route(r["question"], AS_OF, change_dates=days).action for r in rows]
     finally:

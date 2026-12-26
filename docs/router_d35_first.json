@@ -1,0 +1,93 @@
+{
+ "schema": "d35-router-v1",
+ "frozen": {
+  "router": "51ff0b51253edbd1a3f379ca2be3af7506f910e7e94471323b333383fc906e61",
+  "questions": "2c3e6af5b31008dd5d9c1f5be469c19bcd71351b9990716afb507cfdb42ac4fd",
+  "against": "f07b448",
+  "adopt": "more correct actions, and no fewer correct escalations, abstentions or out-of-scope replies"
+ },
+ "router": {
+  "old": {
+   "correct": 158,
+   "n": 200,
+   "ci95": [
+    0.7284,
+    0.8407
+   ],
+   "by_action": {
+    "abstain": [
+     14,
+     25
+    ],
+    "answer": [
+     93,
+     100
+    ],
+    "clarify": [
+     3,
+     25
+    ],
+    "escalate": [
+     24,
+     25
+    ],
+    "out_of_scope": [
+     24,
+     25
+    ]
+   },
+   "wrong": {
+    "answer -> clarify": 4,
+    "answer -> out_of_scope": 2,
+    "answer -> escalate": 1,
+    "clarify -> answer": 21,
+    "clarify -> out_of_scope": 1,
+    "escalate -> out_of_scope": 1,
+    "abstain -> answer": 11,
+    "out_of_scope -> answer": 1
+   }
+  },
+  "new": {
+   "correct": 159,
+   "n": 200,
+   "ci95": [
+    0.7337,
+    0.8451
+   ],
+   "by_action": {
+    "abstain": [
+     12,
+     25
+    ],
+    "answer": [
+     96,
+     100
+    ],
+    "clarify": [
+     2,
+     25
+    ],
+    "escalate": [
+     25,
+     25
+    ],
+    "out_of_scope": [
+     24,
+     25
+    ]
+   },
+   "wrong": {
+    "answer -> clarify": 3,
+    "answer -> escalate": 1,
+    "clarify -> answer": 23,
+    "abstain -> answer": 13,
+    "out_of_scope -> answer": 1
+   }
+  }
+ },
+ "paired": {
+  "only_new_correct": 4,
+  "only_old_correct": 3,
+  "exact_p": 1.0
+ }
+}

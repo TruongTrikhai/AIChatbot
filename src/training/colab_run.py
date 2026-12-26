@@ -34,6 +34,12 @@ LARGER = {
     ),
 }
 WORKER = Path("src/training/colab_worker.py")
+START = (
+    "import subprocess\n"
+    "with open('/content/worker.log','w') as log:\n"
+    "    code=subprocess.run(['python3','-u','/content/colab_worker.py'],stdout=log,stderr=log).returncode\n"
+    "    print('EXIT',code,file=log)\n"
+)
 # Weight files in GB (None is the 7B model), and the largest total each GPU is used for.
 SIZE_GB = {None: 4.7, "qwen2.5-14b": 9.0, "qwen3-14b": 9.0}
 GPUS = ((6, "T4"), (30, "A100"))
@@ -140,13 +146,7 @@ def run(sets, work, minutes=40):
     (work / "jobs.json").write_text(text, "utf8")
     # The worker runs inside a cell. Colab ends a session whose kernel looks idle, even when
     # the GPU is busy in a background process.
-    (work / "start.py").write_text(
-        "import subprocess\n"
-        "with open('/content/worker.log','w') as log:\n"
-        "    code=subprocess.run(['python3','-u','/content/colab_worker.py'],stdout=log,stderr=log).returncode\n"
-        "    print('EXIT',code,file=log)\n",
-        "utf8",
-    )
+    (work / "start.py").write_text(START, "utf8")
     before, start = balance(), datetime.now(timezone.utc)
     name = "answers-" + start.strftime("%H%M%S")
     asked, gpu = gpu, allocate(name, gpu)

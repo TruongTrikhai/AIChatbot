@@ -1,7 +1,8 @@
 """Runs on a Colab GPU: the pinned GGUF on llama.cpp for a list of chat requests.
 
 Standard library only. Reads /content/jobs.json and writes /content/results.jsonl, one line
-per finished request, so an interrupted run can be resumed.
+per finished request, so an interrupted run can be resumed. With `serve` in the settings it
+instead answers /content/ask-*.json files one by one, and stops after that many idle seconds.
 """
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -31,6 +32,29 @@ def fetch(url, path, sha=None):
     if sha and digest.hexdigest() != sha:
         raise ValueError("Unexpected file: " + path.name)
     return digest.hexdigest()
+
+
+def serve(answer, idle, work=WORK):
+    """Answer request files until none arrives for `idle` seconds."""
+    last = time.monotonic()
+    while time.monotonic() - last < idle:
+        for ask in sorted(work.glob("ask-*.json")):
+            reply = work / ask.name.replace("ask-", "reply-")
+            if reply.exists():
+                continue
+            try:
+                job = json.loads(ask.read_bytes())
+            except ValueError:
+                continue  # the upload has not finished
+            try:
+                row = answer(job)
+            except (OSError, ValueError, LookupError) as problem:
+                row = dict(error=type(problem).__name__)
+            part = reply.with_suffix(".part")
+            part.write_text(json.dumps(row, ensure_ascii=False), "utf8")
+            part.rename(reply)
+            last = time.monotonic()
+        time.sleep(0.5)
 
 
 def main():
@@ -98,6 +122,8 @@ def main():
             truncated=choice["finish_reason"] == "length", prompt_tokens=usage["prompt_tokens"],
             output_tokens=usage["completion_tokens"], start=start, end=time.time(),
         )
+        if "serve" in spec:
+            return row
         with lock, out.open("a", encoding="utf8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
@@ -115,6 +141,8 @@ def main():
         else:
             raise TimeoutError("Server did not start")
         print("ready", flush=True)
+        if "serve" in spec:
+            serve(one, spec["serve"])
         todo = [j for j in spec["jobs"] if (j["job"], j["index"]) not in finished]
         with ThreadPoolExecutor(config["parallel"]) as pool:
             for n, task in enumerate(as_completed([pool.submit(one, j) for j in todo]), 1):
