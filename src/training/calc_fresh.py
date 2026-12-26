@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 
 from src.ingestion.manifest import load_legal_manifest
-from src.rag import calc_inputs
+from src.rag.calc_routing import decide
 from src.rag.calculator import CalculatorRefusal
 from src.rag.query_router import QueryRouter
 from src.training import router_checklist as checklist, router_fresh as fresh, router_llm as base
@@ -21,58 +21,21 @@ from src.training import router_checklist as checklist, router_fresh as fresh, r
 ROOT = base.ROOT / "calculation"
 CASES = Path("configs/calc_fresh.tsv")
 LOCK = "12dbbe825f23101e37236dd806681fc5c7dc4368c30a15d1fe5f990b3fb9de9f"
-KIND = dict(tinh_lam_them="overtime", tinh_phep_nam="annual_leave", tinh_thoi_viec="severance")
-
-
-def compute(question, want, day, today, rule, calculator):
-    """Return the calculation and None, or None and the question to ask back.
-
-    Two parsers read the inputs. The older one is used alone only when the question names no
-    known kind; if both read a value differently, nothing is computed.
-    """
-    kind = KIND.get(want) or rule.calculation
-    if kind is None:
-        return None, "Bạn muốn tính tiền làm thêm, số ngày phép năm hay trợ cấp thôi việc?"
-    reading = calc_inputs.read(question, kind)
-    facts = reading.facts if reading.ready else None
-    if rule.action == "calculate" and rule.calculation == kind:
-        if facts is None and reading.doubt is None:
-            facts = rule.facts
-        elif facts is not None and any(
-            None not in (a := getattr(facts, name), b := getattr(rule.facts, name)) and a != b
-            for name in calc_inputs.LABELS
-            if hasattr(facts, name)
-        ):
-            facts = None
-    if facts is None:
-        return None, calc_inputs.ask(reading, kind)
-    try:
-        return calculator.calculate(kind, facts, day or today, query_date=today), None
-    except CalculatorRefusal:
-        return None, calc_inputs.ask(reading, kind)
-
-
-def settle(question, want, action, day, today, rule, calculator, missing):
-    """Final action and text for a question that may be a calculation.
-
-    Added after the locked score. The router's word list for facts is coarser than the
-    reader ("hai tiếng", "khuyết tật"), so a missing input is only reported if the reader
-    also lacks it. An unclear event date still asks back.
-    """
-    if action != "calculate" and not (
-        action == "clarify" and want in KIND and "event_date" not in missing
-    ):
-        return action, None
-    result, asked = compute(question, want, day, today, rule, calculator)
-    if result is None:
-        return "clarify", asked
-    return "calculate", "\n".join([result.explanation, *result.notes])
+# Written after a review found wrong amounts, before the reader was corrected for them.
+SECOND = Path("configs/calc_confirm.tsv")
+SECOND_LOCK = "d26102ea73c81af5590de3519ab5db115840ca78a3d9892680017c2feb745f03"
 
 
 def fingerprint():
-    files = ("src/rag/calc_inputs.py", "src/rag/calculator.py", "src/training/calc_fresh.py")
+    files = ("src/rag/calc_inputs.py", "src/rag/calc_routing.py", "src/rag/calculator.py", "src/training/calc_fresh.py")
     parts = [Path(f).read_bytes().replace(b"\r\n", b"\n") for f in files]
     return sha256(b"\n".join(parts) + checklist.fingerprint().encode()).hexdigest()
+
+
+def second():
+    """Use the second locked file and its own output folder."""
+    global ROOT, CASES, LOCK
+    ROOT, CASES, LOCK = ROOT / "second", SECOND, SECOND_LOCK
 
 
 def freeze():
@@ -122,10 +85,7 @@ def confirm():
             rule = router.route(q, today)
             action, day, missing = checklist.route(slot, want, q, str(today), manifest, rule)
             routed[goal, action] += 1
-            result, asked = None, None
-            if action == "calculate":
-                result, asked = compute(q, want, day, today, rule, calculator)
-                action = "calculate" if result else "clarify"
+            action, result, asked = decide(q, want, action, day, today, rule, calculator, missing)
             before = None
             if rule.action == "calculate":
                 try:
@@ -169,4 +129,8 @@ def confirm():
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("step", choices=("freeze", "confirm"))
-    globals()[cli.parse_args().step]()
+    cli.add_argument("--second", action="store_true")
+    args = cli.parse_args()
+    if args.second:
+        second()
+    globals()[args.step]()

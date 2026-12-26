@@ -14,6 +14,7 @@ import time
 from urllib.request import Request, urlopen
 
 from src.ingestion.amendments import corrected_interval
+from src.rag.answer_writer import HttpWriter
 from src.rag.baseline import Baseline
 from src.rag.bm25 import interval
 from src.rag.expansion import Expander
@@ -24,6 +25,12 @@ DAY = date(2026, 12, 21)
 QUESTIONS = (
     "Tiền lương thử việc ít nhất bằng bao nhiêu phần trăm lương?",
     "Điều 23 Bộ luật Lao động 2019",
+)
+# Routed by the model: a calculation, a question back and a question outside labour law.
+ROUTED = (
+    ("Lương giờ 40k, em tăng ca 2 tiếng rưỡi ban ngày ngày thường thì được bao nhiêu?", "calculate", "150000"),
+    ("Lương giờ của tôi 40.000 đồng, làm thêm 2 giờ ngày lễ. Tôi được bao nhiêu tiền?", "clarify", None),
+    ("Ly hôn thì ai được nuôi con dưới 3 tuổi?", "out_of_scope", None),
 )
 
 
@@ -85,16 +92,24 @@ def qwen(root, metrics, log):
     )
 
     def generate(messages, schema):
-        if process.poll() is not None:
-            raise RuntimeError("llama-server exited")
-        payload = dict(
+        return complete(
             messages=messages,
-            temperature=0,
             max_tokens=100,
             response_format=dict(
                 type="json_schema", json_schema=dict(name="selection", schema=schema)
             ),
         )
+
+    def read(messages, grammar, max_tokens):
+        """Constrained text for `ModelRouter`."""
+        return complete(messages=messages, max_tokens=max_tokens, grammar=grammar)
+
+    generate.read = read
+
+    def complete(**payload):
+        if process.poll() is not None:
+            raise RuntimeError("llama-server exited")
+        payload["temperature"] = 0
         request = Request(
             url + "/v1/chat/completions",
             data=json.dumps(payload).encode(),
@@ -167,7 +182,7 @@ def audit_corpus(store):
     return counts
 
 
-def run(python, root, output):
+def run(python, root, output, writer_url=None):
     output.mkdir(parents=True, exist_ok=True)
     metrics, results = {}, []
 
@@ -182,20 +197,41 @@ def run(python, root, output):
         log = stack.enter_context((output / "server.log").open("wb"))
         model = None
 
-        def generate(messages, schema):
+        def loaded():
             nonlocal model
             if model is None:
                 model = stack.enter_context(qwen(root, metrics, log))
-            return model(messages, schema)
+            return model
 
+        def generate(messages, schema):
+            return loaded()(messages, schema)
+
+        def read(messages, grammar, max_tokens):
+            return loaded().read(messages, grammar, max_tokens)
+
+        write = HttpWriter(writer_url, os.environ["WRITER_KEY"]) if writer_url else None
         baseline = Baseline(store, Expander.local(store), generate)
+        # The routed questions need no retrieval, so the server never shares the GPU.
+        routed = Baseline(store, baseline.expander, generate, read=read)
         for question in QUESTIONS:
             result = baseline.run(question, DAY)
             results.append(result.model_dump(mode="json"))
             print(result.action, result.reason_code, result.attempts, flush=True)
+        if write:
+            written = Baseline(store, baseline.expander, generate, write=write).run(QUESTIONS[0], DAY)
+            print(written.reason_code, written.attempts, written.user_reply, flush=True)
+            if written.reason_code != "written_answer":
+                raise ValueError("The remote generator gave no usable answer")
+        checks = [routed.run(question, DAY) for question, *_ in ROUTED]
+        for result in checks:
+            print(result.action, result.reason_code, result.user_reply.replace("\n", " ")[:200], flush=True)
     (output / "smoke.json").write_text(
         json.dumps(dict(metrics=metrics, results=results), indent=2, ensure_ascii=False), "utf8"
     )
+    for (question, action, amount), result in zip(ROUTED, checks, strict=True):
+        got = result.calculation and result.calculation.result
+        if result.action != action or got and float(got) != float(amount) or bool(got) != bool(amount):
+            raise ValueError(f"Unexpected routing: {question}")
     for result, article in zip(results, ("D26", "D23"), strict=True):
         if result["action"] != "answer" or result["claims"][0]["evidence_version_ids"] != [
             f"45-2019-QH14_{article}_v1"
@@ -210,6 +246,9 @@ if __name__ == "__main__":
     )
     parser.add_argument("--root", type=Path, default=Path("outputs/day11"))
     parser.add_argument("--output", type=Path, default=Path("outputs/day16"))
+    parser.add_argument(
+        "--writer-url", help="also test a Qwen3-14B llama-server; its key is read from WRITER_KEY"
+    )
     parser.add_argument("--audit-only", action="store_true")
     args = parser.parse_args()
     if args.audit_only:
@@ -219,4 +258,4 @@ if __name__ == "__main__":
         (args.output / "bounds.json").write_text(json.dumps(counts, indent=2), "utf8")
         print(counts)
     else:
-        run(args.python, args.root, args.output)
+        run(args.python, args.root, args.output, args.writer_url)

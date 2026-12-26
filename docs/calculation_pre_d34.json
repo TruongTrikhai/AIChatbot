@@ -26,5 +26,40 @@
   "calculate->clarify": 4,
   "clarify->calculate": 9,
   "clarify->clarify": 10
+ },
+ "second": {
+  "questions": "d26102ea73c81af5590de3519ab5db115840ca78a3d9892680017c2feb745f03",
+  "frozen": "fcb7792b57bba24e1b4efa3aa967f97ee25cb12b0ed90c62942b1b519e9ff9e3",
+  "n": 50,
+  "right": 40,
+  "ci95": [
+   0.6696,
+   0.8876
+  ],
+  "new": {
+   "calculate:not_computed": 8,
+   "calculate:right": 20,
+   "clarify:not_computed": 2,
+   "clarify:right": 20
+  },
+  "old": {
+   "calculate:not_computed": 27,
+   "calculate:right": 1,
+   "clarify:not_computed": 16,
+   "clarify:right": 6
+  },
+  "router": {
+   "calculate->answer": 7,
+   "calculate->calculate": 16,
+   "calculate->clarify": 5,
+   "clarify->answer": 2,
+   "clarify->calculate": 14,
+   "clarify->clarify": 6
+  },
+  "after_fix_not_a_test": {
+   "right": 49,
+   "n": 50,
+   "wrong_amounts": 0
+  }
  }
 }

@@ -1,0 +1,246 @@
+from datetime import date
+from threading import Event, Thread
+
+import pytest
+
+from src.rag import router_checklist, router_slots
+from src.rag.conversation import CALCULATION_CASES, Conversations, StaleTurn, clarify_reply
+from src.rag.model_router import CACHE, ModelRouter
+from src.rag.query_router import Facts, QueryRouter
+
+DAY = date(2026, 12, 26)
+RULES = QueryRouter()
+
+
+class Model:
+    """Fixed replies in place of the local model."""
+
+    def __init__(self, want="khac", line="lao_dong|wage_overtime|hien_tai|quy_dinh|khong"):
+        self.want, self.line, self.calls = want, line, 0
+
+    def __call__(self, messages, grammar, max_tokens):
+        self.calls += 1
+        assert grammar in (router_slots.GRAMMAR, router_checklist.GRAMMAR)
+        return self.line if grammar is router_slots.GRAMMAR else self.want
+
+
+def talk(model, *turns):
+    sessions = Conversations(router=ModelRouter(model, rules=RULES))
+    key = sessions.open("a")
+    return [sessions.turn("a", key, t, DAY) for t in turns]
+
+
+def test_complete_inputs_go_to_the_calculator():
+    model = Model("tinh_lam_them")
+    plan = ModelRouter(model, rules=RULES).route("Lương giờ 40k, em OT 2 tiếng rưỡi ban ngày ngày thường, được bao nhiêu?", DAY)
+    assert (plan.action, plan.calculation, plan.facts.hours) == ("calculate", "overtime", 2.5)
+    assert plan.needs_evidence and plan.applicable_date == DAY
+
+
+@pytest.mark.parametrize("line,want", [
+    ("không đúng dạng", "khac"), ("a|b|c|d|e", "khac"), (None, "khac"), (5, "khac"),
+    ("lao_dong|leave|2026-13|quy_dinh|khong", "khac"),
+    ("lao_dong|leave|hien_tai|quy_dinh|khong", "không có mã này"),
+    ("lao_dong|leave|hien_tai|quy_dinh|khong", None),
+])
+def test_bad_model_text_falls_back_to_the_rules(line, want):
+    text = "Lao động thử việc được trả lương ít nhất bao nhiêu phần trăm?"
+    assert ModelRouter(Model(want, line), rules=RULES).route(text, DAY) == RULES.route(text, DAY)
+
+
+@pytest.mark.parametrize("problem", [ConnectionError, RuntimeError("decode failed"), TypeError])
+def test_unavailable_model_falls_back_and_is_asked_again(problem):
+    calls = []
+
+    def down(*_):
+        calls.append(1)
+        raise problem
+
+    router = ModelRouter(down, rules=RULES)
+    text = "Thời gian thử việc của kế toán có bằng đại học là bao lâu?"
+    assert router.route(text, DAY) == router.route(text, DAY) == RULES.route(text, DAY)
+    assert len(calls) == 2
+
+
+def test_replies_are_reused_and_bounded():
+    model = Model()
+    router = ModelRouter(model, rules=RULES)
+    for _ in range(3):
+        router.route("Tiền lương thử việc thế nào?", DAY)
+    assert model.calls == 2
+    for i in range(CACHE + 5):
+        router.route(f"Tiền lương thử việc bậc {i} thế nào?", DAY)
+    assert len(router._cache) == CACHE
+
+
+def test_scope_comes_from_the_model():
+    plan = ModelRouter(Model(line="khac|none|hien_tai|quy_dinh|khong"), rules=RULES).route("Lương hưu có phải chia khi ly hôn không?", DAY)
+    assert plan.action == "out_of_scope" and not plan.needs_evidence
+
+
+def test_exact_lookup_keeps_the_rules():
+    model = Model(line="khac|none|hien_tai|quy_dinh|khong")
+    text = "Điều 23 Bộ luật Lao động 2019"
+    assert ModelRouter(model, rules=RULES).route(text, DAY) == RULES.route(text, DAY)
+    assert model.calls == 0
+
+
+def test_date_before_coverage_is_not_answered():
+    plan = ModelRouter(Model(line="lao_dong|wage_overtime|2010|quy_dinh|khong"), rules=RULES).route("Năm 2010 lương thử việc bằng bao nhiêu?", DAY)
+    assert plan.action == "abstain" and not plan.needs_evidence
+
+
+@pytest.mark.parametrize(
+    "want,turns,facts",
+    [
+        ("tinh_lam_them", ("Lương giờ 40k, làm thêm 3 tiếng ngày thường thì được bao nhiêu?", "Ban ngày"), dict(hourly_wage=40000, hours=3, night=False)),
+        ("tinh_lam_them", ("Tôi làm thêm 3 tiếng hôm lễ, ban ngày, được bao nhiêu tiền?", "đơn giá giờ 50.000 đồng"), dict(hourly_wage=50000, day_type="holiday")),
+        ("tinh_phep_nam", ("Năm nay tôi làm đủ 12 tháng, thâm niên 6 năm, có mấy ngày phép?", "công việc bình thường"), dict(credited_months=12, completed_years=6)),
+        ("tinh_thoi_viec", ("Hết hạn hợp đồng, lương bình quân 6 tháng cuối 10 triệu, trợ cấp thôi việc của tôi bao nhiêu?", "3 năm chưa đóng BHTN"), dict(net_months=36, eligible=True)),
+    ],
+)
+def test_missing_input_can_follow_in_the_next_turn(want, turns, facts):
+    first, second = talk(Model(want), *turns)
+    assert first.decision.action == "clarify" and first.decision.missing_facts
+    assert second.decision.action == "calculate"
+    assert {k: getattr(second.decision.facts, k) for k in facts} == facts
+
+
+def test_correction_changes_only_that_input():
+    *_, last = talk(Model("tinh_lam_them"), "Lương giờ 40k, làm thêm 3 tiếng ngày thường thì được bao nhiêu?", "Ban ngày", "Sửa thành 5 giờ")
+    assert (last.decision.action, last.decision.facts.hours, last.decision.facts.hourly_wage) == ("calculate", 5, 40000)
+
+
+def test_doubtful_number_does_not_survive_into_the_next_turn():
+    first, second = talk(Model("tinh_lam_them"), "Lương giờ 40k, làm thêm khoảng 2 tiếng ngày thường thì được bao nhiêu?", "Ban ngày")
+    assert first.decision.action == second.decision.action == "clarify"
+    assert first.state.facts.hours is None
+
+
+def test_case_outside_the_formula_says_why():
+    plan = ModelRouter(Model("tinh_lam_them"), rules=RULES).route("Lương giờ 40k, tôi làm thêm 2 giờ ban ngày ngày thường, công ty đã trả một nửa, còn thiếu bao nhiêu?", DAY)
+    assert plan.reason == "calculation_already_paid"
+    assert CALCULATION_CASES[plan.reason] in clarify_reply(plan.reason, plan.missing_facts)
+
+
+def test_untyped_fact_joins_the_earlier_question():
+    first, second = talk(Model("so_thang_that_nghiep"), "Tôi được hưởng trợ cấp thất nghiệp mấy tháng?", "Tôi đóng được 40 tháng")
+    assert first.decision.action == "clarify" and second.decision.action == "answer"
+    assert "40 tháng" in second.decision.query.original_query and "mấy tháng" in second.decision.query.original_query
+
+
+def test_facts_given_by_the_caller_complete_the_question():
+    facts = Facts(night=False)
+    plan = ModelRouter(Model("tinh_lam_them"), rules=RULES).route("Lương giờ 40k, tôi làm thêm 2 giờ ngày lễ được bao nhiêu?", DAY, facts=facts, confirmed=True)
+    assert plan.action == "calculate"
+
+
+@pytest.mark.parametrize(
+    "text,action,day",
+    [
+        ("Ngày 01/01/2010 lương thử việc bằng bao nhiêu?", "abstain", date(2010, 1, 1)),
+        ("Từ ngày 01/01/2010 đến ngày 01/03/2010 lương thử việc bằng bao nhiêu?", "abstain", date(2010, 1, 1)),
+        ("Hôm qua tôi thử việc, lương ít nhất bao nhiêu phần trăm?", "answer", date(2026, 12, 25)),
+        ("Năm 2010 lương thử việc bằng bao nhiêu?", "clarify", None),
+        ("Lương ngày 01/02/2022 và ngày 05/06/2023 trả chậm thì sao?", "clarify", None),
+        ("Từ ngày 01/01/2010, lương thử việc được tính thế nào?", "abstain", date(2010, 1, 1)),
+        ("Hôm kia tôi thử việc, lương ít nhất bao nhiêu phần trăm?", "answer", date(2026, 12, 24)),
+        ("Tôi vào làm năm 2012, bị nợ lương thử việc năm 2013 thì sao?", "clarify", None),
+        # These dates are background, so the model's "today" stands.
+        ("Tôi vào làm ngày 01/03/2015, lương thử việc bằng bao nhiêu?", "answer", DAY),
+        ("Tôi sinh ngày 02/03/1990, lương thử việc bằng bao nhiêu?", "answer", DAY),
+        ("Theo Bộ luật Lao động năm 2019 lương thử việc bằng bao nhiêu?", "answer", DAY),
+    ],
+)
+def test_written_date_is_never_replaced_by_today(text, action, day):
+    plan = ModelRouter(Model(), rules=RULES).route(text, DAY)
+    assert (plan.action, plan.applicable_date) == (action, day)
+
+
+OVERTIME = "Lương giờ 40k, tôi làm thêm 2 giờ ngày thường được bao nhiêu?"
+BONUS = "Lương giờ 40k, tôi làm thêm 2 giờ ngày thường, cộng thêm 500k được bao nhiêu?"
+
+
+@pytest.mark.parametrize(
+    "turns,reason",
+    [
+        ((OVERTIME, "Vợ tôi làm ban ngày"), "calculation_several_people"),
+        ((OVERTIME, "Đồng nghiệp làm ban ngày"), "calculation_several_people"),
+        ((OVERTIME, "Chị Lan làm ban ngày"), "calculation_several_people"),
+        ((OVERTIME, "Người yêu tôi làm ban ngày"), "calculation_several_people"),
+        ((OVERTIME, "Ban ngày, công ty đã trả một nửa"), "calculation_already_paid"),
+        ((OVERTIME, "Ban ngày, cộng thêm 500k"), "calculation_unread_number"),
+        # The same value as the wage is still a separate sum.
+        ((OVERTIME, "Ban ngày, thêm phụ cấp 40k"), "calculation_unread_number"),
+        ((BONUS.replace("500k", "40k"), "Ban ngày"), "calculation_unread_number"),
+        ((BONUS, "Ban ngày"), "calculation_unread_number"),
+    ],
+)
+def test_later_message_is_checked_like_the_question(turns, reason):
+    *_, last = talk(Model("tinh_lam_them"), *turns)
+    assert (last.decision.action, last.decision.reason) == ("clarify", reason)
+    assert last.state.facts.night is None
+    assert CALCULATION_CASES[reason] in clarify_reply(reason, last.decision.missing_facts)
+
+
+@pytest.mark.parametrize(
+    "turns,facts",
+    [
+        ((OVERTIME, "Vợ tôi làm ban ngày", "Tôi làm ban ngày"), dict(hours=2, night=False)),
+        ((OVERTIME, "Dạ em làm ban ngày ạ"), dict(night=False)),
+        ((OVERTIME, "Công ty cho tôi làm ban ngày"), dict(night=False)),
+        ((BONUS, "Ban ngày", "Lương giờ 40.000 đồng, tôi làm 2 giờ, ngày thường, ban ngày"), dict(hours=2, night=False)),
+        (("Tôi làm thêm 2 giờ ngày thường, 40k, được bao nhiêu?", "40k một giờ, ban ngày"), dict(hourly_wage=40000)),
+        ((OVERTIME, "Ban ngày", "Sửa lương giờ thành 50k"), dict(hourly_wage=50000, hours=2)),
+        (("Lương giờ 40k, tôi làm thêm 2 giờ ban đêm ngày thường được bao nhiêu?", "Không"), dict(night=True, prior_daytime_overtime=False)),
+    ],
+)
+def test_calculation_can_still_be_completed(turns, facts):
+    *_, last = talk(Model("tinh_lam_them"), *turns)
+    assert last.decision.action == "calculate"
+    assert {k: getattr(last.decision.facts, k) for k in facts} == facts
+
+
+def test_new_topic_is_not_added_to_a_waiting_calculation():
+    *_, last = talk(Model("tinh_lam_them"), OVERTIME, "Tôi muốn nghỉ việc")
+    assert last.decision.calculation is None and "làm thêm" not in last.state.intent
+
+
+def test_fact_about_someone_else_keeps_its_owner():
+    *_, last = talk(Model("luong_toi_thieu"), "Lương tối thiểu của tôi là bao nhiêu?", "Vợ tôi ở vùng 2")
+    assert "Vợ tôi" in last.decision.query.original_query
+
+
+@pytest.mark.parametrize("text,stale", [("Tôi đóng được 40 tháng", True), ("Lương thử việc thấp nhất là bao nhiêu?", False)])
+def test_reply_is_not_moved_to_a_newer_question(text, stale):
+    waiting, go = Event(), Event()
+
+    class Slow(Model):
+        def __call__(self, messages, grammar, max_tokens):
+            if text in messages[-1]["content"]:
+                waiting.set()
+                assert go.wait(10)
+            return super().__call__(messages, grammar, max_tokens)
+
+    sessions = Conversations(router=ModelRouter(Slow("so_thang_that_nghiep"), rules=RULES))
+    key = sessions.open("a")
+    sessions.turn("a", key, "Tôi được hưởng trợ cấp thất nghiệp mấy tháng?", DAY)
+    result = []
+
+    def late():
+        try:
+            result.append(sessions.turn("a", key, text, DAY))
+        except StaleTurn as problem:
+            result.append(problem)
+
+    worker = Thread(target=late)
+    worker.start()
+    assert waiting.wait(10)
+    newer = sessions.turn("a", key, "Tôi được nghỉ ốm tối đa mấy ngày?", DAY)
+    go.set()
+    worker.join(10)
+    assert isinstance(result[0], StaleTurn) == stale
+    if stale:
+        assert sessions.state("a", key) == newer.state
+    else:
+        assert "nghỉ ốm" not in result[0].state.intent

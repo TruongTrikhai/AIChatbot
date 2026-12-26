@@ -15,6 +15,14 @@ GOOD = [
     ("annual_leave", "Làm cả năm, việc bình thường, chưa đủ 5 năm. Mấy ngày phép?", (12, "normal", 0)),
     ("severance", "Đủ điều kiện hưởng, 1 năm 7 tháng chưa đóng BHTN, lương bình quân 6 tháng cuối là 6,5 triệu", (True, 19, 6500000)),
     ("severance", "Hợp đồng hết hạn, thời gian không tham gia bảo hiểm thất nghiệp là hai năm, bình quân 6 tháng lương 10 triệu đồng", (True, 24, 10000000)),
+    ("severance", "Hết hạn hợp đồng, làm 7 năm, trong đó đóng BHTN 4 năm, lương bình quân 6 tháng 9 triệu.", (True, 36, 9000000)),
+    ("severance", "Hết hạn hợp đồng, hai mươi bốn năm chưa đóng BHTN, lương trung bình 6 tháng cuối 9 củ", (True, 288, 9000000)),
+    ("severance", "Hết hạn hợp đồng, 3 năm chưa đóng BHTN, lương bình quân 6 tháng cuối 10tr5/tháng, chưa được trả trợ cấp.", (True, 36, 10500000)),
+    ("severance", "Tôi và công ty thỏa thuận chấm dứt, không ký tiếp, 3 năm chưa đóng BHTN, lương bình quân 6 tháng 9 triệu", (True, 36, 9000000)),
+    ("overtime", "Luong gio 40k, lam them 2 gio 30 phut ban ngay ngay thuong.", (40000, "2.5", "ordinary", False, None)),
+    ("overtime", "Chồng tôi lương giờ 40 nghìn, làm thêm mười hai tiếng ban ngày, ngày nghỉ tuần", (40000, 12, "weekly_rest", False, None)),
+    ("annual_leave", "Tôi làm đủ năm, việc bình thường, thâm niên hai mươi lăm năm, không bị khuyết tật", (12, "normal", 25)),
+    ("annual_leave", "Tôi làm đủ năm, không làm công việc đặc biệt nặng nhọc, chỉ nặng nhọc, thâm niên 4 năm 11 tháng", (12, "hazardous", 4)),
 ]
 FIELDS = dict(
     overtime=("hourly_wage", "hours", "day_type", "night", "prior_daytime_overtime"),
@@ -57,9 +65,32 @@ BAD = [
     ("annual_leave", "Tôi làm đủ năm, việc bình thường, thâm niên 6 năm, còn bao nhiêu ngày phép nếu đã nghỉ mấy hôm?"),
     ("severance", "Bị sa thải, 3 năm chưa đóng BHTN, lương bình quân 6 tháng 9 triệu."),
     ("severance", "Nghỉ không đúng luật, 3 năm chưa đóng BHTN, lương bình quân 6 tháng 9 triệu."),
-    ("severance", "Hết hạn hợp đồng, làm 7 năm, trong đó đóng BHTN 4 năm, lương bình quân 6 tháng 9 triệu."),
     ("severance", "Hết hạn hợp đồng, 3 năm chưa đóng BHTN, lương cơ bản 9 triệu."),
     ("severance", "Hết hạn hợp đồng, 8 tháng chưa đóng BHTN, lương bình quân 6 tháng 9 triệu."),
+    # Confirmed wrong amounts, most of them found by Codex.
+    ("overtime", "Lương giờ 40k, OT 2 tiếng kém mười phút ban ngày ngày thường."),
+    ("overtime", "Lương giờ 40k, làm thêm 2 giờ ban ngày ngày thường cho tôi và vợ, tính tổng tiền cả hai."),
+    ("overtime", "Lương giờ 40k, làm thêm 2 giờ ban ngày ngày thường ngày 10/12/2026 và ngày 11/12/2026."),
+    ("overtime", "Lương giờ 40k, làm thêm 2 giờ ban ngày ngày thường, công ty đã thanh toán một nửa, còn thiếu bao nhiêu?"),
+    ("overtime", "Lương giờ 40k, làm thêm 2 tiếng ban ngày ngày lễ, hôm đó là lễ Giáng sinh."),
+    ("overtime", "Lương giờ 40k, làm thêm 2 giờ ban ngày ngày thường, mức này đã gồm hệ số làm thêm."),
+    ("overtime", "Lương giờ 40k, làm thêm 2 giờ ban ngày ngày thường ngày 10/12/2020."),
+    ("overtime", "Lương giờ 40k, làm thêm 2 giờ ban đêm ngày thường. Vợ tôi đã làm thêm ban ngày."),
+    ("overtime", "Lương giờ 40k, làm thêm 2 giờ ban đêm ngày thường. Tuần trước ban ngày tôi đã làm thêm."),
+    ("annual_leave", "Tôi làm đủ năm, việc bình thường, thâm niên 6 năm, đã nghỉ năm ngày phép."),
+    ("annual_leave", "Tôi làm đủ năm, việc bình thường, thâm niên 6 năm. Con tôi chưa thành niên."),
+    ("annual_leave", "Năm nay tôi làm 6 tháng, nghỉ thai sản 6 tháng, việc bình thường, thâm niên 6 năm."),
+    ("annual_leave", "Tôi làm đủ năm, việc không độc hại nhưng nặng nhọc, thâm niên 6 năm."),
+    ("severance", "Hết hạn hợp đồng, 3 năm chưa đóng BHTN, lương bình quân 6 tháng cuối 9 triệu, đã được trả trợ cấp thôi việc đầy đủ."),
+    ("severance", "Hết hạn hợp đồng, 3 năm chưa đóng BHTN, lương bình quân 6 tháng đầu 9 triệu."),
+    ("severance", "Hết hạn hợp đồng, 3 năm chưa đóng BHTN, lương bình quân 6 tháng cuối 9 triệu/ngày."),
+    ("severance", "Hết hạn hợp đồng, chưa đóng BHTN hai đợt là 3 năm và 3 năm, lương bình quân 6 tháng cuối 9 triệu."),
+    ("severance", "Hết hạn hợp đồng nhưng công ty ký tiếp, 3 năm chưa đóng BHTN, lương bình quân 6 tháng 9 triệu."),
+    ("overtime", "Lương giờ của sếp 90k, của tôi thấp hơn, tôi làm thêm 2 giờ ban ngày ngày thường."),
+    ("annual_leave", "Tôi làm đủ năm, việc bình thường, làm 12 năm nhưng qua hai công ty con."),
+    ("severance", "Hết hạn hợp đồng, 3 năm chưa đóng BHTN, lương bình quân 6 tháng cuối 9 triệu chưa gồm phụ cấp."),
+    ("severance", "Hết hạn hợp đồng, 3 năm chưa đóng BHTN vì là thời gian học nghề, lương bình quân 6 tháng 9 triệu."),
+    ("severance", "Hết hạn hợp đồng, 3 năm chưa đóng BHTN, lương bình quân cả công ty 9 triệu."),
     ("severance", "Nghỉ hưu đúng luật, 3 năm chưa đóng BHTN, lương bình quân 6 tháng 9 triệu."),
 ]
 
@@ -74,3 +105,17 @@ def test_refuses_unclear_inputs(kind, question):
 def test_unknown_kind_is_rejected():
     with pytest.raises(ValueError):
         calc_inputs.read("Tính lương hưu", "pension")
+
+
+@pytest.mark.parametrize("paid", [
+    "đã nhận lương làm thêm một nửa", "đã trả lương tăng ca đầy đủ", "đã nhận lương của ca này",
+    "công ty thanh toán được một nửa tiền tăng ca", "sếp đưa trước một nửa rồi",
+])
+def test_paid_overtime_wage_is_not_an_ordinary_salary(paid):
+    text = f"Lương giờ 40k, tôi làm thêm 2 giờ ban ngày ngày thường, {paid}, được bao nhiêu?"
+    assert calc_inputs.read(text, "overtime").doubt == "already paid"
+
+
+def test_ordinary_salary_does_not_block_the_overtime_amount():
+    text = "Lương giờ 40k, tôi làm thêm 2 giờ ban ngày ngày thường, đã trả lương tháng này, tiền làm thêm bao nhiêu?"
+    assert calc_inputs.read(text, "overtime").ready

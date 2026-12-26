@@ -1,0 +1,218 @@
+"""Free-text answers written by a larger model from whole clauses.
+
+The passages, prompt and model settings are those of the locked comparison in
+docs/pre_d34.md. The model needs about 10 GB of GPU memory, so `HttpWriter` sends the
+request to a rented GPU. `Baseline` quotes one passage as before when no usable answer comes
+back. Nothing here proves that a written answer is correct.
+"""
+
+from dataclasses import dataclass
+import http.client
+import json
+import re
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from src.rag.answer_context import Library, place
+from src.rag.query_rewriter import rewrite
+from src.rag.verifier import Identifier, StrictModel
+
+BUDGET, WHOLE = 1800, 450
+POOL, SEEDS, SEED_BUDGET, EXPANSION_BUDGET = 25, 5, 1200, 1200
+CONTEXT, MAX_NEW = 8192, 3000
+RULES = """Bạn trả lời câu hỏi về pháp luật lao động, bảo hiểm xã hội và việc làm Việt Nam. Chỉ dùng các trích đoạn luật được cung cấp, chúng đang có hiệu lực vào thời điểm được hỏi.
+- Chọn khoản, điểm đúng với người và hoàn cảnh trong câu hỏi. Bỏ qua trích đoạn nói về đối tượng hoặc việc khác.
+- Trả lời thẳng câu hỏi trước: có hay không, bao nhiêu, ai, bao lâu. Sau đó nêu điều kiện và ngoại lệ có trong trích đoạn.
+- Câu hỏi có nhiều ý thì trả lời đủ từng ý.
+- Giữ đúng con số, tỷ lệ, thời hạn và chữ "ít nhất", "tối đa", "không quá" như trong trích đoạn.
+- Không thêm điều trích đoạn không nói. Không nêu ngày hiệu lực nếu không được hỏi. Ý nào không có căn cứ trong trích đoạn thì nói rõ là chưa có căn cứ.
+"""
+DIRECT = RULES + "Viết tiếng Việt, tối đa 90 từ, chỉ viết câu trả lời."
+
+
+def renderer(system):
+    def render(record):
+        text = (
+            f"Trích đoạn luật:\n{record['can_cu']}\n\n"
+            f"Ngày hỏi: {record['ngay_hoi']}\nCâu hỏi: {record['cau_hoi']}"
+        )
+        return [dict(role="system", content=system), dict(role="user", content=text)]
+
+    return render
+
+
+class Source(StrictModel):
+    """One article shown to the model."""
+
+    article: str
+    doc_number: Identifier
+    version_ids: tuple[Identifier, ...]
+    source_url: str
+
+
+class Written(StrictModel):
+    text: str
+    sources: tuple[Source, ...]
+
+
+@dataclass(frozen=True)
+class Reply:
+    text: str
+    truncated: bool = False
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *_):
+        return None  # The key must not follow a redirect to another host.
+
+
+class HttpWriter:
+    """Qwen3-14B behind llama-server. The question and passages leave this computer."""
+
+    def __init__(self, url, key, *, timeout=180, seed=20261217):
+        parts = urlsplit(url)
+        local = parts.hostname in {"127.0.0.1", "localhost", "::1"}
+        if parts.scheme != "https" and not (parts.scheme == "http" and local):
+            raise ValueError("A remote generator needs https")
+        if not key:
+            raise ValueError("A generator key is required")
+        self.url, self.key = url.rstrip("/") + "/v1/chat/completions", key
+        self.timeout, self.seed = timeout, seed
+        self.open = build_opener(_NoRedirect).open
+
+    def __call__(self, messages):
+        body = dict(
+            messages=messages, temperature=0, seed=self.seed, max_tokens=MAX_NEW,
+            chat_template_kwargs=dict(enable_thinking=True),
+        )
+        request = Request(
+            self.url, data=json.dumps(body).encode(),
+            headers={"Content-Type": "application/json", "Authorization": "Bearer " + self.key},
+        )
+        try:
+            with self.open(request, timeout=self.timeout) as stream:
+                choice = json.load(stream)["choices"][0]
+            return Reply(choice["message"]["content"].strip(), choice["finish_reason"] != "stop")
+        except (http.client.HTTPException, ValueError, LookupError, TypeError, AttributeError) as e:
+            raise OSError("Unreadable generator reply") from e
+
+
+def _question(plan, dialogue):
+    """The user's words, with facts from earlier turns but without added search terms."""
+    text = plan.query.original_query
+    if not dialogue:
+        return text
+    return text + plan.query.rewritten_query.removeprefix(rewrite(text).rewritten_query)
+
+
+def _ranked(plan, hits, expander):
+    """Best passages, then their parents and references, then the other candidates."""
+    seeds, used = hits[:SEEDS], 0
+    while used < len(seeds) and expander.count(
+        "\n\n".join(h.chunk["embedding_text"] for h in seeds[: used + 1])
+    ) <= SEED_BUDGET:
+        used += 1
+    extra = expander.expand(
+        seeds[:used], plan.applicable_date, parents=True, references=True,
+        budget=EXPANSION_BUDGET, max_hops=1, **plan.filters,
+    )
+    first = [h.chunk["chunk_id"] for h in seeds[:used]] + [c["chunk_id"] for c in extra.chunks]
+    return list(dict.fromkeys(first + [h.chunk["chunk_id"] for h in hits]))
+
+
+def _usable(row, docs, plan, manifest):
+    doc = docs.get(row["doc_number"])
+    return (
+        doc is not None
+        and doc.official_source_url == row["source_url"]
+        and doc.last_verified_at.isoformat() == row["last_verified_at"]
+        and not doc.is_stale(plan.timing.query_date, manifest.stale_after_days)
+    )
+
+
+class AnswerWriter:
+    def __init__(self, store, expander, manifest, write):
+        self.store, self.expander, self.manifest, self.write = store, expander, manifest, write
+        self.library = Library(store.chunks)
+
+    def evidence(self, plan, hits, question):
+        """Chunk ids to show, or none when a shown source is stale or does not match."""
+        when, chunks = plan.applicable_date, self.store.chunks
+        if any(chunks.get(h.chunk["chunk_id"]) != h.chunk for h in hits):
+            return []
+        docs = {d.doc_number: d for d in self.manifest.get_effective_documents(when)}
+        ranked = _ranked(plan, hits, self.expander)
+        if plan.excluded_topics:
+            ranked = [
+                c for c in ranked
+                if (doc := docs.get(chunks[c]["doc_number"])) and set(plan.topics) & set(doc.topics)
+            ]
+        ids = self.library.select(ranked, question, when, self.expander.count, BUDGET, WHOLE)
+        return ids if all(_usable(chunks[c], docs, plan, self.manifest) for c in ids) else []
+
+    def run(self, plan, hits, *, dialogue=False):
+        """A written answer or None, and the reason."""
+        question = _question(plan, dialogue)
+        ids = self.evidence(plan, hits, question)
+        if not ids:
+            return None, "writer_no_evidence"
+        shown = self.library.render(ids)
+        messages = renderer(DIRECT)(
+            dict(can_cu=shown, ngay_hoi=str(plan.timing.query_date), cau_hoi=question)
+        )
+        if self.expander.count("".join(m["content"] for m in messages)) > CONTEXT - MAX_NEW - 200:
+            return None, "writer_context_budget"
+        try:
+            reply = self.write(messages)
+        except OSError:
+            return None, "writer_unavailable"
+        reason = problem(reply, shown, question)
+        if reason:
+            return None, reason
+        text = reply.text.strip()
+        return Written(text=text, sources=self.sources(ids, text)), "written_answer"
+
+    def sources(self, ids, text):
+        """Every article shown, closest to the answer first. This is not a proof of support."""
+        groups = {}
+        for cid in ids:
+            row = self.store.chunks[cid]
+            groups.setdefault(place(row)[0], []).append(row)
+        named, words = _articles(text), _pairs(text)
+        ranked = []
+        for rows in groups.values():
+            head, _, body = self.library.render([r["chunk_id"] for r in rows]).partition("]\n")
+            source = Source(
+                article=head[1:],
+                doc_number=rows[0]["doc_number"],
+                version_ids=tuple(dict.fromkeys(r["version_id"] for r in rows)),
+                source_url=rows[0]["source_url"],
+            )
+            ranked.append((bool(named & _articles(head)), len(words & _pairs(body)), source))
+        ranked.sort(key=lambda item: item[:2], reverse=True)
+        return tuple(source for *_, source in ranked)
+
+
+ARTICLE = re.compile(r"\bđiều (\d+[a-zđ]?)\b", re.I)
+
+
+def _articles(text):
+    return {a.lower() for a in ARTICLE.findall(text)}
+
+
+def _pairs(text):
+    words = re.findall(r"\w+", text.lower())
+    return set(zip(words, words[1:]))
+
+
+def problem(reply, shown, question):
+    """Faults that code can see. A wrong reading of the law is not one of them."""
+    if not reply.text.strip():
+        return "writer_empty"
+    if reply.truncated:
+        return "writer_truncated"
+    if re.search(r"[\u3040-\u30ff\u3400-\u9fff]", reply.text):
+        return "writer_other_language"
+    if _articles(reply.text) - _articles(shown + "\n" + question):
+        return "writer_unknown_article"
+    return ""

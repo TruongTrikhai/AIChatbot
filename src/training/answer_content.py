@@ -12,23 +12,20 @@ import json
 from pathlib import Path
 import random
 
-from src.training import answer_context, colab_run, dev_generate as gen, router_e2e as e2e
+from src.rag import answer_context
+from src.rag.answer_writer import BUDGET, DIRECT, RULES, WHOLE, renderer
+from src.training import colab_run, dev_generate as gen, router_e2e as e2e
 from src.training import router_checklist as checklist, router_llm as base
 from src.training.teacher_pilot import freeze as save, read
 
 ROOT = base.ROOT / "answer"
 CASES = Path("configs/answer_fresh.tsv")
 LOCK = "cacc7cff28cca60fd74e2d046c6b22b1750c258e2b91d3d168c0c5c9c27f1183"
-BUDGET, WHOLE = 1800, 450
+# A second file, locked before any larger model was tried.
+FINAL = Path("configs/answer_confirm.tsv")
+FINAL_LOCK = "d822b1e7451a3e0c79657ff19e9bfc3b5b1c25f7660392526ba8e2b1f3b96e4d"
+ADOPT = "more complete answers than the current step, exact paired p < 0.05, no more wrong answers"
 MAX_NEW = 420
-RULES = """Bạn trả lời câu hỏi về pháp luật lao động, bảo hiểm xã hội và việc làm Việt Nam. Chỉ dùng các trích đoạn luật được cung cấp, chúng đang có hiệu lực vào thời điểm được hỏi.
-- Chọn khoản, điểm đúng với người và hoàn cảnh trong câu hỏi. Bỏ qua trích đoạn nói về đối tượng hoặc việc khác.
-- Trả lời thẳng câu hỏi trước: có hay không, bao nhiêu, ai, bao lâu. Sau đó nêu điều kiện và ngoại lệ có trong trích đoạn.
-- Câu hỏi có nhiều ý thì trả lời đủ từng ý.
-- Giữ đúng con số, tỷ lệ, thời hạn và chữ "ít nhất", "tối đa", "không quá" như trong trích đoạn.
-- Không thêm điều trích đoạn không nói. Không nêu ngày hiệu lực nếu không được hỏi. Ý nào không có căn cứ trong trích đoạn thì nói rõ là chưa có căn cứ.
-"""
-DIRECT = RULES + "Viết tiếng Việt, tối đa 90 từ, chỉ viết câu trả lời."
 QUOTE = RULES + """Viết đúng hai phần:
 Căn cứ: chép nguyên văn những câu trong trích đoạn quyết định câu trả lời, kèm số điều, khoản, điểm.
 Trả lời: câu trả lời bằng tiếng Việt, tối đa 90 từ, chỉ dựa vào phần căn cứ vừa chép."""
@@ -37,16 +34,17 @@ ARMS = {
     "quote": (QUOTE, 'root ::= "Căn cứ: " [^\\n] [^\\x00]* "\\nTrả lời: " [^\\n] [^\\x00]*'),
 }
 
-
-def renderer(system):
-    def render(record):
-        text = (
-            f"Trích đoạn luật:\n{record['can_cu']}\n\n"
-            f"Ngày hỏi: {record['ngay_hoi']}\nCâu hỏi: {record['cau_hoi']}"
-        )
-        return [dict(role="system", content=system), dict(role="user", content=text)]
-
-    return render
+# Larger generators, tried on Dev and on the locked questions that were already used.
+TRIALS = {
+    "qwen2.5-14b": dict(
+        q25_direct=("direct", {}),
+        q25_quote=("quote", {}),
+    ),
+    "qwen3-14b": dict(
+        q3_direct=("direct", dict(context=8192, parallel=4, thinking=False)),
+        q3_think=("direct", dict(context=8192, parallel=4, thinking=True, max_new=3000)),
+    ),
+}
 
 
 def contexts(rows, ranked, store):
@@ -66,11 +64,11 @@ def contexts(rows, ranked, store):
     return records
 
 
-def request(records, arm, folder):
+def request(records, arm, folder, **model):
     system, grammar = ARMS[arm]
     return colab_run.request(
-        records, folder, render=renderer(system), system=system, max_new=MAX_NEW,
-        grammar=grammar, retrieval="whole-clauses",
+        records, folder, render=renderer(system), system=system, grammar=grammar,
+        retrieval="whole-clauses", **(dict(max_new=MAX_NEW) | model),
     )
 
 
@@ -118,9 +116,19 @@ def develop(_):
     colab_run.run([request(records, a, ROOT / "dev_colab" / a) for a in ARMS], ROOT / "colab_dev")
 
 
-def load():
-    raw = CASES.read_bytes().replace(b"\r\n", b"\n")
-    if sha256(raw).hexdigest() != LOCK:
+def trial(larger):
+    """One larger model on the 89 Dev and 42 used questions, with unchanged evidence."""
+    records = dev_records() + read(ROOT / "confirm" / "records.json")["new"]
+    sets = [
+        request(records, arm, ROOT / "trial" / name, larger=larger, **options)
+        for name, (arm, options) in TRIALS[larger].items()
+    ]
+    colab_run.run(sets, ROOT / ("colab_" + larger), minutes=90)
+
+
+def load(path=CASES, lock=LOCK):
+    raw = path.read_bytes().replace(b"\r\n", b"\n")
+    if sha256(raw).hexdigest() != lock:
         raise ValueError("Locked questions changed")
     return list(csv.DictReader(raw.decode("utf8").splitlines(), delimiter="\t"))
 
@@ -128,7 +136,11 @@ def load():
 def fingerprint(arm):
     parts = [ARMS[arm][0], str(ARMS[arm][1]), str((BUDGET, WHOLE, MAX_NEW))]
     parts += [inspect.getsource(f) for f in (renderer, contexts, split)]
-    parts.append(Path(answer_context.__file__).read_text("utf8"))
+    # The module moved to src/rag after the freeze. Only this import line changed.
+    parts.append(Path(answer_context.__file__).read_text("utf8").replace(
+        "from src.rag.evidence import _active as active",
+        "from src.utils.full_generation_d25 import active",
+    ))
     return sha256("\n".join(parts).encode()).hexdigest()
 
 
@@ -137,20 +149,18 @@ def freeze(arm):
     print(fingerprint(arm))
 
 
-def confirm(arm):
-    """Old and new answer steps on the same locked questions, reranked passages and date."""
+def _locked(questions, folder):
+    """Evidence for the old and the new step on the same questions, passages and date."""
     from src.rag.vector_store import VectorStore
     from src.training.router_fresh import AS_OF
     from src.utils import full_generation_d25 as d25
 
-    if read(ROOT / "frozen.json") != dict(arm=arm, answer=fingerprint(arm)):
-        raise ValueError("Answer step changed after freeze")
     rows = [
         dict(sample_id=f"answer-{i:02}", query_text=r["question"], query_date=str(AS_OF),
              applicable_date=str(AS_OF))
-        for i, r in enumerate(load())
+        for i, r in enumerate(questions)
     ]
-    e2e.ROOT = folder = ROOT / "confirm"
+    e2e.ROOT = folder
     folder.mkdir(parents=True, exist_ok=True)
     if not (folder / "records.json").exists():
         with VectorStore() as store:
@@ -166,7 +176,45 @@ def confirm(arm):
         records["old"], folder / "old", render=gen.messages, system=gen.SYSTEM,
         max_new=gen.MAX_NEW, grammar=e2e.GRAMMAR, retrieval="E6-best-router",
     )
+    return records, old
+
+
+def confirm(arm):
+    """Old and new answer steps on the first locked file."""
+    if read(ROOT / "frozen.json") != dict(arm=arm, answer=fingerprint(arm)):
+        raise ValueError("Answer step changed after freeze")
+    folder = ROOT / "confirm"
+    records, old = _locked(load(), folder)
     colab_run.run([old, request(records["new"], arm, folder / "new")], ROOT / "colab_confirm")
+
+
+def _choice(name):
+    """A larger-model arm, with everything that decides its answers."""
+    larger = next(k for k, arms in TRIALS.items() if name in arms)
+    arm, options = TRIALS[larger][name]
+    frozen = dict(name=name, answer=fingerprint(arm), options=options, model=colab_run.LARGER[larger],
+                  adopt=ADOPT)
+    return larger, arm, options, frozen
+
+
+def freeze_final(name):
+    if (ROOT / "final" / "records.json").exists():
+        raise ValueError("The locked file was already used")
+    (ROOT / "final").mkdir(parents=True, exist_ok=True)
+    save(ROOT / "final" / "frozen.json", _choice(name)[-1])
+
+
+def final(name, gpu=None):
+    """The chosen larger model and the current step on the second locked file, once."""
+    larger, arm, options, frozen = _choice(name)
+    folder = ROOT / "final"
+    if read(folder / "frozen.json") != frozen:
+        raise ValueError("Answer step changed after freeze")
+    records, old = _locked(load(FINAL, FINAL_LOCK), folder)
+    # One model per session.
+    new = request(records["new"], arm, folder / "new", larger=larger, gpu=gpu, **options)
+    colab_run.run([new], ROOT / "colab_final_new", minutes=90)
+    colab_run.run([old], ROOT / "colab_final_old")
 
 
 def shuffled(pairs, seed=20261226):
@@ -195,6 +243,38 @@ def packet():
         for label, (text, cut) in zip("ab", pair, strict=True):
             print(f" {label}{'(CUT)' if cut else ''}: {' '.join(text.split())}")
     save(folder / "key.json", key)
+
+
+def _final_result():
+    """The second locked file, and the same answers behind the model router in `Baseline`."""
+    from collections import Counter
+    from math import comb
+
+    from src.training.router_fresh import wilson
+
+    folder = ROOT / "final"
+    marks, frozen = read(folder / "marks.json")["marks"], read(folder / "frozen.json")
+    result = dict(questions=FINAL_LOCK, answer_step=frozen["answer"], model=frozen["model"]["model"], adopt=ADOPT)
+    for arm, each in marks.items():
+        good = sum(m == "A" for m in each.values())
+        result[arm] = dict(
+            correct=good, n=len(each), ci95=wilson(good, len(each)), marks=dict(Counter(each.values()))
+        )
+    pairs = Counter((marks["old"][q] == "A", marks["new"][q] == "A") for q in marks["old"])
+    gained, lost = pairs[False, True], pairs[True, False]
+    n = gained + lost
+    result |= dict(
+        only_new_correct=gained, only_old_correct=lost,
+        exact_p=round(min(1, 2 * sum(comb(n, k) for k in range(min(gained, lost) + 1)) / 2**n), 4),
+    )
+    # The questions had already been used when the router read them.
+    chain = read(folder / "chain.json")
+    result["with_router"] = dict(
+        actions=dict(Counter(r["action"] for r in chain)),
+        **{arm: dict(Counter(marks[arm][f"q{i}"] for i, r in enumerate(chain) if r["action"] == "answer"))
+           for arm in marks},
+    )
+    return result
 
 
 def report():
@@ -239,14 +319,22 @@ def report():
     pairs = Counter((locked["old"][i] == "A", locked["new"][i] == "A") for i in locked["old"])
     result["confirm"]["only_new_correct"] = pairs[False, True]
     result["confirm"]["only_old_correct"] = pairs[True, False]
+    result["trial_used_questions"] = {
+        arm: dict(Counter(each.values())) for arm, each in read(ROOT / "trial" / "marks.json")["marks"].items()
+    }
+    result["final"] = _final_result()
     Path("docs/answers_pre_d34.json").write_text(json.dumps(result, indent=1) + "\n", "utf8")
-    print({a: v["success"] for a, v in result["dev"].items()}, result["confirm"])
+    print({a: v["success"] for a, v in result["dev"].items()}, result["confirm"], result["final"])
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("step", choices=("develop", "freeze", "confirm", "packet", "report"))
+    cli.add_argument("step", choices=(
+        "develop", "freeze", "confirm", "packet", "report", "trial", "freeze_final", "final"))
     cli.add_argument("--arm", choices=tuple(ARMS), default="direct")
+    cli.add_argument("--larger", choices=tuple(TRIALS))
+    cli.add_argument("--name", choices=[n for arms in TRIALS.values() for n in arms])
+    cli.add_argument("--gpu", choices=("T4", "L4", "G4", "A100"), help="default: by model size")
     args = cli.parse_args()
-    arguments = () if args.step in ("packet", "report") else (args.arm,)
-    globals()[args.step](*arguments)
+    given = dict(packet=(), report=(), trial=(args.larger,), freeze_final=(args.name,), final=(args.name, args.gpu))
+    globals()[args.step](*given.get(args.step, (args.arm,)))

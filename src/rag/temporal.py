@@ -12,8 +12,8 @@ from src.rag.bm25 import DOCUMENT
 from src.rag.query_rewriter import FULL_DATE, normalize
 
 DAY = timedelta(days=1)
-RELATIVE = {"hôm nay": 0, "hôm qua": -1, "ngày mai": 1}
-TOKEN = re.compile(FULL_DATE.pattern + r"|\b(?:hôm nay|hôm qua|ngày mai)\b")
+RELATIVE = {"hôm nay": 0, "hôm qua": -1, "hôm kia": -2, "ngày mai": 1}
+TOKEN = re.compile(FULL_DATE.pattern + r"|\b(?:hôm nay|hôm qua|hôm kia|ngày mai)\b")
 PARTIAL = re.compile(
     r"\b(?:hồi trước|trước đây|cách đây|năm trước|ngày trước|ngày xưa|"
     r"(?<!hằng )(?<!mỗi )tháng trước|"

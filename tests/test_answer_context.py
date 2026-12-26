@@ -2,8 +2,8 @@ from datetime import date
 
 import pytest
 
+from src.rag.answer_context import Library
 from src.training import answer_content, calc_fresh
-from src.training.answer_context import Library
 
 DAY = date(2026, 12, 26)
 
@@ -77,10 +77,11 @@ class NoCalculator:
     ],
 )
 def test_settle_never_calculates_without_inputs(want, action, missing, expected):
+    from src.rag import calc_routing
     from src.rag.query_router import QueryRouter
 
     q = "Tính giúp tôi tiền làm thêm 3 giờ."
-    got, _ = calc_fresh.settle(q, want, action, DAY, DAY, QueryRouter().route(q, DAY), NoCalculator(), missing)
+    got, _ = calc_routing.settle(q, want, action, DAY, DAY, QueryRouter().route(q, DAY), NoCalculator(), missing)
     assert got == expected
 
 

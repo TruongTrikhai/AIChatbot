@@ -504,6 +504,33 @@
     "wrong_answers": {
       "before": 30,
       "after": 35
+    },
+    "integration_replay": {
+      "note": "Stored model replies replayed through Baseline after the calculation step was added. Used files, not new evidence.",
+      "fresh": [
+        117,
+        118
+      ],
+      "dev": [
+        115,
+        120
+      ],
+      "confirm1": [
+        91,
+        92
+      ],
+      "confirm2": [
+        91,
+        98
+      ],
+      "calculation_1": [
+        50,
+        50
+      ],
+      "calculation_2": [
+        49,
+        50
+      ]
     }
   }
 }

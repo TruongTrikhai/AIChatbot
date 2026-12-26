@@ -10,7 +10,7 @@ are already filtered by date and the model tended to repeat dates that nobody as
 import re
 
 from src.rag.query_rewriter import normalize
-from src.utils.full_generation_d25 import active
+from src.rag.evidence import _active as active
 
 PENALTY = {"283/2026/NĐ-CP", "12/2022/NĐ-CP"}
 FINE = re.compile(r"\bphạt\b|\bxử lý\b|\bchế tài\b|\bvi phạm hành chính\b")

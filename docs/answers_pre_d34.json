@@ -173,5 +173,96 @@
   },
   "only_new_correct": 5,
   "only_old_correct": 5
+ },
+ "trial_used_questions": {
+  "q25_7b_step": {
+   "A": 28,
+   "W": 10,
+   "P": 4
+  },
+  "q25_direct": {
+   "A": 33,
+   "P": 3,
+   "W": 5,
+   "H": 1
+  },
+  "q25_quote": {
+   "A": 34,
+   "P": 4,
+   "W": 4
+  },
+  "q3_direct": {
+   "A": 33,
+   "W": 4,
+   "H": 1,
+   "P": 3,
+   "Q": 1
+  },
+  "q3_think": {
+   "A": 36,
+   "H": 2,
+   "P": 1,
+   "W": 2,
+   "Q": 1
+  }
+ },
+ "final": {
+  "questions": "d822b1e7451a3e0c79657ff19e9bfc3b5b1c25f7660392526ba8e2b1f3b96e4d",
+  "answer_step": "2a0024947cde2b698c1f400d6d9c448615274a542a25f53a8e2b1af075cc0ca3",
+  "model": "Qwen/Qwen3-14B-GGUF",
+  "adopt": "more complete answers than the current step, exact paired p < 0.05, no more wrong answers",
+  "new": {
+   "correct": 48,
+   "n": 58,
+   "ci95": [
+    0.7109,
+    0.9036
+   ],
+   "marks": {
+    "A": 48,
+    "P": 1,
+    "W": 4,
+    "H": 4,
+    "Q": 1
+   }
+  },
+  "old": {
+   "correct": 35,
+   "n": 58,
+   "ci95": [
+    0.4749,
+    0.7191
+   ],
+   "marks": {
+    "A": 35,
+    "W": 18,
+    "H": 2,
+    "P": 3
+   }
+  },
+  "only_new_correct": 16,
+  "only_old_correct": 3,
+  "exact_p": 0.0044,
+  "with_router": {
+   "actions": {
+    "answer": 51,
+    "escalate": 4,
+    "abstain": 1,
+    "out_of_scope": 1,
+    "clarify": 1
+   },
+   "new": {
+    "A": 43,
+    "P": 1,
+    "W": 4,
+    "H": 3
+   },
+   "old": {
+    "A": 33,
+    "W": 15,
+    "H": 1,
+    "P": 2
+   }
+  }
  }
 }

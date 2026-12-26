@@ -8,7 +8,8 @@ import secrets
 from threading import Lock
 import time
 
-from src.rag import temporal
+from src.rag import calc_inputs, temporal
+from src.rag.calc_inputs import LABELS as INPUT_LABELS, OTHER_CASE
 from src.rag.query_rewriter import normalize
 from src.rag.query_router import Decision, DISPUTE, Facts, QueryRouter, RULES
 from src.rag.turn_facts import CORRECTION, EVENT, parse
@@ -107,6 +108,12 @@ ASK_LABELS = {
     "eligible": "bạn có đủ điều kiện hưởng trợ cấp thôi việc hay không",
     "net_months": "số tháng làm việc được tính trợ cấp thôi việc sau khi trừ thời gian đóng bảo hiểm thất nghiệp",
     "average_salary_6_months": "tiền lương bình quân 6 tháng liền kề trước khi thôi việc",
+    "relation": "quan hệ của bạn với người đó",
+    "birth_method": "sinh thường hay phẫu thuật và số con",
+    "insurance_wage": "mức lương làm căn cứ đóng bảo hiểm",
+} | {
+    k: INPUT_LABELS[k]
+    for k in ("hours", "day_type", "night", "prior_daytime_overtime")
 }
 
 
@@ -213,6 +220,14 @@ ABSTAIN_MESSAGES = {
     ),
 }
 
+# Why stated numbers cannot be put into the formula. Codes come from calc_inputs.OTHER_CASE.
+CALCULATION_CASES = {
+    "calculation_" + k.replace(" ", "_"): text for k, text in OTHER_CASE.items()
+} | {
+    "calculation_unclear": "Tôi chưa chắc đã hiểu đúng số liệu.",
+    "calculation_unread_number": "Tin nhắn có số liệu mà công thức của tôi chưa dùng đến.",
+}
+
 OUT_OF_SCOPE_REPLY = (
     "Câu hỏi này nằm ngoài phạm vi hỗ trợ về pháp luật lao động, bảo hiểm xã hội và việc làm. "
     "Bạn có thể hỏi tôi về hợp đồng lao động, tiền lương, làm thêm giờ, nghỉ phép, "
@@ -244,6 +259,9 @@ def abstain_reply(reason_code, scope_note=""):
 
 
 def clarify_reply(reason_code, missing_facts, scope_note=""):
+    if reason_code in CALCULATION_CASES:
+        labels = "; ".join(ASK_LABELS.get(k, "chi tiết hồ sơ") for k in missing_facts)
+        return f"{CALCULATION_CASES[reason_code]} Bạn nêu lại rõ giúp: {labels}."
     if reason_code == "missing_calculation_inputs" and missing_facts:
         return clarification(missing_facts)
     if reason_code in {
@@ -337,9 +355,34 @@ CONDITION = re.compile(r"^(?:còn nếu|với điều kiện|trừ khi|bổ sung
 NEW = re.compile(r"^(?:câu hỏi khác|vụ khác|trường hợp khác|chủ đề khác|đổi chủ đề|bỏ, hỏi)\b")
 
 
+ASKING = re.compile(
+    r"\?|\b(?:hỏi|cho biết|cho xem|trích|đọc|tra|bao nhiêu|bao lâu|mấy|thế nào|ra sao|được không|"
+    r"có phải|tại sao|vì sao|khi nào)\b"
+)
+
+
+def _adds_input(old, text):
+    """Whether a statement on a new topic still says something about the pending calculation."""
+    before, alone, both = (
+        calc_inputs.read(t, old.calculation)
+        for t in (old.intent, text, f"{old.intent.rstrip(' .?!')}. {text}")
+    )
+    return both != before or any(v is not None for v in vars(alone.facts).values())
+
+
+def _calculator_facts(text, kind):
+    if kind is None:
+        return {}
+    facts = calc_inputs.read(CORRECTION.sub(" ", normalize(text)), kind).facts
+    return {k: v for k, v in vars(facts).items() if v is not None}
+
+
 def _advance(router, old, text, today, updates, follow_up, changes):
+    """The next turn, and whether it was read as a reply to the previous one."""
     raw = normalize(text)
-    initial = router.route(text, today, change_dates=changes)
+    # Only the final question needs the model. Relations between turns use the rules.
+    rules = getattr(router, "rules", router)
+    initial = rules.route(text, today, change_dates=changes)
     parsed = parse(
         text,
         today,
@@ -368,6 +411,23 @@ def _advance(router, old, text, today, updates, follow_up, changes):
             or bool(parsed.ambiguous.intersection(old.missing_facts))
         )
     )
+    # A short statement after a question back answers it, also when it is not a typed fact.
+    # "Tôi tham gia BHTN được 3 năm" names the topic of the waiting question itself.
+    same_topic = re.search(r"\d", raw) and old.intent and set(initial.topics) <= set(
+        rules.route(old.intent, today, change_dates=changes).topics
+    )
+    supplement = (
+        bool(old.missing_facts)
+        and not old.unresolved
+        and (_adds_input(old, text) if old.calculation and initial.topics else not initial.topics or same_topic)
+        and not initial.exact_lookup
+        and not parsed.correct
+        and not parsed.ambiguous
+        and not set(parsed.changes).intersection(old.missing_facts)
+        and not ASKING.search(raw)
+        and len(raw.split()) <= 15
+    )
+    stated = _calculator_facts(text, old.calculation)
     related = (
         bool(old.intent)
         and not initial.excluded_domains
@@ -377,11 +437,12 @@ def _advance(router, old, text, today, updates, follow_up, changes):
             if follow_up is not None
             else (
                 document
+                or supplement
                 or fragment
                 or condition
                 or CONTINUE.search(raw)
                 or (updates and not initial.topics)
-                or (parsed.correct and not initial.topics)
+                or (parsed.correct and (stated or not initial.topics))
                 or (dispute and not initial.topics)
             )
         )
@@ -393,16 +454,30 @@ def _advance(router, old, text, today, updates, follow_up, changes):
         if old.intent:
             parsed = parse(text, today, Facts())
             intent = parsed.intent
+    elif supplement:
+        question = intent = f"{old.intent.rstrip(' .?!')}. {text}"
     elif document or dispute or condition:
         question = f"{old.intent} {text}"
         intent = f"{old.intent} {parsed.intent}"
     elif not initial.topics or fragment or parsed.correct or CONTINUE.search(raw):
         question = intent = old.intent
+        others = calc_inputs.OTHERS
+        if not old.calculation and others.search(raw) and not others.search(old.intent):
+            question = intent = f"{old.intent.rstrip(' .?!')}. {text}"  # keep whose fact it is
 
     if len(question) > 4096:
         raise ValueError("Combined question exceeds the turn limit")
     patch = parsed.changes | updates
     errors = set(parsed.ambiguous)
+    # The calculator's own reader knows more wordings ("40k một giờ", "ban đêm ngày thường").
+    if related and not supplement:
+        open_names = set(old.missing_facts) if not parsed.correct else set(stated)
+        patch = {k: v for k, v in stated.items() if k in open_names} | patch
+    elif not related and errors.intersection(RULES["overtime"]):
+        stated = _calculator_facts(text, "overtime")
+    settled = {k for k in errors if k in stated and k not in patch}
+    patch |= {k: stated[k] for k in settled}
+    errors -= settled
     for name, value in parsed.changes.items():
         if name in updates and updates[name] != value:
             errors.add(name)
@@ -441,11 +516,29 @@ def _advance(router, old, text, today, updates, follow_up, changes):
                 pending.difference_update(EVENT)
                 if not any(getattr(facts, k) for k in EVENT):
                     pending.add("event_date")
-    plan = router.route(question, today, facts=facts, change_dates=changes)
+    plan = router.route(question, today, facts=facts, change_dates=changes, confirmed=related)
     if plan.action in ("out_of_scope", "escalate"):
         state = ConversationState(revision=old.revision + 1)
-        return Turn(text, state, replace(plan, facts=Facts()))
-    if pending:
+        return Turn(text, state, replace(plan, facts=Facts())), related
+    doubt = None
+    if related and old.calculation and plan.calculation == old.calculation:
+        doubt = calc_inputs.follow_up(
+            old.intent, text, old.calculation, plan.facts, plan.action == "calculate", old.facts
+        )
+    if doubt:
+        # The message is not merged. The earlier question and its facts stay as they were.
+        case = "calculation_" + doubt.replace(" ", "_")
+        asked = RULES[old.calculation] if doubt == "unread number" else old.missing_facts
+        plan = replace(
+            plan,
+            action="clarify",
+            reason=case if case in CALCULATION_CASES else "calculation_unclear",
+            missing_facts=asked or RULES[old.calculation],
+            needs_evidence=False,
+            facts=old.facts,
+        )
+        intent, pending = old.intent, set(old.unresolved)
+    elif pending:
         plan = replace(
             plan,
             action="clarify",
@@ -466,7 +559,7 @@ def _advance(router, old, text, today, updates, follow_up, changes):
         tuple(sorted(pending)),
         plan.calculation,
     )
-    return Turn(text, state, plan)
+    return Turn(text, state, plan), related
 
 
 @dataclass
@@ -547,7 +640,7 @@ class Conversations:
         follow_up: bool | None = None,
         expected_revision: int | None = None,
     ) -> Turn:
-        """Apply a turn atomically. All retrieval and generation happen outside the lock."""
+        """Apply a turn atomically. All model calls, also in routing, happen outside the lock."""
         if (
             not isinstance(text, str)
             or not text.strip()
@@ -559,18 +652,26 @@ class Conversations:
             raise ValueError("Invalid follow-up flag")
         patch = {} if updates is None else dict(updates)
         Facts(**patch)
-        with self._lock:
-            row = self._get(owner, key)
+        while True:
+            with self._lock:
+                before = self._get(owner, key).state
             if expected_revision is not None and (
-                type(expected_revision) is not int or expected_revision != row.state.revision
+                type(expected_revision) is not int or expected_revision != before.revision
             ):
                 raise StaleTurn("Session has changed")
-            result = _advance(
-                self.router, row.state, text, query_date, patch, follow_up, self.change_dates
+            result, related = _advance(
+                self.router, before, text, query_date, patch, follow_up, self.change_dates
             )
-            row.state = result.state
-            row.expires = self._clock() + self._ttl
-            return result
+            with self._lock:
+                row = self._get(owner, key)
+                if row.state is not before:
+                    if related or expected_revision is not None:
+                        raise StaleTurn("Session has changed")
+                    follow_up = False  # a separate question stays separate from the newer one
+                    continue
+                row.state = result.state
+                row.expires = self._clock() + self._ttl
+                return result
 
     def finish(self, owner, key, revision, missing_facts):
         """Do not attach a late evidence verdict to a newer question."""

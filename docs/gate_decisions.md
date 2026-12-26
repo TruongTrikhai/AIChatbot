@@ -269,3 +269,11 @@ Trên Dev, số câu trả lời được nhưng bị hỏi lại hoặc từ ch
 **Không áp dụng bước trả lời mới.** Trên Dev, pipeline đạt 94/120 so với 76. Đợt chấm sau dễ hơn đợt trước, tính cùng tiêu chuẩn thì mức cũ là 86. Trên 42 câu mới đã khóa, cách cũ và cách mới đều đúng 27/42. Phần lớn câu sai có đủ điều khoản trong ngữ cảnh, nên giới hạn tiếp theo là mô hình sinh.
 
 Đã chạy được mô hình sinh trên Colab T4 với cùng file trọng số, tốn 0,35 CU gồm cả phần dò lỗi khởi động, ghi vào mục `eval_export`. Quỹ 45 CU cho QLoRA chưa dùng. Claude soạn câu, đáp án và chấm, chưa có người rà độc lập. [Chi tiết](pre_d34.md#answer-content).
+
+## 30. Ngày 26/12/2026 · Chọn Qwen3-14B cho bước viết câu trả lời
+
+**Gate C không đổi, vẫn bỏ qua Ngày 34.** Trên 58 câu khóa trước, chấm một lần, Qwen3-14B đúng đủ 48 câu và sai 4. Bước 7B cũ đúng đủ 35 câu và sai 18. Điều kiện đặt trước đã đạt: đúng đủ nhiều hơn, p theo cặp dưới 0,05 (đo được 0,0044) và không sai nhiều hơn. Phép so sánh đổi cả mô hình lẫn cách đưa điều luật, nên chưa tách được phần do cỡ mô hình.
+
+Đã nối vào `Baseline` dưới dạng tùy chọn, cần GPU thuê. Khi GPU không dùng được hoặc câu trả lời hỏng, hệ thống trích một đoạn luật như trước. Qua cả bộ định tuyến, chuỗi đúng đủ 43/58 câu và sai 4. Chưa có bước kiểm tra nội dung câu trả lời, và chưa chạy thử với máy chủ 14B thật.
+
+Tốn 2,85 CU trên T4, ghi vào mục `eval_export`. Quỹ 45 CU cho QLoRA chưa dùng. Claude soạn câu, đáp án và chấm khi đã ẩn tên cách làm, chưa có người hoặc Codex rà lại. Không còn bộ câu khóa nào chưa dùng, nên kết luận mới cần bộ câu mới. [Chi tiết](pre_d34.md#larger-model).

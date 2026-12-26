@@ -81,12 +81,14 @@ def main():
         )
         if job.get("grammar"):
             body["grammar"] = job["grammar"]
+        if "thinking" in job:
+            body["chat_template_kwargs"] = {"enable_thinking": job["thinking"]}
         request = Request(
             host + "/v1/chat/completions", data=json.dumps(body).encode(),
             headers={"Content-Type": "application/json", "Authorization": "Bearer " + key},
         )
         start = time.time()
-        with urlopen(request, timeout=600) as stream:
+        with urlopen(request, timeout=1800) as stream:
             result = json.load(stream)
         choice, usage = result["choices"][0], result["usage"]
         if usage["prompt_tokens"] + job["max_tokens"] > config["context"]:

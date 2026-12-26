@@ -395,6 +395,7 @@ class QueryRouter:
         *,
         facts=Facts(),
         change_dates=(),
+        confirmed=False,
         evidence: Literal[
             "pending",
             "verified",
@@ -403,7 +404,11 @@ class QueryRouter:
             "stale_source",
         ] = "pending",
     ) -> Decision:
-        """Answer/calculate are intents until the caller supplies an evidence verdict."""
+        """Answer/calculate are intents until the caller supplies an evidence verdict.
+
+        `confirmed` says that `facts` were stated after or outside `text`. Only
+        `model_router.ModelRouter` uses it.
+        """
         if type(query_date) is not date or evidence not in {
             "pending",
             "verified",

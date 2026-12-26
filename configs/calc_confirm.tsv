@@ -1,0 +1,51 @@
+action	kind	result	question
+calculate	overtime	48000*1.5*2.5	Lương em 48k một giờ, chiều qua em ở lại tăng ca 2 tiếng rưỡi, ngày thường. Em được bao nhiêu?
+calculate	overtime	62000*2*6	Đơn giá giờ công của tôi là 62.000 đồng, tôi được gọi đi làm 6 tiếng ban ngày vào ngày nghỉ hằng tuần. Tiền làm thêm là bao nhiêu?
+calculate	overtime	75000*3*7	Ngày Quốc khánh tôi đi làm ban ngày 7 giờ, lương giờ 75 nghìn. Tính giúp tiền làm thêm ngày lễ này.
+calculate	overtime	51500*1.5*4	luong gio cua em la 51.500d, ngay thuong em tang ca 4 tieng ban ngay thi duoc bao nhieu tien
+calculate	overtime	90000*2*3.5	Lương 90.000đ/giờ. Tuần này công ty cần gấp nên tôi làm thêm 3 giờ 30 phút buổi sáng vào ngày nghỉ hằng tuần. Tôi nhận được bao nhiêu?
+calculate	overtime	43000*1.5*3	Mình làm ở xưởng may, lương 43 ngàn/tiếng, hôm thứ Năm là ngày làm việc bình thường mà phải ở lại thêm 3 tiếng buổi chiều. Tiền tăng ca được mấy đồng?
+calculate	overtime	120000*3*5	Mùng 2 Tết anh bảo vệ trực ban ngày 5 tiếng, lương giờ 120 nghìn đồng. Tiền làm thêm của anh ấy là bao nhiêu?
+calculate	overtime	66000*2*8	Tính giúp mình: lương giờ 66k, tăng ca tám tiếng ban ngày, ngày nghỉ tuần.
+calculate	overtime	58000*1.5*2	Công ty trả tôi 58.000 đồng mỗi giờ. Ngày 15/12/2026 là ngày thường, tôi làm thêm 2 giờ ban ngày. Tôi được nhận bao nhiêu tiền làm thêm?
+calculate	overtime	85000*3*4	Giỗ Tổ Hùng Vương vừa rồi em làm 4 tiếng buổi sáng, lương mỗi giờ 85.000đ, vậy tiền ngày lễ đó là bao nhiêu ạ?
+calculate	annual_leave	12+2	Tôi gắn bó với công ty 13 năm, năm nay đi làm đủ 12 tháng, việc văn phòng. Tôi có bao nhiêu ngày phép?
+calculate	annual_leave	12*8/12	Em mới vào làm từ đầu tháng 5, đến hết năm nay là 8 tháng, công việc bình thường. Phép năm của em là mấy ngày?
+calculate	annual_leave	12+4	Hai mươi năm làm cho một công ty, năm nay làm trọn năm, công việc bình thường thì được nghỉ phép mấy ngày?
+calculate	annual_leave	12+1	Mình làm ở đây được 5 năm 3 tháng rồi, năm nay làm đủ năm, điều kiện làm việc bình thường. Số ngày phép năm nay là bao nhiêu?
+calculate	annual_leave	14+3	Tôi làm nghề nặng nhọc, độc hại đủ cả năm nay, thâm niên 16 năm tại công ty. Phép năm là mấy ngày?
+calculate	annual_leave	12*4/12	Tôi mới vào làm được 4 tháng trong năm nay, công việc bình thường, chưa có thâm niên. Tôi được mấy ngày phép?
+calculate	annual_leave	12	Năm nay tôi làm đủ 12 tháng, mới gắn bó với công ty 3 năm, làm văn phòng. Tôi có mấy ngày phép?
+calculate	annual_leave	12+1	nam nay toi lam du 12 thang, tham nien 7 nam o cong ty, cong viec binh thuong, toi duoc may ngay phep
+calculate	annual_leave	16+1	Tôi làm công việc đặc biệt nặng nhọc, độc hại, năm nay làm đủ năm, đã làm cho công ty 8 năm. Phép năm được bao nhiêu ngày?
+calculate	annual_leave	12*9/12	Năm nay tôi chỉ làm 9 tháng rồi nghỉ việc, công việc bình thường, vào công ty mới 2 năm. Số ngày phép theo thời gian làm là bao nhiêu?
+calculate	severance	0.5*4*8000000	Tôi hết hạn hợp đồng và nghỉ. Có 4 năm chưa đóng bảo hiểm thất nghiệp, lương bình quân 6 tháng cuối 8 triệu đồng. Trợ cấp thôi việc bao nhiêu?
+calculate	severance	0.5*3*11000000	Tôi làm tổng cộng 9 năm, đã đóng bảo hiểm thất nghiệp 6 năm, nay hết hạn hợp đồng. Lương bình quân 6 tháng cuối là 11 triệu. Tính trợ cấp thôi việc giúp tôi.
+calculate	severance	0.5*2*7500000	Hai bên thỏa thuận chấm dứt hợp đồng. Thời gian chưa tham gia BHTN là 2 năm, bình quân lương 6 tháng cuối 7,5 triệu. Tôi được trợ cấp thôi việc mấy tiền?
+calculate	severance	0.5*5*10500000	Em hết hạn hợp đồng, 5 năm không đóng BHTN, lương bình quân sáu tháng cuối là 10 triệu 500 nghìn. Trợ cấp thôi việc của em là bao nhiêu?
+calculate	severance	0.5*1.5*12000000	Nghỉ việc theo thỏa thuận chấm dứt hợp đồng, có 1 năm 6 tháng chưa đóng bảo hiểm thất nghiệp, lương bình quân 6 tháng cuối 12.000.000 đồng, trợ cấp thôi việc bao nhiêu?
+calculate	severance	0.5*6*9000000	Bình quân lương 6 tháng cuối của tôi là 9 củ, hợp đồng hết hạn, 6 năm chưa đóng BHTN. Công ty phải trả tôi bao nhiêu trợ cấp thôi việc?
+calculate	severance	0.5*3*6800000	het han hop dong, toi co 3 nam chua dong bao hiem that nghiep, luong binh quan 6 thang cuoi 6.800.000 dong, tro cap thoi viec duoc bao nhieu
+calculate	severance	0.5*4*9500000	Tôi nghỉ đúng luật, báo trước đủ ngày. Làm 12 năm ở công ty nhưng đóng BHTN 8 năm. Lương bình quân 6 tháng cuối 9.500.000 đồng. Trợ cấp thôi việc của tôi là bao nhiêu?
+clarify	overtime	đã trả một phần	Lương giờ 60.000 đồng, ngày thường làm thêm 4 tiếng ban ngày, công ty đã trả trước 100.000 đồng. Còn thiếu tôi bao nhiêu?
+clarify	overtime	giờ của hai người	Lương giờ của tôi và chồng đều là 55.000đ, hai vợ chồng cùng tăng ca 3 tiếng ban ngày ngày thường. Tổng cộng được bao nhiêu?
+clarify	overtime	loại ngày	Lương giờ 47k, hôm qua tôi tăng ca 3 tiếng buổi chiều thì được bao nhiêu?
+clarify	overtime	nhiều ca	Lương giờ 50.000đ, ngày thường tăng ca 2 tiếng, chủ nhật nghỉ tuần tăng ca thêm 5 tiếng, đều ban ngày. Tổng tiền là bao nhiêu?
+clarify	overtime	lương giờ	Lương tháng tôi 13 triệu, tăng ca 3 tiếng ban ngày ngày thường thì được nhận bao nhiêu?
+clarify	overtime	lương đã gồm hệ số	Công ty trả 90.000 đồng một giờ, mức này đã tính cả hệ số tăng ca. Tôi làm thêm 3 giờ ban ngày ngày thường thì được thêm bao nhiêu?
+clarify	overtime	ngày hay đêm	Lương giờ 52.000 đồng, tôi làm thêm 4 tiếng ngày nghỉ hằng tuần. Được bao nhiêu tiền?
+clarify	overtime	số giờ không chắc	Lương giờ 65k, ngày lễ tôi làm ban ngày tầm 5 hay 6 tiếng gì đó, tiền làm thêm bao nhiêu?
+clarify	annual_leave	số ngày còn lại	Năm nay tôi làm đủ năm, công việc bình thường, thâm niên 6 năm, đã nghỉ bốn ngày phép rồi. Tôi còn bao nhiêu ngày?
+clarify	annual_leave	thời gian nghỉ thai sản	Năm nay tôi nghỉ thai sản 6 tháng, còn lại đi làm bình thường, vào công ty được 4 năm. Tôi có mấy ngày phép?
+clarify	annual_leave	thâm niên	Tôi làm đủ 12 tháng trong năm nay, công việc bình thường. Tôi có bao nhiêu ngày phép?
+clarify	annual_leave	điều kiện công việc	Tôi làm trọn năm nay, thâm niên 11 năm ở công ty này. Tôi được bao nhiêu ngày phép?
+clarify	annual_leave	số tháng làm	Tôi mới vào làm giữa năm nay, công việc bình thường, được mấy ngày phép?
+clarify	annual_leave	thâm niên ở công ty khác	Tôi có 10 năm kinh nghiệm, công ty này là chỗ thứ hai, năm nay làm đủ năm, việc bình thường. Phép của tôi là mấy ngày?
+clarify	annual_leave	nghỉ không lương	Năm nay tôi xin nghỉ không hưởng lương 3 tháng, thâm niên 5 năm, công việc bình thường. Phép năm còn được bao nhiêu ngày?
+clarify	severance	đã được trả trợ cấp	Hết hạn hợp đồng, 3 năm chưa đóng BHTN, bình quân lương 6 tháng cuối 9 triệu, giai đoạn đó công ty đã chi trả trợ cấp xong rồi. Tôi còn được bao nhiêu?
+clarify	severance	thời gian đóng BHTN	Tôi làm 10 năm, hết hạn hợp đồng, lương bình quân 6 tháng cuối 10 triệu. Trợ cấp thôi việc là bao nhiêu?
+clarify	severance	lý do nghỉ	Tôi có 5 năm chưa đóng bảo hiểm thất nghiệp, lương bình quân 6 tháng cuối 8 triệu. Tôi được trợ cấp thôi việc bao nhiêu?
+clarify	severance	nghỉ không báo trước	Tôi nghỉ ngang không báo trước, 4 năm chưa đóng BHTN, lương bình quân 6 tháng cuối 7 triệu, trợ cấp thôi việc được bao nhiêu?
+clarify	severance	lương bình quân	Hết hạn hợp đồng, 3 năm chưa đóng BHTN, lương tháng cuối của tôi là 12 triệu. Trợ cấp thôi việc bao nhiêu?
+clarify	severance	hai đợt thời gian	Hết hạn hợp đồng, 2 năm đầu và 1 năm rưỡi sau này không đóng BHTN, lương bình quân 6 tháng cuối 10 triệu. Tôi nhận bao nhiêu trợ cấp thôi việc?
+clarify	severance	lương hưu	Tôi hết hạn hợp đồng và đã đủ điều kiện hưởng lương hưu, 7 năm chưa đóng BHTN, bình quân 6 tháng cuối 9 triệu. Trợ cấp thôi việc của tôi bao nhiêu?

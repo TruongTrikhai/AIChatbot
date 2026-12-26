@@ -46,7 +46,7 @@ The Day 15 query router matches 116 of 120 development actions, but its rules we
 
 The [new router](../src/training/router_llm.py) asks the local 7B model for five facts about the question, then fixed code picks the action. It keeps the existing rules only for complete calculator inputs and named missing facts.
 
-**End to end on development questions: 70/120** (95% interval 49% to 67%). The run receives only the question and its date. The generator alone scored 54, using dates from the labels. The earlier full pipeline scored 72 with the rules tuned on these questions, so 70 is not an improvement on this set. The gain shows up on new questions.
+**End to end on development questions: 70/120** (95% interval 49% to 67%). The run receives only the question and its date. The generator alone scored 54, using dates from the labels. The earlier full pipeline scored 72 with the rules tuned on these questions, so 70 is not an improvement on this set. On new questions only the choice of action was measured, and it improved. No full answer has been scored on new questions with this router.
 
 - **Asking too much.** The new router declined or asked back on 15 of 91 answerable questions, often for a fact already stated. Fixed in the [next section](#asking-back-less).
 - **Answer content.** Of 76 answerable questions that got an answer, 46 were correct. With complete evidence it was 37 of 56.
@@ -74,11 +74,11 @@ On the development questions, 3 of 91 answerable questions are now declined or a
 - **Calculations are recognised but not all computed.** The router finds 8 of 8, but the existing input parser accepts only 1 of 8. The rest would still be asked back in the application until the parser is improved.
 - **Scope.** Two of eight out-of-scope questions, on theft and on rent, were treated as labour questions.
 
-The router needs two model calls per question. It is not yet connected to `Baseline`. The same author wrote the questions, labels and code.
+The router needs two model calls per question. It was [connected to `Baseline`](#connected-to-baseline) later. The same author wrote the questions, labels and code.
 
 ## Reading calculation inputs
 
-The [new reader](../src/rag/calc_inputs.py) runs only after the router has identified a calculation. It accepts more phrasings, such as an hourly wage stated before the amount. Every number in the question must belong to exactly one input. A leftover, hedged or conflicting number makes it ask back, and the existing calculator still computes the amount.
+The [new reader](../src/rag/calc_inputs.py) runs only after the router has identified a calculation. It accepts more phrasings, such as an hourly wage stated before the amount. Before an amount is computed, every number it recognises must belong to one input. A leftover, hedged or conflicting number makes it ask back, and the existing calculator still computes the amount.
 
 [Fifty questions](../configs/calc_fresh.tsv) with expected amounts were locked before the reader was written. Nineteen of them lack an input or contain an unclear one. They were scored once, together with the checklist router.
 
@@ -89,9 +89,32 @@ The [new reader](../src/rag/calc_inputs.py) runs only after the router has ident
 
 The four misses were unneeded questions, because the router did not recognise phrases such as "hai tiếng" (two hours). The reader now has the last word on missing inputs, which gives 50/50 on the same file. That figure was measured after the errors were seen. [Aggregate results](calculation_pre_d34.json).
 
+### Second check
+
+**The first test missed confident wrong amounts.** Codex tried 104 phrasings before its credits ran out. Several gave an amount although the formula did not fit: severance that had already been paid, leave after six months of maternity leave, overtime for two people, or "hai mươi bốn năm" read as four years. In the tried cases these now give the right value or a question back. The reader also accepts text without accents, "9 củ", "10tr5", "2 giờ 30 phút" and total service minus insured service.
+
+[Fifty more questions](../configs/calc_confirm.tsv) were locked before these fixes and scored once.
+
+| Pipeline | Correct outcome | Right amount when complete | Asked back when unclear | Wrong amounts |
+|---|---:|---:|---:|---:|
+| Existing router and parser | 7/50 | 1/28 | 6/22 | 0 |
+| Checklist router and corrected reader | **40/50 (80%, 95% interval 67% to 89%)** | 20/28 | 20/22 | 0 |
+
+Nine of the ten misses were calculations that the router sent to a plain answer. That is now corrected, which gives 49/50 on the same file. The later figure was measured after the errors were seen. Claude wrote these questions, because Codex stopped before finishing its own set.
+
+## Connected to `Baseline`
+
+`Baseline(store, expander, generate, read=...)` now routes with the [model router](../src/rag/model_router.py). `read` is a constrained call to the local model. Without it, the rule router is used as before. It also takes over when the call raises an error or a reply contains a value outside the allowed lists. A valid but wrong reply is not detected.
+
+- **Same decisions.** Replaying the stored model replies through `Baseline` gives 117/118, 115/120, 91/92 and 91/98 on the four router files. The router alone had 90/92 on the third. The calculation step added later changes one of its actions. The replay gives 50/50 and 49/50 on the two calculation files. All of these files were already used, so this checks the connection and is not new evidence.
+- **Follow-up turns.** A missing input can be given in the next message. A short reply such as "Tôi đóng được 40 tháng" now joins the earlier question. A doubtful number is dropped, so a later turn cannot use it.
+- **Review by Codex.** It reproduced seven faults in this connection, all now corrected with tests. A written date outside coverage was answered as of today. Two kinds of message could give a wrong overtime amount: pay already received, and an extra sum or another person's shift stated across two turns. A late reply could attach to a newer question, a new topic could join a waiting calculation, and some model errors were not caught.
+- **Live check.** With the local 7B model, one calculation, one question back, one out-of-scope question and two retrieval questions ended as expected.
+- **Limits.** Each new question costs two more short model calls. Without a rented GPU, `Baseline` still answers by quoting one passage. [Written answers](#larger-model) need the 14B model.
+
 ## Answer content
 
-**The new answer step is not adopted. It showed no gain on new questions.**
+**With the 7B model, the new answer step showed no gain on new questions. With a 14B model it did, and that version is now connected.**
 
 The step shows whole clauses in legal order instead of loose points, leaves out penalty decrees unless a fine is asked about, and uses a stricter prompt that asks for the legal basis first. On development questions, complete evidence rises from 69 to 77 of 93 within a budget of 1,800 tokens.
 
@@ -103,14 +126,39 @@ The step shows whole clauses in legal order instead of loose points, leaves out 
 - **The development gain is about 8 questions, not 18.** The new answers were graded in a later session with a looser standard. Ten earlier answers would pass under that standard. This recheck was not blind.
 - **The locked result is a tie.** Each step was correct on five questions that the other missed. The [locked questions](../configs/answer_fresh.tsv) skip routing and use articles that the development set does not cover. Both answers were graded without showing which step wrote them.
 - **The model misreads evidence it was given.** Of the nine new failures inspected, eight had the governing clause in the context. It allowed an annex to extend a contract, although the clause forbids it.
+- **Codex saw a small gain.** Grading the same answers without arm names, it accepted 22 of 42 for the old step and 26 for the new one. On the 89 development questions sent to the generator it accepted 50, and 71 for the new step.
 - **It often names the article instead of copying the sentence.** The intended check against the quoted text therefore did not happen.
 
-These results point to the generator as the next limit. A larger model on the same locked files would be a cheap test, but those files are now used, so a claim would need new ones. [Aggregate results](answers_pre_d34.json).
+These results pointed to the generator as the next limit. [Aggregate results](answers_pre_d34.json).
 
-**Colab.** Generation can now run on a Colab T4 with the same model file and llama.cpp build through [`colab_run`](../src/training/colab_run.py). The 84 locked answers took 8.3 minutes and 0.15 CU, about five of them spent compiling GPU code at startup. A further 0.20 CU went to finding that startup problem. Development answers were generated locally.
+### Larger model
+
+Four 14B variants were tried on questions that were already used. On the 42 used locked questions, Qwen3-14B with thinking gave 36 complete answers. The other three gave 33 or 34, and the 7B step gave 28 in the same grading. That variant and the adoption rule were fixed before the last [58 locked questions](../configs/answer_confirm.tsv) were scored once.
+
+| 58 new questions | Complete | Wrong | Other faults |
+|---|---:|---:|---:|
+| Qwen2.5-7B, step before this work | 35 (60%, 95% interval 47% to 72%) | 18 | 5 |
+| Qwen3-14B, whole clauses, thinking | **48 (83%, 71% to 90%)** | 4 | 6 |
+| 14B behind the model router in `Baseline` | 43 (74%, 62% to 84%) | 4 | 11, of which 7 were not answered |
+
+- **The adoption rule is met.** The 14B step alone was correct on 16 questions and the 7B step alone on 3 (exact paired p = 0.0044). It also gave fewer wrong answers.
+- **The gain has two causes.** The comparison changes the model and the way evidence is shown. It does not measure model size alone.
+- **Claude graded these answers.** Arm names were hidden, but the writing style made some recognisable. Claude also wrote the questions and the code. No person or second reviewer has checked the marks.
+- **The third row is a replay.** The router read these questions after they had been used. It stopped five that the 14B step answers completely.
+
+**In `Baseline`.** `Baseline(..., write=HttpWriter(url, key))` uses the [answer writer](../src/rag/answer_writer.py) for ordinary questions. Exact lookups, calculations and transition rules are unchanged. For all 51 questions that the router lets through, the request is identical to the one that was graded.
+
+- **Fallback.** One passage is quoted, as before, when the GPU is unreachable, a shown source is stale, or the reply is empty, cut off, partly in Chinese or names an article that was not shown.
+- **What the user sees.** The answer, up to three related articles and a note that AI wrote it and nobody checked it. The governing article is among the three for 42 of the 43 complete answers. This ordering was chosen on the same questions.
+- **No correctness check.** A wrong reading of the right clause passes. Checking the numbers in the answer was tried and dropped, because eight of its nine alarms on the 58 questions were on complete answers.
+- **Not run live.** The HTTP client is tested against a local test server only. A Qwen3-14B server on a rented GPU still has to be started and tried with `python -m src.utils.check_baseline --writer-url`.
+- **Privacy.** With this option the question and the passages leave the computer. The client requires HTTPS and a key.
+
+**Colab.** Generation can now run on a Colab T4 with the same model file and llama.cpp build through [`colab_run`](../src/training/colab_run.py). The 84 locked answers took 8.3 minutes and 0.15 CU, about five of them spent compiling GPU code at startup. A further 0.20 CU went to finding that startup problem. Development answers were generated locally. The 14B trials, the final comparison and the router replay ran on a T4 and used 2.85 CU. A100, L4 and G4 had no free capacity. The 45 CU reserved for QLoRA are untouched.
 
 ## Not done
 
+- A second reviewer for the 58 final answers, and a live run of the 14B server.
 - Semantic threshold recalibration. The owner has not approved its risk standard. It was deferred because the estimated gain of 90 to 150 examples would not close the gap.
 - Private Hugging Face export, which depends on a training-ready dataset.
 - Codex review of the merge code, forecast and Gate C entries. The owner assigned these decisions to Claude after Codex ran out of credits.

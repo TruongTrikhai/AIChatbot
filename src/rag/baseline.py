@@ -1,4 +1,8 @@
-"""D16 extractive RAG v0. The model selects a passage, never a verdict or final prose."""
+"""Legal question pipeline. The local model selects a passage to quote, never final prose.
+
+With `write`, a larger model on a rented GPU answers in its own words. Quoting remains the
+fallback, and exact lookups, calculations and transition rules never use written prose.
+"""
 
 from datetime import date
 import json
@@ -10,6 +14,7 @@ from pydantic import ValidationError
 
 from src.ingestion.dated_references import DatedGraph
 from src.rag import transitions
+from src.rag.answer_writer import SEEDS, POOL, AnswerWriter, Reply, Written
 from src.rag.calculator import Calculator, CalculatorRefusal, CalculationResult
 from src.rag.l4 import L4Gate
 from src.rag.conversation import (
@@ -23,9 +28,14 @@ from src.rag.conversation import (
 )
 from src.rag.evidence import verify_evidence
 from src.rag.exact import Lookup
+from src.rag.model_router import ModelRouter
 from src.rag.query_router import Action, Facts, QueryRouter
 from src.rag.query_rewriter import normalize
 from src.rag.verifier import CheckedClaim, Citation, Identifier, StrictModel, Verifier
+
+
+SHOWN_SOURCES = 3
+WRITTEN_NOTE = "Câu trả lời do AI viết và chưa được người kiểm tra. Hãy đối chiếu với điều luật."
 
 
 class Selection(StrictModel):
@@ -53,6 +63,7 @@ class Response(StrictModel):
     review_urls: tuple[str, ...] = ()
     transition_citations: tuple[Citation, ...] = ()
     reference_date: date | None = None
+    written: Written | None = None
 
     @property
     def clarification(self):
@@ -67,6 +78,10 @@ class Response(StrictModel):
             return "\n".join(parts)
         if self.action != "answer" or not all(c.verdict == "supported" for c in self.claims):
             return ""
+        if self.written is not None:
+            articles = "; ".join(s.article for s in self.written.sources[:SHOWN_SOURCES])
+            parts = [self.written.text, f"Điều luật liên quan nhất: {articles}.", WRITTEN_NOTE]
+            return "\n".join(parts + [self.scope_note] * bool(self.scope_note))
         text = "\n".join(c.claim_text for c in self.claims)
         return text + "\n" + self.scope_note if self.scope_note else text
 
@@ -188,13 +203,20 @@ class Baseline:
         expander,
         generate: Callable[[list, dict], str],
         *,
+        read: Callable[[list, str, int], str] | None = None,
+        write: Callable[[list], Reply] | None = None,
         router=None,
         calculator=None,
     ):
+        """`read` lets the local model route questions. Without it only the rules are used.
+
+        `write` lets a larger model answer in its own words, for example `HttpWriter`.
+        """
         self.store = store
         self.expander = expander
         self.generate = generate
-        self.router = router or QueryRouter()
+        self.router = router or (ModelRouter(read) if read else QueryRouter())
+        self.writer = write and AnswerWriter(store, expander, self.router.manifest, write)
         self.verifier = Verifier(store.chunks)
         gate = None
         graph = getattr(expander, "graph", None)
@@ -206,7 +228,11 @@ class Baseline:
 
     def run(self, question, query_date, *, facts=Facts(), mode="E4"):
         plan = self.router.route(
-            question, query_date, facts=facts, change_dates=self.store.change_dates
+            question,
+            query_date,
+            facts=facts,
+            change_dates=self.store.change_dates,
+            confirmed=True,
         )
         return self._execute(plan, question, mode=mode)
 
@@ -362,7 +388,7 @@ class Baseline:
                 claims=claims,
                 source_url=result.basis[0].source_url if result.basis else None,
             )
-        hits = plan.retrieve(self.store, mode, limit=5)
+        hits = plan.retrieve(self.store, mode, limit=POOL if self.writer else SEEDS)
         if isinstance(hits, Lookup):
             if hits.status != "found":
                 return finish(
@@ -374,7 +400,12 @@ class Baseline:
                 return finish("abstain", "multi_passage_lookup")
             rows = hits.chunks
         else:
-            rows = [h.chunk for h in hits]
+            if hits and self.writer and not _transition_review(plan):
+                written, reason = self.writer.run(plan, hits, dialogue=dialogue)
+                attempts.append(reason)
+                if written:
+                    return finish("answer", reason, written=written)
+            rows = [h.chunk for h in hits[:SEEDS]]
         if not rows:
             return finish("abstain", "insufficient_evidence")
 
@@ -404,11 +435,12 @@ class Baseline:
                 )
         if _transition_review(plan):
             return finish("abstain", "transition_requires_review")
+        errors = []
         for _ in range(2):
             if not candidates:
                 break
             payload = selection_payload(plan, candidates, dialogue=dialogue)
-            payload["previous_error"] = attempts[-1] if attempts else None
+            payload["previous_error"] = errors[-1] if errors else None
             user = json.dumps(payload, ensure_ascii=False)
             if self.expander.count(SYSTEM + user) > 3500:
                 return finish("abstain", "context_budget")
@@ -445,6 +477,7 @@ class Baseline:
                     # Never substitute a less complete source to bypass a safety decision.
                     attempts.append(reason)
                     return finish("abstain", reason)
+            errors.append(reason)
             attempts.append(reason)
         return finish("abstain", reason)
 

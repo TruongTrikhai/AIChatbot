@@ -38,3 +38,26 @@ def test_finished_set_needs_no_session(tmp_path, monkeypatch):
     colab_run.store([item], [row(0), row(1)])
     colab_run.run([item], tmp_path / "work")
     assert not (tmp_path / "work").exists()
+
+
+@pytest.mark.parametrize("larger,gpu,name", [(None, None, "T4"), ("qwen3-14b", None, "A100"), ("qwen3-14b", "L4", "L4")])
+def test_gpu_follows_the_model_size(tmp_path, larger, gpu, name):
+    item = colab_run.request([], tmp_path, render=None, system="", max_new=1, retrieval="", larger=larger, gpu=gpu)
+    assert item["config"]["runtime"].endswith("on Colab " + name)
+    with pytest.raises(ValueError):
+        colab_run.pick_gpu(100)
+
+
+def test_full_gpu_falls_back_in_order(monkeypatch):
+    asked = []
+
+    def cli(*args, **_):
+        asked.append(args[-1])
+        if args[-1] != "G4":
+            raise RuntimeError("Backend returned HTTP 503")
+
+    monkeypatch.setattr(colab_run, "cli", cli)
+    assert colab_run.allocate("x", "A100") == "G4" and asked == ["A100", "L4", "G4"]
+    monkeypatch.setattr(colab_run, "cli", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("503")))
+    with pytest.raises(RuntimeError):
+        colab_run.allocate("x", "T4")
