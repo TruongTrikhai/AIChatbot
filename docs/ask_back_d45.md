@@ -15,7 +15,7 @@ After release `v1.0.0-research`, the system gained one step. Before it writes an
 Eight questions improved and one got worse (sign test, p = 0.04). The rule set beforehand was more right actions and at most three more answerable questions lost, so the step stays on. [Figures](ask_back_d45.json)
 
 - **More than half of the missing facts are still not noticed** (17 of 32 were answered, 2 were declined).
-- **None of the 12 calculations reached the calculator, with or without the step.** Eleven were asked back although the numbers were there. This is an older fault.
+- **None of the 12 calculations reached the calculator, with or without the step.** Eleven were asked back although the numbers were there. This is an older fault, [repaired later](calculation_d45.md).
 - **Only the action was scored.** The wording of the replies was not graded, and the labels were written by AI.
 - Each answer now takes one or two more calls to the 14B model.
 

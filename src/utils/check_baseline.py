@@ -29,6 +29,9 @@ QUESTIONS = (
 # Routed by the model: a calculation, a question back and a question outside labour law.
 ROUTED = (
     ("Lương giờ 40k, em tăng ca 2 tiếng rưỡi ban ngày ngày thường thì được bao nhiêu?", "calculate", "150000"),
+    # The fixed phrasings miss this one, so the local model reads the figures.
+    ("Tôi thỏa thuận nghỉ, làm 5 năm mà BHTN mới có 31 tháng, bình quân lương 6 tháng cuối 9 triệu rưỡi. Trợ cấp thôi việc nhận bao nhiêu?",
+     "calculate", "11875000"),
     ("Lương giờ của tôi 40.000 đồng, làm thêm 2 giờ ngày lễ. Tôi được bao nhiêu tiền?", "clarify", None),
     ("Ly hôn thì ai được nuôi con dưới 3 tuổi?", "out_of_scope", None),
 )

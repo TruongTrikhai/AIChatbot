@@ -378,3 +378,41 @@ Với đoạn luật do hệ thống tự tìm, bước này tìm ra 23/38 câu 
 **Điều kiện dùng, đặt trước khi mở bộ 160 câu đã khóa:** giữ nguyên như quyết định 41. Trên 160 câu, với đoạn luật do hệ thống tự tìm, chọn đúng hành động nhiều hơn hệ thống hiện tại, và số câu trả lời được bị hỏi lại hoặc từ chối nhầm không tăng quá 3. Chấm một lần, không đạt thì tắt bước này.
 
 **Kết quả: đạt, giữ bước này.** Chọn đúng hành động tăng từ 110 lên 117 câu, tám câu tốt lên và một câu kém đi. Hỏi lại đúng tăng từ 5 lên 13 trong 32 câu. Câu trả lời được bị mất tăng từ 20 lên 21. Cả hai bản đều không tính được câu nào trong 12 câu tính toán, cần sửa riêng. Bộ 160 câu này đã dùng, không được dùng cho kết luận mới. Tốn 7,95 CU trong mức 10 CU, tính cả lần train. [Chi tiết](ask_back_d45.md).
+
+## 43. Ngày 27/12/2026 · Đọc số liệu bằng mô hình khi mẫu câu cố định không khớp
+
+**Lý do:** trên 160 câu của quyết định 42, hệ thống hỏi lại cả 12 câu tính toán dù người hỏi đã nêu đủ số. Bộ đọc cũ chỉ nhận một số mẫu câu.
+
+**Cách làm:** mẫu câu cố định vẫn đọc trước. Khi không khớp, Qwen2.5-7B ở máy chép lại các chữ trong câu hỏi cho từng mục, còn mã đổi chữ thành số. Mã bỏ con số không có trong câu hỏi, bỏ lựa chọn không có từ ngữ làm căn cứ, và hỏi lại nếu còn con số chưa dùng. Những trường hợp công thức không áp dụng vẫn bị chặn trước khi gọi mô hình. Mô hình không tính.
+
+**Điều kiện dùng, đặt trước khi mở bộ 77 câu mới** (45 câu tính, 20 câu cần hỏi lại, 12 câu hỏi luật; Codex soạn, khóa bằng hash `cd51cfef…b5203a`, chưa ai đọc). So với bản `1d25da2`, chạy qua cả bộ định tuyến và máy tính:
+
+1. Số câu tính ra đúng kết quả nhiều hơn.
+2. Số câu tính sai không tăng quá 1. Tính sai gồm kết quả sai và tính khi cần hỏi lại hoặc trả lời.
+3. Số câu hỏi luật bị chuyển sai không tăng quá 1.
+
+Chấm một lần, không đạt thì tắt bước này.
+
+**Kết quả: đạt, nhưng còn yếu.** Tính đúng tăng từ 6 lên 12 trong 45 câu, tính sai giữ ở 1, câu hỏi luật bị chuyển sai giữ ở 4. Phần lớn câu bị hỏi lại đã có đủ số. Mã chặn nhầm vì cách nói như "không bị sa thải", "chốt phép 2026", "từ 22h tới 1h". Bộ 77 câu này đã dùng.
+
+## 44. Ngày 27/12/2026 · Sửa các chỗ chặn nhầm khi tính toán, thử lại trên bộ câu mới
+
+Đã sửa các lỗi đọc nêu trên bằng bộ 77 câu và các bộ cũ. Mã cũng chặn thêm: lương giờ ngoài khoảng 5.000 đến 2.000.000 đồng, tên thứ trong tuần không đủ để kết luận là ngày nghỉ, ca đêm "hôm sau" và việc đổi loại công việc giữa năm.
+
+**Điều kiện dùng, đặt trước khi mở bộ 87 câu mới** (45 câu tính, 31 câu cần hỏi lại, 11 câu hỏi luật; Codex soạn, khóa bằng hash `679b4da0…513e42`, chưa ai đọc). So với bản `1d25da2`:
+
+1. Số câu tính ra đúng kết quả nhiều hơn.
+2. Số câu tính sai không quá 2 và không nhiều hơn bản cũ quá 1.
+3. Số câu hỏi luật bị chuyển sai không tăng quá 1.
+
+Chấm một lần. Không đạt thì tắt phần đọc bằng mô hình.
+
+**Kết quả: không đạt.** Tính đúng tăng từ 10 lên 31 trong 45 câu, nhưng tính sai tăng từ 1 lên 4, quá mức cho phép. Nguyên nhân: viết tắt "ko lương", con số người hỏi nghi sai, câu "không thuộc mức đặc biệt", và số ngày còn sót không được kiểm tra. Bộ 87 câu này đã dùng.
+
+## 45. Ngày 27/12/2026 · Chặn các kiểu tính sai, thử lại lần cuối trên bộ câu mới
+
+Đã sửa bốn nguyên nhân trên. Mã cũng được luyện với 96 câu bẫy do Codex soạn: số bị nghi sai, số của đồng nghiệp, ca vắt từ đêm sang ngày, ca dài hơn 12 giờ. Mô hình không được dùng khi câu hỏi còn bất kỳ con số nào chưa có chỗ.
+
+**Điều kiện dùng, đặt trước khi mở bộ 89 câu mới** (45 câu tính, 32 câu cần hỏi lại, 12 câu hỏi luật; Codex soạn, khóa bằng hash `fcce67ae…a06af2`, chưa ai đọc): giữ nguyên ba điều kiện của quyết định 44. Đây là bộ thứ ba, nên báo cáo phải nêu cả ba lần chấm. Không đạt thì tắt phần đọc bằng mô hình.
+
+**Kết quả: đạt, giữ bước này.** Tính đúng tăng từ 6 lên 36 trong 45 câu, tính sai giữ ở 1, không mất câu hỏi luật nào. Câu tính sai do đọc "chưa tròn một năm" thành 12 tháng, đã sửa sau khi chấm. Khi hỏi qua hội thoại, một bước kiểm tra cũ vẫn hỏi lại các câu đã đọc đúng. Bước này nay được bỏ qua với câu hỏi mới đã đủ số. Chạy ở máy, không tốn CU. Bộ 89 câu này đã dùng. [Chi tiết](calculation_d45.md).

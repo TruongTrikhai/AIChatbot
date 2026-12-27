@@ -142,7 +142,7 @@ flowchart TD
 | [Asking back](src/rag/answer_gap.py) | Added after the release. When the law found splits by a fact the user has not given, the 14B model asks for it and shows the result of each case. On 160 new questions it raised right actions from 110 to 117. [Results](docs/ask_back_d45.md) |
 | [Restored marks](src/rag/accents.py) | Questions typed without Vietnamese marks get them back before the search. |
 | [Verification](src/rag/verifier.py) | For quoted passages, L1 checks IDs and quotations. L2 checks applicability dates. L3 assesses whether the evidence supports each claim. L4 checks completeness, conditions, and exceptions using the [reference graph](src/rag/l4.py). |
-| [Calculation](src/rag/calculator.py) | Uses versioned rules and `Decimal` for overtime pay, annual leave, and severance pay. Each result includes the formula and legal basis. |
+| [Calculation](src/rag/calculator.py) | Uses versioned rules and `Decimal` for overtime pay, annual leave, and severance pay. Each result includes the formula and legal basis. After the release, a [second reader](src/rag/calc_model.py) for the figures raised right sums from 6 to 36 of 45 new questions. [Results](docs/calculation_d45.md) |
 
 <a id="data"></a>
 

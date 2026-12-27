@@ -1,0 +1,144 @@
+{
+ "old_version": "1d25da2",
+ "rounds": [
+  {
+   "round": 1,
+   "questions_sha256": "cd51cfefa477707d766f010637ff59e84377b180f76e0d02bbd9d1f31fb5203a",
+   "questions": {
+    "calculate": 45,
+    "clarify": 20,
+    "answer": 12
+   },
+   "old": {
+    "calculate": {
+     "right": 6,
+     "asked_or_other": 39
+    },
+    "clarify": {
+     "right": 17,
+     "asked_or_other": 2,
+     "wrong_sum": 1
+    },
+    "answer": {
+     "asked_or_other": 4,
+     "right": 8
+    }
+   },
+   "new": {
+    "calculate": {
+     "right": 12,
+     "asked_or_other": 33
+    },
+    "clarify": {
+     "right": 17,
+     "asked_or_other": 2,
+     "wrong_sum": 1
+    },
+    "answer": {
+     "asked_or_other": 4,
+     "right": 8
+    }
+   },
+   "frozen": {
+    "src/rag/calc_model.py": "067ed6e98ee71b68c90b43bbbde6c889d1c6fe8cc349ed3a0ebf480caaba3f2d",
+    "src/rag/calc_inputs.py": "48c970f4c8999dd11200d1f63e4881dba375d3ad5f762196fadbcdc3c1c17061",
+    "src/rag/calc_routing.py": "f99cb48bfeb05cbd5b2d6c8ba3ef5188c236e8944aec117010ec8673ec4216e2",
+    "src/rag/model_router.py": "3c3d8002620b597780c7438b28553560227a5edba8a5bcf3902b223fb03e318e",
+    "src/rag/calculator.py": "a6596e326b69aa2a31d9be762f33d25e84ac4e52412c707cc7c0f578603eacfe"
+   }
+  },
+  {
+   "round": 2,
+   "questions_sha256": "679b4da0c4a09a7163232a096bcc483071cf7a6e019bb8011b022d2fc5513e42",
+   "questions": {
+    "calculate": 45,
+    "clarify": 31,
+    "answer": 11
+   },
+   "old": {
+    "calculate": {
+     "right": 10,
+     "asked_or_other": 35
+    },
+    "clarify": {
+     "right": 27,
+     "asked_or_other": 3,
+     "wrong_sum": 1
+    },
+    "answer": {
+     "asked_or_other": 3,
+     "right": 8
+    }
+   },
+   "new": {
+    "calculate": {
+     "right": 31,
+     "asked_or_other": 13,
+     "wrong_sum": 1
+    },
+    "clarify": {
+     "right": 27,
+     "asked_or_other": 1,
+     "wrong_sum": 3
+    },
+    "answer": {
+     "asked_or_other": 1,
+     "right": 10
+    }
+   },
+   "frozen": {
+    "src/rag/calc_model.py": "218c6842afe549d39a5a216ae255262fd3874c21e8be2047782308fbd76a1584",
+    "src/rag/calc_inputs.py": "2fe40f06c527fe14d09835b89fc05b7bb084660659e203c78df7f60e6cb5e6ca",
+    "src/rag/calc_routing.py": "7b75941aab8d5f60135ae98795ffe2c2ae45cbe82704fbedab77c43b89adb304",
+    "src/rag/model_router.py": "0db3daf469d694034ea5cacdbcd2b1a05e15f97239d844d1945e6811c7470d85",
+    "src/rag/calculator.py": "a6596e326b69aa2a31d9be762f33d25e84ac4e52412c707cc7c0f578603eacfe",
+    "src/rag/router_checklist.py": "8d07cf6cd09d536858a50b3d5ff23a48f2e33ac24119d3dbd5f37f19a30e8f6a"
+   }
+  },
+  {
+   "round": 3,
+   "questions_sha256": "fcce67aec8b94d8f51b37b3301e2add1fa8764cdc4194aec519599e2dea06af2",
+   "questions": {
+    "calculate": 45,
+    "clarify": 32,
+    "answer": 12
+   },
+   "old": {
+    "calculate": {
+     "asked_or_other": 39,
+     "right": 6
+    },
+    "clarify": {
+     "asked_or_other": 7,
+     "right": 24,
+     "wrong_sum": 1
+    },
+    "answer": {
+     "right": 12
+    }
+   },
+   "new": {
+    "calculate": {
+     "right": 36,
+     "asked_or_other": 9
+    },
+    "clarify": {
+     "asked_or_other": 2,
+     "right": 29,
+     "wrong_sum": 1
+    },
+    "answer": {
+     "right": 12
+    }
+   },
+   "frozen": {
+    "src/rag/calc_model.py": "bffe024aa63f837f983bf122a3a640b33d305d0a69f63e46bd7e4fadcc4bd130",
+    "src/rag/calc_inputs.py": "a9fe416d8cfa3ea3f318708d809320298f3b08dcea7b49a002deb03789a8d81e",
+    "src/rag/calc_routing.py": "f6ee9a800ae4815a9e702414743e67410b3ceec2ee04f15a44b9d6a93fcd9980",
+    "src/rag/model_router.py": "35ad208fa3e22232c597c30753d12257b8f3afe47a8ade5f4873bc93e25d5161",
+    "src/rag/calculator.py": "a6596e326b69aa2a31d9be762f33d25e84ac4e52412c707cc7c0f578603eacfe",
+    "src/rag/router_checklist.py": "8d07cf6cd09d536858a50b3d5ff23a48f2e33ac24119d3dbd5f37f19a30e8f6a"
+   }
+  }
+ ]
+}

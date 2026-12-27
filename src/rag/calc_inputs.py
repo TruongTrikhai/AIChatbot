@@ -13,7 +13,7 @@ import re
 
 from src.rag.fact_extraction import CORRECTION, parse_bounded_decimal
 from src.rag.query_rewriter import normalize
-from src.rag.query_router import Facts
+from src.rag.query_router import Facts, RULES
 
 KINDS = ("overtime", "annual_leave", "severance")
 LABELS = {
@@ -40,9 +40,54 @@ SPELLED = re.compile(
     rf"\b(?:(?P<tens>hai|ba|bốn|năm|sáu|bảy|tám|chín)\s+mươi|(?P<ten>mười))"
     rf"(?:\s+(?P<ones>{_ONES})(?<!\bnăm)\b)?(?!\w)"
 )
+
+# "90 phút" on its own. "2 giờ 30 phút" is read by HOURS.
+MINUTES = re.compile(r"(?<![\d.,])(?<!giờ )(?<!tiếng )(?<!h )(\d{2,3})\s*phút\b")
+
+
+def _hours_of(match):
+    length = Decimal(match[1]) / 60
+    return f"{length.normalize():f} giờ" if length % Decimal("0.25") == 0 else match[0]
+
+
+def _clock(match):
+    """A range of clock times as hours by day or by night. Mixed and long ranges stay as written."""
+    times = []
+    for n in "12":
+        hour, part = int(match["h" + n]), match["p" + n]
+        if hour > 24:
+            return match[0]
+        if part in ("chiều", "tối") and hour < 12 or part in ("đêm", "khuya") and 6 <= hour < 12:
+            hour += 12
+        times.append(hour % 24 + Decimal(match["m" + n] or 0) / 60)
+    first, last = times
+    length = (last - first + 24) % 24
+    if first < 6:
+        first += 24
+    night = first >= 22 and first + length <= 30
+    if not 0 < length <= 6 or not night and first + length > 22:
+        return match[0]
+    return f"{length.normalize():f} giờ ban {'đêm' if night else 'ngày'}"
+
+
 MIXED_MONEY = re.compile(
     r"(?<![\d.,])(\d{1,3})\s*(?:triệu|tr)\s*(?:(\d{3})(?:\s*(?:nghìn|ngàn|k)\b)?|([1-9])(?!\d)|(rưỡi)\b)(?![.,]?\d)"
 )
+def _time(n):
+    part = "sáng|trưa|chiều|tối|đêm|khuya"
+    return rf"(?P<h{n}>\d{{1,2}})\s*(?:h|giờ)\s*(?P<m{n}>00|15|30|45)?(?:\s*(?P<p{n}>{part}))?"
+
+
+CLOCK_RANGE = re.compile(rf"\b(?:từ\s+)?{_time(1)}\s*(?:-|–|—|đến|tới)\s*{_time(2)}(?![\w:])")
+# "Tăng ca 1 giờ ban ngày rồi 2 giờ ban đêm, riêng 2 giờ ban đêm": the first shift is only background.
+NIGHT_ASKED = re.compile(rf"\b(?:riêng|chỉ)\b[^,.;?!]{{0,25}}?{NUMBER}\s*(?:giờ|tiếng)\b[^,.;?!]{{0,15}}\bđêm\b")
+DAY_SHIFT = re.compile(
+    rf"(?:\b(?:đã )?(?:làm thêm|tăng ca)\s+)?{NUMBER}\s*(?:giờ|tiếng)(?: làm thêm| tăng ca)? ban ngày\b|"
+    rf"\bban ngày\b[^,.;?!]{{0,15}}\b(?:làm thêm|tăng ca)\s+{NUMBER}\s*(?:giờ|tiếng)\b(?! ban đêm)"
+)
+OTHER_DAY = re.compile(r"\b(?:hôm|ngày|bữa) (?:sau|kia|khác|kế|tiếp|trước)\b|\bhôm (?!qua\b|nay\b|đó\b|ấy\b)\w+.*\bhôm\b")
+HALF_HOUR = re.compile(r"\b(?:nửa|nua) (?=(?:giờ|tiếng)\b)")
+THOUSANDS = re.compile(r"(?<![\d.,])(\d{1,3})k([1-9])(?!\d)")  # 62k5
 MONEY = re.compile(
     r"(?<![\d.,])(?:(?P<big>\d+(?:,\d{1,2})?|\d+\.\d{1,2})\s*(?P<unit>triệu|tr|nghìn|ngàn|k)(?:\s*đồng)?"
     r"|(?P<full>\d{1,3}(?:[. ]\d{3})+|\d{4,})\s*(?:đồng|đ|vnđ|vnd|₫)?)(?![\w,.]*\d)(?!\w)"
@@ -50,8 +95,8 @@ MONEY = re.compile(
 UNIT = dict(triệu=1_000_000, tr=1_000_000, nghìn=1000, ngàn=1000, k=1000)
 PER_HOUR = r"\s*(?:/|một|mỗi|1|trên)\s*(?:một\s*)?(?:giờ|tiếng|h)\b"
 HOUR_LABEL = re.compile(
-    r"(?:lương|đơn giá|tiền công|mức)\s+(?:theo\s+|tính theo\s+|một\s+|mỗi\s+|1\s+)?giờ\b[^,;.\d]{0,30}$|"
-    r"\b(?:giờ công|(?:mỗi|một) (?:giờ|tiếng))\b[^,;.\d]{0,30}$"
+    r"(?:lương|đơn giá|tiền công|mức)\s+(?:theo\s+|tính theo\s+|một\s+|mỗi\s+|1\s+)?giờ\b[^,;.\d]{0,45}$|"
+    r"\b(?:giờ công|công giờ|mức giờ|giờ (?:ngày )?thường|(?:mỗi|một) (?:giờ|tiếng))\b[^,;.\d]{0,30}$"
 )
 HOURS = re.compile(
     rf"(?<![\d.,])({NUMBER})\s*(?:giờ|tiếng|h)\b(?:(\s+rưỡi)\b|\s*(?:và\s*)?(15|30|45)\s*(?:phút|p)\b)?"
@@ -66,11 +111,17 @@ DATES = re.compile(
     r"\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}[/.-]\d{1,2}[/.-]\d{4}\b|"
     r"\bngày \d{1,2} tháng \d{1,2}(?: năm \d{4})?\b|\b(?:ngày|hôm|lễ|dịp) \d{1,2}/\d{1,2}\b(?!/)|"
     r"\b(?:mùng|mồng) (?:\d{1,2}|" + WORD + r")\b|\bnăm (?:19|20)\d\d\b|"
-    r"\bthứ (?:hai|ba|tư|năm|sáu|bảy)\b"
+    r"\bthứ (?:hai|ba|tư|năm|sáu|bảy)\b|\b(?:tháng \d{1,2}/|lịch |phép |tết )20\d\d\b|"
+    r"\b(?:từ|đến|tới|hết|vào|quốc khánh|tết|lịch) \d{1,2}/\d{1,2}\b(?!/)"
 )
 WEEKDAY = re.compile(r"\bthứ (?:hai|ba|tư|năm|sáu|bảy)\b|\bchủ nhật\b")
 HEDGE = re.compile(
     rf"\b(?:khoảng|gần|hơn|tầm|cỡ|chừng|ngót|trên dưới|xấp xỉ|dưới|trên)\s+(?:gần\s+)?{NUMBER}|"
+    r"\b(?:dư|thừa|thiếu|lộn|sai) (?:một |1 )?(?:con )?số\b|\b(?:ghi|gõ|nhập|tính) (?:nhầm|sai|lộn)\b|\bsai sai\b|\bkhông khớp\b|"
+    r"\bnghi (?:là |bị |ngờ )?(?:sai|nhầm|lỗi|lộn)\b|\bbị lỗi\b|\blỗi (?:nhập|máy|gõ|in)\b|\bthiếu (?:giờ vào|giấy|thông tin|dữ liệu)\b|"
+    r"\b(?:chưa|chẳng|không) (?:đối chiếu|nhớ|coi|xem|thấy|xác (?:định|nhận|minh)|kiểm(?: tra)?|ghi|chốt|phân loại|xếp loại)\b|"
+    r"\bnặng nhọc(?:, độc hại)? (?:hay|hoặc) (?:là )?(?:đặc biệt|bình thường)\b|\bbình thường (?:hay|hoặc) (?:là )?(?:đặc biệt|nặng nhọc)\b|"
+    r"\bchắc (?:dư|thừa|thiếu|sai|nhầm|cỡ|tầm|khoảng|chừng)\b|"
     r"\bgì đó\b|\bhình như\b|\bkhông chắc\b|\bchưa chắc\b|\bkhông rõ\b|\bchưa rõ\b|\bcó lẽ\b|"
     r"\bchắc là\b|\bkhông nhớ\b|\bkhông biết (?:rõ|chính xác)\b|\bước chừng\b|\bmột phần\b|"
     rf"\b(?:{WORD})\s+(?:{WORD})\s+(?:giờ|tiếng|tháng|năm)\b|{NUMBER}\s*(?:hay|hoặc|-|đến|tới)\s*{NUMBER}"
@@ -83,10 +134,15 @@ REPEATED = re.compile(
 OVERTIME = r"(?:làm thêm|tăng ca|ot)\b"
 NO_OVERTIME = re.compile(rf"\b(?:không|chưa|chẳng|chả)\b(?:\s+\w+){{0,3}}?\s+{OVERTIME}")
 DAY_TYPES = {
-    "ordinary": re.compile(r"\bngày (?:làm việc )?(?:bình )?thường\b"),
+    "ordinary": re.compile(r"\bngày (?:làm việc |đi làm |làm )?(?:bình )?thường\b"),
     "weekly_rest": re.compile(r"\bnghỉ (?:(?:hằng|hàng) )?tuần\b"),
-    "holiday": re.compile(r"\blễ\b(?! tân)|\btết\b|\bquốc khánh\b|\bgiỗ tổ\b"),
+    "holiday": re.compile(r"\blễ\b(?! tân)|\btết\b|\bquốc khánh\b|\bgiỗ tổ\b|\b(?:0?2/0?9|30/0?4|0?1/0?5|0?1/0?1)\b"),
 }
+# "Lương giờ bình thường ban ngày 48k" describes the wage, not the shift.
+WAGE_WORDS = re.compile(
+    r"\b(?:lương|đơn giá|tiền công|giờ công|công giờ|mức giờ|giờ (?:ngày )?thường)\b[^,.;:?!\d]{0,45}(?=\d)|"
+    r"\b(?:cộng|gồm|kể|tính|thêm) (?:khoản |tiền )?lương (?:của )?(?:ngày )?(?:lễ|tết)\b|\bkhông (?:trùng|rơi vào|phải) (?:ngày |dịp )?(?:lễ|tết)\b"
+)
 NEAR_HOLIDAY = re.compile(r"\b(?:trước|sau|gần|cận|giáp|không phải|chẳng phải)\s+(?:là\s+)?(?:ngày\s+|dịp\s+)?"
                           r"(?:lễ|tết|nghỉ|thường|làm việc)\b")
 NIGHT = re.compile(r"\bđêm\b")
@@ -97,16 +153,26 @@ SPECIAL = re.compile(r"\bđặc biệt (?:nặng nhọc|độc hại)\b|\bnặng
 HAZARD = re.compile(r"\bnặng nhọc\b|\bđộc hại\b")
 NORMAL = re.compile(r"\bbình thường\b|\bvăn phòng\b")
 PROTECTED = re.compile(r"\bkhuyết tật\b|\bchưa thành niên\b")
-NOT = re.compile(r"\b(?:không|chưa|chẳng|chả)\b(?:\s+(?:phải|thuộc|là|có|bị|làm|công|việc|loại|diện|nhóm|hề|đến mức))*\s*$")
+NOT = re.compile(r"\b(?:không|chưa|chẳng|chả)\b(?:\s+(?:phải|thuộc|là|có|bị|làm|công|việc|loại|diện|nhóm|mức|dạng|hạng|danh mục|hề|đến mức))*\s*$")
 WHOLE_YEAR = re.compile(
     r"\b(?:đủ|trọn|cả|tròn)(?: cả| trọn)? (?:một )?năm\b(?!\s+(?:năm|tháng|ngoái|trước))"
 )
-THIS_YEAR = re.compile(r"\bnăm nay\b|\btrong năm\b|\bmới (?:vào|làm)\b")
+UNUSED = re.compile(r"\bchưa (?:dùng|nghỉ|sử dụng|xài) (?:ngày |buổi )?(?:phép )?nào\b")
+# Probation inside a stated total is not a second period.
+PROBATION = re.compile(rf"\b(?:gồm|bao gồm|trong đó(?: có)?|kể cả|tính cả|có cả) {NUMBER} tháng (?:đầu )?thử việc\b(?: (?:rồi|và) {NUMBER} tháng (?:làm )?chính thức\b)?")
+SIDE_PROBATION = re.compile(rf"{NUMBER} tháng (?:đầu )?thử việc\b|\bthử việc (?:trọn |đủ )?{NUMBER} tháng\b")
+TOTAL_MONTHS = re.compile(rf"{NUMBER} tháng (?:được |đều |để )?tính\b")
+FIRST_YEAR_HERE = re.compile(r"\bchưa (?:đủ|đến|tới|tròn|trọn|được) (?:(?:một|1|5|năm) )?năm\b(?: nào\b)?")
+FIRST_OF_MONTH = re.compile(r"\b(?:từ|vào|vô)\b[^,.;?!\d]{0,25}\b0?1/(\d{1,2})(?:/20\d\d)?\b(?!/)")
+TO_YEAR_END = re.compile(r"\b(?:đến|tới|làm) (?:giờ )?(?:hết |cuối )(?:năm\b|tháng 12\b|31/12\b)")
+LAST_YEAR = re.compile(r"\bnăm (?:ngoái|trước|sau|tới)\b")
+THIS_YEAR = re.compile(r"\b(?:năm|phép) 20\d\d\b|\bnăm nay\b|\btrong năm\b|\bmới (?:vào|làm)\b")
 NEWCOMER = re.compile(r"\bchưa có thâm niên\b|\bmới (?:vào|làm)\b|\bchưa từng làm\b|\bkhông có thâm niên\b")
 ELSEWHERE = re.compile(r"\bkinh nghiệm\b|\b(?:công ty|nơi|chỗ) (?:cũ|khác|trước)\b|\bnghỉ không lương\b|"
                        r"\bcòn (?:lại|được|bao nhiêu|mấy)\b")
 
 LAWFUL = re.compile(
+    r"\bhợp pháp\b|\b(?:hết|mãn) hợp đồng\b|"
     r"\bđủ điều kiện\b|\bhết hạn\b|\bhết thời hạn\b|\bthỏa thuận chấm dứt\b|\bđúng (?:luật|pháp luật)\b|"
     r"\bbáo trước (?:đầy đủ|đủ|đúng)\b"
 )
@@ -114,12 +180,24 @@ UNLAWFUL = re.compile(
     r"\bsa thải\b|\btự ý\b|\bbỏ việc\b|\bnghỉ ngang\b|\bhưu\b|\bmất việc\b|\bcơ cấu\b|\bcắt giảm\b|"
     r"\btrái (?:luật|pháp luật)\b|\bthử việc\b|\b(?:không|chưa|chẳng) (?:hề )?(?:báo trước|đủ|đúng|hết)\b"
 )
+NOT_RECEIVED = re.compile(
+    r"\b(?:chưa(?: từng| hề| bao giờ)?(?: được)?|không(?: hề)?) (?:tính )?(?:nhận|trả|hưởng|lĩnh|chi|thanh toán)"
+    r"(?: tiền| khoản)?(?: trợ cấp| này)[^,.;?!]*"
+)
+NOT_DISMISSED = re.compile(
+    r"\b(?:không|chưa|chẳng)(?: hề| phải| bị| là| do| có)* (?:sa thải|tự ý (?:nghỉ|bỏ)(?: việc)?|nghỉ ngang|bỏ việc)\b"
+)
+NOT_RETIRING = re.compile(r"\b(?:chưa|không)\b[^,.;?!]{0,30}\bhưu\b")
+# "Đã chốt 19 tháng" states a figure. "Chốt là 19 tháng" may correct an earlier one.
+SETTLED = re.compile(r"\b(?:đã|đang|được) chốt\b(?! lại)|\bchốt\b(?! (?:lại|là)\b)")
 CONTINUED = re.compile(r"(?<!không )(?<!chưa )(?<!không được )\b(?:ký tiếp|tái ký|gia hạn|làm tiếp|vẫn làm|ký lại)\b")
 COUNTED = re.compile(
     r"\btính (?:hưởng )?trợ cấp\b|"
     r"\b(?:chưa|không)(?: hề| được)? (?:đóng|tham gia)\b[^,;.]{0,12}(?:bảo hiểm thất nghiệp|bhtn)"
 )
-INSURED = re.compile(r"\b(?:đóng|tham gia)\b[^,;.]{0,12}(?:bảo hiểm thất nghiệp|bhtn)")
+INSURED = re.compile(
+    r"\b(?:đóng|tham gia)\b[^,;.]{0,12}(?:bảo hiểm thất nghiệp|bhtn)|(?:bảo hiểm thất nghiệp|bhtn) (?:được |là |đủ )?\d"
+)
 WORKED = re.compile(r"\b(?:làm|tổng|thâm niên|gắn bó)\b[^,;.\d]{0,30}$")
 AVERAGE = re.compile(r"\bbình quân\b(?:\s+(?:tiền\s+)?lương)?(?:[^\d,;.?!]|(?<=\d)[.,](?=\d)|\b0?6(?= tháng)){0,60}$")
 
@@ -148,23 +226,29 @@ NOBODY = frozenset(
     chủ nhật bảo hiểm sửa thành lại và còn""".split()
 )
 ADDED = re.compile(r"(?:\bcộng|(?<!làm )\bthêm|\bphụ cấp|\bthưởng|\btiền ăn|\bhỗ trợ)\b[^\d_,.;?!]{0,20}$")
-SELF = re.compile(r"(?<!giúp )(?<!hộ )(?<!cho )(?<!giùm )\b(?:tôi|mình|tớ)\b")
+SELF = re.compile(r"(?<!giúp )(?<!hộ )(?<!cho )(?<!giùm )\b(?:tôi|mình|tớ)\b"
+                  r"(?! (?:xem|thấy|hỏi|nhờ|cần|muốn|tính|(?:còn )?(?:phải )?trả|ghi|quản lý)\b)")
+# "Anh cạnh máy được xếp nghề nặng nhọc, còn em ...": a fact about a colleague is not about the user.
+COLLEAGUE = re.compile(
+    r"\b(?:anh|chị|cô|chú|bác|ông|bà|bạn|người)(?: [^\W\d]+){0,2} (?:cùng (?:chuyền|tổ|ca|phòng|xưởng|chỗ)|cạnh|kế bên|bên cạnh|hàng xóm)\b|"
+    r"\bhàng xóm\b|\bđồng nghiệp\b"
+)
 TOGETHER = re.compile(
-    r"\bcả (?:hai|ba|nhóm|tổ|đội)\b|\bhai (?:người|vợ chồng|mẹ con|bố con|anh em|chị em)\b|"
+    r"\bcả (?:hai|ba|nhóm|tổ|đội)\b(?! (?:giờ|tiếng|tháng|năm))|\bhai (?:người|vợ chồng|mẹ con|bố con|anh em|chị em)\b|"
     r"\bmỗi người\b|\bcũng vậy\b|\bvợ chồng\b|"
     r"\b(?:tôi|mình|em) và (?:vợ|chồng|con|bạn|bố|mẹ|anh|chị|em|cháu|đồng nghiệp)\b"
 )
 OUTSIDE = dict(
     overtime=re.compile(
         r"\bđã (?:gồm|bao gồm|kèm|tính|cộng)\b|\bhệ số\b|\bgấp (?:đôi|ba|rưỡi|hai)\b|\bphần trăm\b|"
-        r"\bnghỉ bù\b|\b(?:lương|làm) khoán\b|\btheo sản phẩm\b|\bkhông (?:được )?hưởng lương\b|"
+        r"\bnghỉ bù\b|\bnghỉ không (?:hưởng )?lương\b|\bnghỉ giữa (?:ca|giờ)\b|\b(?:lương|làm) khoán\b|\btheo sản phẩm\b|\bkhông (?:được )?hưởng lương\b|"
         r"\bcủa (?:sếp|người khác|đồng nghiệp|công ty|họ)\b|\bthực tế\b|"
         r"\bgiáng sinh\b|\bnoel\b|\btrung thu\b|\b(?:hôm|ngày) (?:qua|nay|kia|mai) và\b"
     ),
     annual_leave=re.compile(
         r"\bnghỉ (?:thai sản|sinh|ốm|bệnh|không (?:được )?(?:hưởng )?lương|tai nạn|việc riêng|dưỡng sức)\b|"
         r"\b(?:đã|vừa) (?:nghỉ|dùng|sử dụng|xài|hết)\b|\bchưa (?:dùng|sử dụng|nghỉ)\b|"
-        r"\bcông ty (?:con|mẹ)\b|\bchi nhánh\b|\bchuyển phép\b|\bphép (?:cũ|tồn)\b"
+        r"\b(?:chuyển|đổi) (?:sang|qua)\b|\bcông ty (?:con|mẹ)\b|\bchi nhánh\b|\bchuyển phép\b|\bphép (?:cũ|tồn)\b"
     ),
     severance=re.compile(r"\btháng đầu\b|\bbình quân (?:lương )?(?:ngày|tuần|giờ)\b|"
         r"\b(?:chưa|không) (?:bao )?gồm\b|\bchưa kể\b|\b(?:học|tập) nghề\b|\bđào tạo\b|\bép\b|"
@@ -174,6 +258,8 @@ LEFTOVER = re.compile(
     r"\b(?:hai|ba|bốn|năm|sáu|bảy|tám|chín|mười|mươi|trăm)\s+(?:rưỡi\s+)?"
     r"(?:giờ|tiếng|phút|tháng|năm|ngày|hôm|buổi|triệu|trăm|nghìn|ngàn|đồng)\b|\bnửa (?:giờ|tiếng|tháng|năm)\b"
 )
+HOURLY = 5_000, 2_000_000  # an hourly wage outside this range is a slip or a monthly wage
+LONGEST = 12  # hours of work allowed in one day, overtime included
 FIRST_YEAR = 2021  # the 2019 Labour Code; older events need another rule
 
 # Questions typed without any accents. Phrases come before the words inside them.
@@ -190,7 +276,7 @@ ngay lam viec binh thuong=ngày làm việc bình thường|binh thuong=bình th
 nghi hang tuan=nghỉ hằng tuần|nghi tuan=nghỉ tuần|chu nhat=chủ nhật|ngay le=ngày lễ|nghi le=nghỉ lễ|dip le=dịp lễ|
 quoc khanh=quốc khánh|ngay tet=ngày tết|nghi tet=nghỉ tết|giang sinh=giáng sinh|nghi bu=nghỉ bù|
 dac biet=đặc biệt|nang nhoc=nặng nhọc|doc hai=độc hại|khuyet tat=khuyết tật|chua thanh nien=chưa thành niên|
-tham nien=thâm niên|moi vao=mới vào|moi lam=mới làm|nam nay=năm nay|trong nam=trong năm|du nam=đủ năm|tron nam=trọn năm|
+tham nien=thâm niên|moi vao=mới vào|moi lam=mới làm|nam nay=năm nay|phep=phép|hang xom=hàng xóm|dong nghiep=đồng nghiệp|bi loi=bị lỗi|chua doi chieu=chưa đối chiếu|chua xac=chưa xác|chua ro=chưa rõ|khong ro=không rõ|chua thay=chưa thấy|chua xem=chưa xem|tu thang=từ tháng|den het=đến hết|den thang=đến tháng|toi het=tới hết|vao=vào|bi sa thai=bị sa thải|chua nhan=chưa nhận|chua linh=chưa lĩnh|chua huong=chưa hưởng|hop phap=hợp pháp|thoa thuan=thỏa thuận|thu ba=thứ ba|chot=chốt|tinh=tính|trong nam=trong năm|du nam=đủ năm|tron nam=trọn năm|
 ca nam=cả năm|kinh nghiem=kinh nghiệm|cong ty cu=công ty cũ|cong ty khac=công ty khác|khong luong=không lương|
 huong luong=hưởng lương|thai san=thai sản|nghi om=nghỉ ốm|nghi benh=nghỉ bệnh|nghi sinh=nghỉ sinh|
 da nghi=đã nghỉ|da dung=đã dùng|da tra=đã trả|da nhan=đã nhận|da duoc=đã được|duoc tra=được trả|thanh toan=thanh toán|
@@ -225,6 +311,15 @@ def _prepare(question):
     text = re.sub(
         rf"\b({WORD})(?=\s+(?:triệu|nghìn|ngàn|củ|chai)\b)", lambda m: str(WORDS[m[1]]), text
     )
+    text = re.sub(r"\b(?:ko|kh|khg|hông|hổng|hok|hem)\b", "không", text)
+    text = re.sub(r"\bđủ diện\b", "đủ điều kiện", re.sub(r"\blg\b", "lương", re.sub(r"\btb\b", "bình quân", text)))
+    text = re.sub(r"\btc(?= (?:ban|thêm|đêm|ngày|chiều|sáng|\d))", "tăng ca", text)
+    text = MINUTES.sub(_hours_of, text)
+    text = re.sub(r"\btui\b", "tôi", re.sub(r"\bhđ(?:lđ)?\b", "hợp đồng", text))
+    text = CLOCK_RANGE.sub(_clock, HALF_HOUR.sub("0,5 ", text))
+    if NIGHT_ASKED.search(text) and len(DAY_SHIFT.findall(text)) == 1 and not OTHER_DAY.search(text):
+        text = DAY_SHIFT.sub(", trước đó đã làm thêm ban ngày, ", text)
+    text = THOUSANDS.sub(lambda m: f"{int(m[1]) * 1000 + int(m[2]) * 100} đồng", text)
     text = re.sub(r"(?<=\d)\s*(?:củ|chai)\b", " triệu", text).replace("trung bình", "bình quân")
     return MIXED_MONEY.sub(mixed, text)
 
@@ -263,6 +358,11 @@ def _money(match):
     if value is None:
         raise _Doubt("money")
     return value
+
+
+def _length(match):
+    """Hours of a match of `HOURS`."""
+    return _number(match[1]) + (Decimal("0.5") if match[2] else Decimal(match[3] or 0) / 60)
 
 
 def _one(values, name):
@@ -309,21 +409,22 @@ class _Text:
 
 def _scope(text, kind):
     """Stop when the question is about something the formula does not cover."""
-    full = text.full
+    full = NOT_RECEIVED.sub(" ", text.full) if kind == "severance" else UNUSED.sub(" ", text.full)
     if PAID.search(full):
         raise _Doubt("already paid")
     if OUTSIDE[kind].search(full):
         raise _Doubt("outside the formula")
     kin, number = KIN.search(full), re.search(r"\d", full)
     # "Chồng tôi làm thêm 3 giờ" is one person. A relative named later is a second one.
-    if TOGETHER.search(full) or kin and (
+    beside = COLLEAGUE.search(full) and re.search(r"\b(?:tôi|mình|tớ|em|con|ba|bố|mẹ|má|chồng|vợ)\b", COLLEAGUE.sub(" ", full))
+    if beside or TOGETHER.search(full) or kin and (
         number and kin.start() > number.start() or SELF.search(KIN.sub(" ", full))
     ):
         raise _Doubt("several people")
     dates = {m[0] for m in DATES.finditer(full)}
     if any(int(y) < FIRST_YEAR for d in dates for y in re.findall(r"\b(?:19|20)\d\d\b", d)):
         raise _Doubt("old date")
-    if kind == "overtime" and len({d for d in dates if re.search(r"\d", d)}) > 1:
+    if kind == "overtime" and len({d for d in dates if re.search(r"\d", re.sub(r"\b20\d\d\b", "", d))}) > 1:
         raise _Doubt("several shifts")
 
 
@@ -336,6 +437,8 @@ def _overtime(text):
             if re.search(r"\bkhông(?: phải)?(?: là)?\s*$", before):
                 raise _Doubt("hourly_wage")
             wages.append(_money(match))
+            if not HOURLY[0] <= wages[-1] <= HOURLY[1]:
+                raise _Doubt("hourly_wage")
             text.drop(match.start(), match.end() + (per.end() if per else 0))
     if REPEATED.search(text.rest):
         raise _Doubt("several shifts")
@@ -346,7 +449,7 @@ def _overtime(text):
     prior = None
     spans = []
     for start, stop in text.clauses():
-        cut = text.full.find("trước đó", start, stop)
+        cut = max(text.full.find("trước đó", start, stop), -1 if OTHER_DAY.search(text.full) else text.full.find(" rồi ", start, stop))
         for low, high in ((start, cut), (cut, stop)) if cut > start else ((start, stop),):
             part = text.full[low:high]
             if not re.search(OVERTIME, part) or NIGHT.search(part) or HOURS.search(text.rest[low:high]):
@@ -382,14 +485,20 @@ def _overtime(text):
         ):
             raise _Doubt("clock time")
         # Two lengths are two shifts, unless the second only refers back to the first.
-        if hours and not re.search(r"\b(?:của|cho)\s*$", before):
+        same = hours and _length(match) == hours[0] and (
+            re.search(r"\b(?:cả|riêng|chỉ|đoạn|tính|tiền|đủ|đúng|trọn)\s*$", before)
+            or re.match(r"[^,.;?!]{0,15}\b(?:này|đó|ấy|trên)\b", text.rest[match.end() :])
+        )
+        if hours and not same and not re.search(r"\b(?:của|cho)\s*$", before):
             raise _Doubt("several shifts")
-        part = Decimal("0.5") if match[2] else Decimal(match[3] or 0) / 60
-        hours.append(_number(match[1]) + part)
+        hours.append(_length(match))
+        if hours[-1] > LONGEST:
+            raise _Doubt("hours")
         text.drop(*match.span())
-    if NEAR_HOLIDAY.search(text.full):
+    if NEAR_HOLIDAY.search(WAGE_WORDS.sub(" ", text.full)):
         raise _Doubt("day_type")
-    kinds = [k for k, p in DAY_TYPES.items() if p.search(text.full)]
+    kinds = [k for k, p in DAY_TYPES.items() if p.search(WAGE_WORDS.sub(" ", text.full))]
+    current = WAGE_WORDS.sub(lambda m: " " * len(m[0]), current)
     night, day = NIGHT.search(current), DAYTIME.search(current)
     if (night or EVENING.search(current)) and day:
         raise _Doubt("night")
@@ -421,12 +530,17 @@ def _months(match):
 def _annual_leave(text):
     if ELSEWHERE.search(text.full):
         raise _Doubt("leave context")
-    text.drop_all(re.compile(r"\bchưa (?:đủ|đến|tới) (?:5|năm) năm\b"))
+    before = text.rest
+    text.drop_all(FIRST_YEAR_HERE)
+    newcomer = bool(NEWCOMER.search(text.full)) or text.rest != before
+    text.drop_all(PROBATION)
+    if TOTAL_MONTHS.search(text.rest):
+        text.drop_all(SIDE_PROBATION)
+    first = FIRST_OF_MONTH.search(text.full)
     # A start month is not a length. It must fit the months that are stated separately.
-    start = re.search(r"\btừ (?:ngày 1 |đầu )?tháng (\d{1,2})\b(?!/)", text.rest)
+    start = re.search(r"\btừ (?:ngày 1 |đầu )?tháng (\d{1,2})\b(?!/)(?: (?:đến|tới) (?:hết |cuối )?tháng (\d{1,2})\b(?!/))?", text.rest)
     if start:
         text.drop(*start.span())
-    newcomer = bool(NEWCOMER.search(text.full)) or "chưa" in text.full and text.rest != text.full
     months = []
     for match in WHOLE_YEAR.finditer(text.rest):
         if NOT.search(text.rest[: match.start()]):
@@ -441,16 +555,22 @@ def _annual_leave(text):
         text.drop(*match.span())
     if months and not (12 in months or THIS_YEAR.search(text.full)):
         months = []
+    begin = int((start or first)[1]) if start or first else None
+    if begin and not months and not LAST_YEAR.search(text.full) and (start and start[2] or TO_YEAR_END.search(text.full)):
+        months = [int(start[2] or 12 if start else 12) + 1 - begin]
     if any(not 1 <= m <= 12 for m in months):
         raise _Doubt("credited_months")
-    if start and months and not (THIS_YEAR.search(text.full) and months[0] <= 13 - int(start[1])):
+    if start and months and not (THIS_YEAR.search(text.full) and months[0] <= int(start[2] or 12) + 1 - int(start[1])):
         raise _Doubt("credited_months")
     if newcomer and any(years):
         raise _Doubt("seniority")
 
     found, condition = {}, text.full
     for match in reversed(list(SPECIAL.finditer(text.full))):
-        if NOT.search(text.full[: match.start()]):  # "không đặc biệt nặng nhọc, chỉ nặng nhọc"
+        special = text.full.index("đặc biệt", match.start())
+        if match[0].startswith("nặng") and NOT.search(text.full[:special]):  # "nặng nhọc, không thuộc nhóm đặc biệt"
+            condition = condition[:special] + " " * 8 + condition[special + 8 :]
+        elif NOT.search(text.full[: match.start()]):  # "không đặc biệt nặng nhọc, chỉ nặng nhọc"
             condition = condition[: match.start()] + " _ " + condition[match.end() :]
     for name, pattern in (
         ("especially_hazardous", SPECIAL),
@@ -479,8 +599,17 @@ def _annual_leave(text):
     )
     if years:
         facts["completed_years"] = _one(years, "seniority") // 12
+    base = dict(normal=12, hazardous=14, especially_hazardous=16).get(facts["category"])
+    text.drop_all(re.compile(rf"\b{base} ngày\b"))  # the yearly level of that work
     missing = [n for n in ("credited_months", "category") if facts[n] is None]
     return facts, missing + ["seniority"] * (facts["completed_years"] is None)
+
+
+def _ending(full):
+    """The question without what did not happen: no dismissal, no pension, no earlier allowance."""
+    for pattern in (COUNTED, NOT_RECEIVED, NOT_DISMISSED, NOT_RETIRING):
+        full = pattern.sub(" ", full)
+    return full
 
 
 def _severance(text):
@@ -525,11 +654,12 @@ def _severance(text):
             text.drop_all(SPAN)
         else:
             raise _Doubt("net_months")
-    if UNLAWFUL.search(re.sub(COUNTED, " ", text.full)):
+    ending = _ending(text.full)
+    if UNLAWFUL.search(ending):
         raise _Doubt("eligible")
-    lawful = LAWFUL.search(text.full)
+    lawful = LAWFUL.search(ending)
     net = _one(periods, "net_months")
-    if net is not None and net < 12 and "đủ điều kiện" not in text.full:
+    if net is not None and net < 12 and "đủ điều kiện" not in ending and not (total and total[0] >= 12):
         lawful = None
     facts = dict(
         eligible=True if lawful else None,
@@ -546,7 +676,7 @@ def read(question, kind):
     text = _Text(question)
     try:
         _scope(text, kind)
-        if HEDGE.search(DATES.sub("_", text.full)) or CORRECTION.search(text.full):
+        if HEDGE.search(DATES.sub("_", text.full)) or CORRECTION.search(SETTLED.sub(" ", text.full)):
             raise _Doubt("hedged value")
         text.drop_all(DATES)
         reader = dict(overtime=_overtime, annual_leave=_annual_leave, severance=_severance)[kind]
@@ -556,6 +686,19 @@ def read(question, kind):
         return Reading(Facts(**facts), tuple(missing), unread=text.unread() if missing else ())
     except _Doubt as problem:
         return Reading(Facts(), (), str(problem))
+
+
+def absent(kind, facts):
+    """Calculator inputs that are still unknown."""
+    missing = [n for n in RULES[kind] if getattr(facts, n) is None]
+    if kind == "annual_leave" and "seniority_days" in missing:
+        missing.remove("seniority_days")
+        if facts.completed_years is None:
+            missing.append("completed_years")
+    if kind == "overtime" and facts.night and facts.day_type == "ordinary":
+        if facts.prior_daytime_overtime is None:
+            missing.append("prior_daytime_overtime")
+    return tuple(missing)
 
 
 def unused(reading, facts):

@@ -135,7 +135,7 @@ About 16 hours of this were on a T4 and one hour on an L4. The router, the searc
 The final test was used once and cannot serve again. Any repair below needs new questions.
 
 1. **Have a labour-law professional review a sample.** This matters most: all scores rest on AI labels.
-2. **Repair how calculations are recognised.** The system asked for facts that the question already gave, and it has no rule for piece rates.
+2. **Repair how calculations are recognised.** The system asked for facts that the question already gave, and it has no rule for piece rates. A later repair [raised right sums from 6 to 36 of 45 new questions](calculation_d45.md).
 3. **Stop declining questions about rules for disputes or changes of law.** The router confuses a question about the rule with a personal dispute, and any change of law with a case that needs review.
 4. **Ask back when a deciding fact is missing.** The released system usually answers with an assumption instead. A later step [raised this from 5 to 13 of 32 new questions](ask_back_d45.md).
 5. **Train only if these need it.** The missing examples are of asking back and declining, not of choosing a clause.

@@ -42,7 +42,7 @@ def test_reads_stated_inputs(kind, question, expected):
 BAD = [
     ("overtime", "Lương giờ 40.000 đồng, làm thêm 3 giờ ban ngày ngày thường và 3 giờ ban ngày hôm sau."),
     ("overtime", "Lương giờ 40.000 đồng, thứ hai và thứ ba tôi làm thêm 2 giờ ban ngày ngày thường."),
-    ("overtime", "Lương giờ 40.000 đồng, làm thêm ban ngày ngày thường từ 17 giờ đến 20 giờ."),
+    ("overtime", "Lương giờ 40.000 đồng, làm thêm ban ngày ngày thường từ 20 giờ đến 23 giờ."),
     ("overtime", "Lương giờ 40.000 đồng, làm thêm lúc 17 giờ ban ngày ngày thường."),
     ("overtime", "Lương giờ 40.000 đồng, làm thêm 2 giờ 30 ban ngày ngày thường."),
     ("overtime", "Lương giờ 40.000 đồng, làm thêm 2 giờ ban ngày trong 5 ngày thường."),
@@ -119,3 +119,70 @@ def test_paid_overtime_wage_is_not_an_ordinary_salary(paid):
 def test_ordinary_salary_does_not_block_the_overtime_amount():
     text = "Lương giờ 40k, tôi làm thêm 2 giờ ban ngày ngày thường, đã trả lương tháng này, tiền làm thêm bao nhiêu?"
     assert calc_inputs.read(text, "overtime").ready
+
+
+@pytest.mark.parametrize(
+    "question, kind, field, value",
+    [
+        ("Lương giờ 62k5, tăng ca 2 tiếng ban ngày ngày thường, bao nhiêu?", "overtime", "hourly_wage", 62500),
+        ("Lương giờ 40.000 đồng, làm thêm ban ngày ngày thường từ 17 giờ đến 20 giờ.", "overtime", "hours", 3),
+        ("Lương giờ 40k, tăng ca từ 22h tới 1h sáng ngày nghỉ hằng tuần, bao nhiêu?", "overtime", "night", True),
+        ("Luong gio 80k, tang ca nua tieng ban ngay ngay thuong, bao nhieu?", "overtime", "hours", Decimal("0.5")),
+        ("Lương giờ bình thường ban ngày 48k, tăng ca 2 tiếng ngày lễ, bao nhiêu?", "overtime", "night", None),
+        ("Tôi làm nghề nặng nhọc, không thuộc nhóm đặc biệt, năm nay làm 10 tháng, thâm niên 7 năm, mấy ngày phép?",
+         "annual_leave", "category", "hazardous"),
+        ("Công ty đã chốt tôi có 3 năm 4 tháng được tính trợ cấp thôi việc, bình quân lương 6 tháng cuối 7tr2, bao nhiêu?",
+         "severance", "net_months", 40),
+    ],
+)
+def test_wordings_found_after_the_ask_back_test(question, kind, field, value):
+    reading = calc_inputs.read(question, kind)
+    assert reading.doubt is None and getattr(reading.facts, field) == value
+
+
+def test_a_corrected_figure_is_still_not_used():
+    question = "Tôi làm thêm 3 giờ ban ngày ngày thường, lương giờ 50k, à nhầm 60k, bao nhiêu?"
+    assert calc_inputs.read(question, "overtime").doubt == "hedged value"
+
+
+@pytest.mark.parametrize(
+    "question, kind, field, value",
+    [
+        ("Lương giờ 50k. Hôm qua là ngày thường, tôi tăng ca 1 giờ ban ngày rồi thêm 2 giờ ban đêm; riêng 2 giờ ban đêm được bao nhiêu?",
+         "overtime", "prior_daytime_overtime", True),
+        ("Năm 2026 tôi được chốt 9 tháng tính phép, việc bình thường, thử việc 2 tháng rồi ký tiếp, chưa tròn năm thâm niên. Mấy ngày phép?",
+         "annual_leave", "credited_months", 9),
+        ("Lương giờ 60k, tăng ca 90 phút ban ngày ngày thường, bao nhiêu?", "overtime", "hours", Decimal("1.5")),
+        ("Lương giờ 60k, tăng ca từ 22h đến 23h30 đêm Quốc khánh 2/9, bao nhiêu?", "overtime", "hours", Decimal("1.5")),
+        ("Tôi mới vào, làm từ tháng 4 đến hết năm 2026, nghề nặng nhọc, không thuộc mức đặc biệt, mấy ngày phép?",
+         "annual_leave", "credited_months", 9),
+        ("Nghề nặng nhọc, độc hại, không thuộc mức đặc biệt; đủ 12 tháng tính phép 2026, tròn 5 năm. Mấy ngày phép?",
+         "annual_leave", "category", "hazardous"),
+        ("Tôi hết HĐ đúng luật, không bị sa thải, chưa đủ điều kiện hưu, làm 5 năm, đóng BHTN 3 năm, bình quân 6 tháng cuối 7tr8, bao nhiêu?",
+         "severance", "net_months", 24),
+    ],
+)
+def test_wordings_found_after_the_first_calculation_test(question, kind, field, value):
+    reading = calc_inputs.read(question, kind)
+    assert reading.ready and getattr(reading.facts, field) == value
+
+
+@pytest.mark.parametrize(
+    "question, kind",
+    [
+        ("Lương giờ 50k, tôi làm thêm 2 giờ ban ngày ngày thường, riêng 2 giờ ban đêm hôm sau được bao nhiêu?", "overtime"),
+        ("Lương giờ 5.250.000đ, tăng ca 2 tiếng ban ngày ngày thường, được bao nhiêu?", "overtime"),
+        ("Tôi bị sa thải, làm 5 năm, đóng BHTN 2 năm, bình quân 6 tháng cuối 8 triệu, trợ cấp bao nhiêu?", "severance"),
+        ("Em thử việc 2 tháng rồi làm chính thức 5 tháng năm nay, việc bình thường, mới vào làm, mấy ngày phép?", "annual_leave"),
+        ("Năm nay tôi làm 10 tháng, việc bình thường rồi chuyển sang nặng nhọc, thâm niên 6 năm, mấy ngày phép?", "annual_leave"),
+        ("Lương giờ 55k, máy ghi tôi tăng ca 22 tiếng ban ngày ngày nghỉ hằng tuần, được bao nhiêu?", "overtime"),
+        ("Phiếu lương ghi 120.000đ/giờ, chắc dư số. Tôi tăng ca 2 tiếng ban ngày ngày thường, được bao nhiêu?", "overtime"),
+        ("Tôi tăng ca 4 giờ ban ngày ngày lễ. Đồng nghiệp hưởng 62k/giờ, tính phần tôi được bao nhiêu?", "overtime"),
+        ("Lương giờ 53k, tăng ca 4 tiếng chiều ngày thường, giữa ca em xin nghỉ ko lương, được bao nhiêu?", "overtime"),
+        ("Em làm đủ 5 năm, năm nay đủ 12 tháng. Anh cạnh máy làm nghề nặng nhọc, em được mấy ngày phép?", "annual_leave"),
+        ("Tôi làm đủ 6 năm, 12 tháng tính phép 2026, nghề nặng nhọc hay đặc biệt nặng nhọc thì chưa chốt, mấy ngày?", "annual_leave"),
+        ("Tôi làm suốt năm, việc bình thường, tròn 5 năm, có nghỉ ko lương. Cứ lấy đủ 12 tháng thì được mấy ngày phép?", "annual_leave"),
+    ],
+)
+def test_loosened_wordings_do_not_open_unsafe_sums(question, kind):
+    assert not calc_inputs.read(question, kind).ready

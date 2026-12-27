@@ -427,6 +427,13 @@ def _advance(router, old, text, today, updates, follow_up, changes):
         and not ASKING.search(raw)
         and len(raw.split()) <= 15
     )
+    # "Hôm đó là ngày nghỉ hằng tuần" gives the input that the last reply asked for.
+    answers = (
+        bool(old.calculation and set(parsed.changes).intersection(old.missing_facts))
+        and not parsed.ambiguous
+        and not ASKING.search(raw)
+        and len(raw.split()) <= 15
+    )
     stated = _calculator_facts(text, old.calculation)
     related = (
         bool(old.intent)
@@ -438,6 +445,7 @@ def _advance(router, old, text, today, updates, follow_up, changes):
             else (
                 document
                 or supplement
+                or answers
                 or fragment
                 or condition
                 or CONTINUE.search(raw)
@@ -459,7 +467,7 @@ def _advance(router, old, text, today, updates, follow_up, changes):
     elif document or dispute or condition:
         question = f"{old.intent} {text}"
         intent = f"{old.intent} {parsed.intent}"
-    elif not initial.topics or fragment or parsed.correct or CONTINUE.search(raw):
+    elif not initial.topics or answers or fragment or parsed.correct or CONTINUE.search(raw):
         question = intent = old.intent
         others = calc_inputs.OTHERS
         if not old.calculation and others.search(raw) and not others.search(old.intent):
@@ -517,6 +525,12 @@ def _advance(router, old, text, today, updates, follow_up, changes):
                 if not any(getattr(facts, k) for k in EVENT):
                     pending.add("event_date")
     plan = router.route(question, today, facts=facts, change_dates=changes, confirmed=related)
+    if not related and not updates and hasattr(router, "rules"):
+        # A new question that states a whole sum. The calculation readers check every figure in it,
+        # so the doubts of the general parser about its dates and days no longer matter.
+        alone = router.route(question, today, change_dates=changes, confirmed=True)
+        if alone.action == "calculate":
+            plan, facts, pending = alone, alone.facts, set()
     if plan.action in ("out_of_scope", "escalate"):
         state = ConversationState(revision=old.revision + 1)
         return Turn(text, state, replace(plan, facts=Facts())), related

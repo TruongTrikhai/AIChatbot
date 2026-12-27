@@ -14,7 +14,7 @@ import re
 from threading import Lock
 import unicodedata
 
-from src.rag import calc_inputs, calc_routing, router_checklist, router_private, router_slots, temporal
+from src.rag import calc_inputs, calc_model, calc_routing, router_checklist, router_private, router_slots, temporal
 from src.rag.query_rewriter import normalize
 from src.rag.query_router import RULES, Facts, QueryRouter
 
@@ -36,6 +36,11 @@ NAMES = {
     "average_wage": ("average_salary_6_months",),
     "prior_overtime": ("prior_daytime_overtime",),
 }
+# Words that place a question in the past. Without them it uses the rules of today.
+PAST = re.compile(
+    router_checklist.VAGUE_PAST.pattern + r"|\bhồi\b|\b(?:năm|tháng|quý|đợt|dịp|tết|lễ) (?:ngoái|trước|rồi|kia)\b|\bcách đây\b|"
+    r"\bxưa\b|\b(?:19|20)\d\d\b|\bluật cũ\b|\btrước khi (?:có )?luật\b"
+)
 TYPED = {f.name for f in fields(Facts)}
 
 
@@ -46,19 +51,6 @@ def _names(missing):
 def _inputs(kind):
     extra = dict(overtime=("prior_daytime_overtime",), annual_leave=("completed_years",))
     return RULES[kind] + extra.get(kind, ())
-
-
-def _absent(kind, facts):
-    """Calculator inputs that are still unknown."""
-    missing = [n for n in RULES[kind] if getattr(facts, n) is None]
-    if kind == "annual_leave" and "seniority_days" in missing:
-        missing.remove("seniority_days")
-        if facts.completed_years is None:
-            missing.append("completed_years")
-    if kind == "overtime" and facts.night and facts.day_type == "ordinary":
-        if facts.prior_daytime_overtime is None:
-            missing.append("prior_daytime_overtime")
-    return tuple(missing)
 
 
 LINE = re.compile(
@@ -158,7 +150,9 @@ VERDICT = re.compile(
 ASKS = {
     "luong_toi_thieu": lambda text: not re.search(r"\bthử\b", text),  # a share of the full wage
     "so_ngay_nghi_om": lambda text: re.search(r"\bốm\b|\bbệnh\b(?! viện)", text),
-    "tinh_lam_them": lambda text: not re.search(r"\bgiới hạn\b|\btối đa\b", text),
+    "tinh_lam_them": lambda text: not re.search(r"\bgiới hạn\b|\btối đa\b", text) and calc_routing.is_sum(text),
+    "tinh_phep_nam": lambda text: calc_routing.is_sum(text),
+    "tinh_thoi_viec": lambda text: calc_routing.is_sum(text),
     "bao_truoc": lambda text: "giúp việc" not in text,  # one period, whatever the contract
     "bi_cham_dut_dung_sai": lambda text: DECISION.search(text) and VERDICT.search(text),
     "tuoi_nghi_huu": lambda text: re.search(
@@ -326,6 +320,26 @@ class ModelRouter:
                 self._cache.popitem(last=False)
         return reply == "giay_to"
 
+    def _numbers(self, question, kind):
+        """The model's copy of the inputs of a calculation, or None when it cannot be read."""
+        key = ("numbers", kind, question)
+        with self._lock:
+            if key in self._cache:
+                self._cache.move_to_end(key)
+                return self._cache[key]
+        try:
+            reply = self.read(
+                calc_model.render(question, kind), calc_model.grammar(kind), calc_model.TOKENS
+            )
+        except Exception as problem:
+            LOG.warning("Reading the inputs failed (%s).", type(problem).__name__)
+            return None
+        with self._lock:
+            self._cache[key] = reply
+            while len(self._cache) > CACHE:
+                self._cache.popitem(last=False)
+        return reply
+
     def route(
         self, text, query_date, *, facts=Facts(), change_dates=(), confirmed=False,
         evidence="pending",
@@ -341,7 +355,8 @@ class ModelRouter:
         slots, want = _reconcile(*reply, text, rule)
         read_as_private = slots["loai"] == "tai_lieu_rieng" and want == "tai_lieu"
         if slots["pham_vi"] != "khac" and slots["loai"] != "phan_xu" and not read_as_private:
-            if _names_paper(text) and self._private(text):
+            sum_stated = want in calc_routing.KIND and re.search(r"\d", calc_inputs._prepare(text))
+            if not sum_stated and _names_paper(text) and self._private(text):
                 slots, want = slots | dict(loai="tai_lieu_rieng"), "tai_lieu"
         facts_of = _names(router_checklist.WANTS[reply[1]][1])
         read = rule
@@ -358,6 +373,8 @@ class ModelRouter:
             slots = slots | dict(thoi_diem=typed_day.isoformat())
         elif slots["pham_vi"] != "khac":
             stated = _stated_day(text, query_date, change_dates)
+            if want == "tinh_phep_nam" and stated and stated.year == query_date.year:
+                stated = None  # "từ tháng 4" is one of the inputs, not the day of the rules
             if stated:
                 # So is a day written in the question, also when the sources do not cover it.
                 if rule.action == "abstain" and rule.applicable_date == stated:
@@ -367,18 +384,25 @@ class ModelRouter:
                 slots = slots | dict(thoi_diem=stated.isoformat())
             elif stated is False and slots["thoi_diem"] == "hien_tai":
                 slots = slots | dict(thoi_diem="qua_khu_khong_ro")  # a past year read as today
+            elif stated is None and slots["thoi_diem"] == "qua_khu_khong_ro" and not PAST.search(
+                # "Chưa nhận trợ cấp trước đây" is about earlier payments, not about the event.
+                calc_inputs.NOT_RECEIVED.sub(" ", normalize(text))
+            ):
+                slots = slots | dict(thoi_diem="hien_tai")  # no word of the question names the past
         # "During that time" is the period just described, not an undated past.
+        question = re.sub("(?i)" + calc_inputs.NOT_RECEIVED.pattern, "chưa nhận trợ cấp", question)
         question = re.sub(r"(?i)\btrong lúc (?:đó|ấy)\b", "trong thời gian này", question)
         action, day, missing = router_checklist.route(
             slots, want, question, str(query_date), self.manifest, read
         )
         day = typed_day or day
         kind = calc_routing.KIND.get(want)
-        if action == "answer" and (found := calc_routing.rescued(text, want)):
+        asks_other = action == "clarify" and kind is None and "event_date" not in missing
+        if (action == "answer" or asks_other) and (found := calc_routing.rescued(text, want, self._numbers)):
             action, kind = "calculate", calc_routing.KIND[found]
         elif action == "calculate" and rule.action == "calculate":
             kind = rule.calculation
-        elif action == "answer" and confirmed and rule.calculation and not _absent(rule.calculation, facts):
+        elif action == "answer" and confirmed and rule.calculation and not calc_inputs.absent(rule.calculation, facts):
             action, kind = "calculate", rule.calculation
         if kind and (action == "calculate" or action == "clarify" and "event_date" not in missing):
             return self._calculation(rule, text, kind, day or query_date, facts, confirmed)
@@ -428,16 +452,17 @@ class ModelRouter:
         )
 
     def _calculation(self, rule, text, kind, day, given, confirmed):
-        reading, facts = calc_routing.inputs(text, kind, rule)
         names = _inputs(kind)
         typed = {n: getattr(given, n) for n in names if getattr(given, n) is not None}
+        # Facts from an earlier turn or a form are stronger than the model's reading.
+        reading, facts = calc_routing.inputs(text, kind, rule, None if typed else self._numbers)
         known = {n: getattr(facts or reading.facts, n) for n in names}
         doubt = reading.doubt
         if doubt is None and facts is None and reading.ready:
             doubt = "two readings"
         if confirmed:
             known |= typed
-            if doubt not in calc_inputs.OTHER_CASE and not _absent(kind, replace(Facts(), **typed)):
+            if doubt not in calc_inputs.OTHER_CASE and not calc_inputs.absent(kind, replace(Facts(), **typed)):
                 doubt = None
         elif any(known[n] not in (None, v) for n, v in typed.items()):
             doubt = doubt or "two readings"
@@ -446,16 +471,16 @@ class ModelRouter:
             cleared = replace(given, **dict.fromkeys(names))
             case = doubt.replace(" ", "_") if doubt in calc_inputs.OTHER_CASE else "unclear"
             return self._stop(
-                rule, "clarify", "calculation_" + case, _absent(kind, Facts()),
+                rule, "clarify", "calculation_" + case, calc_inputs.absent(kind, Facts()),
                 calculation=kind, facts=cleared,
             )
         if "completed_years" in known and known["completed_years"] is not None:
             known["seniority_days"] = None  # derived from the years
         facts = replace(given, **known)
-        missing = _absent(kind, facts)
+        missing = calc_inputs.absent(kind, facts)
         if not missing and not (confirmed and typed) and calc_inputs.unused(reading, facts):
             return self._stop(
-                rule, "clarify", "calculation_unread_number", _absent(kind, Facts()),
+                rule, "clarify", "calculation_unread_number", calc_inputs.absent(kind, Facts()),
                 calculation=kind, facts=replace(given, **dict.fromkeys(names)),
             )
         if missing:
