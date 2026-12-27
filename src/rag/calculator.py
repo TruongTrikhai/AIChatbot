@@ -166,6 +166,12 @@ DAY_LABEL = {
     "weekly_rest": "ngày nghỉ hằng tuần",
     "holiday": "ngày nghỉ lễ, tết hoặc ngày nghỉ có hưởng lương",
 }
+CATEGORY_LABEL = {
+    "normal": "công việc trong điều kiện bình thường",
+    "hazardous": "công việc nặng nhọc, độc hại, nguy hiểm",
+    "especially_hazardous": "công việc đặc biệt nặng nhọc, độc hại, nguy hiểm",
+    "minor_or_disabled": "người lao động chưa thành niên hoặc là người khuyết tật",
+}
 DAY_FACTOR = {
     "ordinary": Decimal("1.5"),
     "weekly_rest": Decimal("2.0"),
@@ -421,10 +427,18 @@ class Calculator:
             )
             if not report.ok:
                 raise CalculatorRefusal(report.reason_code)
-        basis_text = "; ".join(result.legal_basis_ids)
         return result.model_copy(
-            update={"explanation": result.explanation + f"\nCăn cứ (mã phiên bản): {basis_text}."}
+            update={"explanation": result.explanation + f"\nCăn cứ: {self._articles(result.basis)}."}
         )
+
+    def _articles(self, basis):
+        """The articles a user can look up, instead of internal version IDs."""
+        found = {}
+        for row in (self.chunks[b.chunk_id] for b in basis):
+            title = row["doc_title"].split(" (")[0].split(" quy định")[0]
+            number = next(h for h in row["hierarchy_path"] if h.startswith("Điều"))
+            found.setdefault(title, {})[number.split(".")[0]] = None
+        return "; ".join(f"{title}, {', '.join(numbers)}" for title, numbers in found.items())
 
     def _overtime(self, rule, facts, when, as_of):
         if any(getattr(facts, k) is None for k in rule.required_inputs):
@@ -474,11 +488,11 @@ class Calculator:
             factor = day + Decimal("0.3") + Decimal("0.2") * daytime
             formula = (
                 f"đơn giá giờ × ({_pct(day)} + 30% + 20% × {_pct(daytime)}) × số giờ "
-                f"= {_num(inp.hourly_wage)} × {_plain(factor)} × {_plain(inp.hours)}"
+                f"= {_num(inp.hourly_wage)} × {_num(factor)} × {_num(inp.hours)}"
             )
             notes = (
                 prior_note,
-                "Còn có mức ít nhất 30% làm việc ban đêm theo Điều 98 khoản 2.",
+                "Kết quả đã gồm mức cộng thêm ít nhất 30% cho làm việc ban đêm theo Điều 98 khoản 2.",
             )
             basis = (*OVERTIME_DAY_BASIS, OVERTIME_POINT[inp.day_type], *OVERTIME_NIGHT_BASIS)
         else:
@@ -486,7 +500,7 @@ class Calculator:
             prior_label = "not_required"
             formula = (
                 f"đơn giá giờ × {_pct(day)} × số giờ = "
-                f"{_num(inp.hourly_wage)} × {_plain(day)} × {_plain(inp.hours)}"
+                f"{_num(inp.hourly_wage)} × {_num(day)} × {_num(inp.hours)}"
             )
             notes = ("Mức ít nhất theo Điều 98 khoản 1; người sử dụng lao động có thể trả cao hơn.",)
             basis = (*OVERTIME_DAY_BASIS, OVERTIME_POINT[inp.day_type])
@@ -501,9 +515,9 @@ class Calculator:
         explanation = (
             f"Kết quả tính: {_num(result)} VND.\n"
             f"Công thức: tiền lương làm thêm giờ = {formula} = {_num(result)} VND.\n"
-            f"Đầu vào: đơn giá giờ {_num(inp.hourly_wage)} VND/giờ; {_plain(inp.hours)} giờ; "
+            f"Đầu vào: đơn giá giờ {_num(inp.hourly_wage)} VND/giờ; {_num(inp.hours)} giờ; "
             f"{DAY_LABEL[inp.day_type]}; " + ("ban đêm." if inp.night else "ban ngày.") + "\n"
-            f"Quy tắc: {rule.rule_id} phiên bản {rule.rule_version}, hiệu lực từ {rule.valid_from:%d/%m/%Y}."
+            f"Quy tắc áp dụng từ {rule.valid_from:%d/%m/%Y}."
         )
         return CalculationResult(
             rule_id=rule.rule_id,
@@ -548,13 +562,13 @@ class Calculator:
         total = base + extra
         if inp.credited_months == 12:
             raw = Decimal(total)
-            formula = f"{base} ngày cơ bản + {extra} ngày thâm niên = {_plain(raw)} ngày"
+            formula = f"{base} ngày cơ bản + {extra} ngày thâm niên = {_num(raw)} ngày"
             basis = (*LEAVE_FULL_BASIS, LEAVE_POINT[inp.category])
         else:
             raw = Decimal(total) * Decimal(inp.credited_months) / Decimal(12)
             formula = (
                 f"({base} ngày cơ bản + {extra} ngày thâm niên) × {inp.credited_months} tháng / 12 "
-                f"= {_plain(_money(raw))} ngày"
+                f"= {_num(_money(raw))} ngày"
             )
             basis = (*LEAVE_FULL_BASIS, LEAVE_POINT[inp.category], *LEAVE_PART_BASIS)
         result = _money(raw)
@@ -564,8 +578,8 @@ class Calculator:
         explanation = (
             f"Kết quả tính: {_num(result)} ngày làm việc.\n"
             f"Công thức: {formula}.\n"
-            f"Đầu vào: {inp.credited_months} tháng được tính; nhóm {inp.category}; {extra} ngày thâm niên.\n"
-            f"Quy tắc: {rule.rule_id} phiên bản {rule.rule_version}, hiệu lực từ {rule.valid_from:%d/%m/%Y}."
+            f"Đầu vào: {inp.credited_months} tháng được tính; {CATEGORY_LABEL[inp.category]}; {extra} ngày thâm niên.\n"
+            f"Quy tắc áp dụng từ {rule.valid_from:%d/%m/%Y}."
         )
         return CalculationResult(
             rule_id=rule.rule_id,
@@ -605,17 +619,17 @@ class Calculator:
         raw = counted_years * (inp.average_salary_6_months / 2)
         result = _money(raw)
         formula = (
-            f"{years} năm + {extra} tháng lẻ → {_plain(counted_years)} năm tính trợ cấp; "
-            f"{_plain(counted_years)} × 50% × {_num(inp.average_salary_6_months)} VND "
+            f"{years} năm + {extra} tháng lẻ → {_num(counted_years)} năm tính trợ cấp; "
+            f"{_num(counted_years)} × 50% × {_num(inp.average_salary_6_months)} VND "
             f"= {_num(result)} VND"
         )
         citations = self._check_basis(SEVERANCE_BASIS, when, as_of)
         explanation = (
             f"Kết quả tính: {_num(result)} VND.\n"
             f"Công thức: {formula}.\n"
-            f"Đầu vào: eligible=true; {inp.net_months} tháng tính trợ cấp; "
+            f"Đầu vào: đủ điều kiện hưởng trợ cấp thôi việc; {inp.net_months} tháng tính trợ cấp; "
             f"lương bình quân 6 tháng {_num(inp.average_salary_6_months)} VND.\n"
-            f"Quy tắc: {rule.rule_id} phiên bản {rule.rule_version}, hiệu lực từ {rule.valid_from:%d/%m/%Y}."
+            f"Quy tắc áp dụng từ {rule.valid_from:%d/%m/%Y}."
         )
         return CalculationResult(
             rule_id=rule.rule_id,

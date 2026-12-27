@@ -1,7 +1,7 @@
 name: Weekly legal manifest and freshness check
 
-# D2 skeleton. Snapshot và diff sẽ được bổ sung ở D3/D9/D41.
-# Workflow chỉ đọc manifest, không cập nhật ngày xác minh hay xuất bản.
+# Tải lại văn bản từ cổng chính thức và so mã băm với bản đã rà. Workflow chỉ báo khác biệt để
+# người rà xem xét. Nó không sửa manifest, không đổi ngày xác minh và không xuất bản dữ liệu.
 permissions:
   contents: read
 
@@ -50,3 +50,18 @@ jobs:
           if stale:
               raise SystemExit('Review overdue: ' + ', '.join(stale))
           "
+
+      - name: Compare the official files with the reviewed ones
+        if: always()
+        env:
+          PYTHONPATH: .
+        run: python -m src.ingestion.crawler --output-root snapshot
+
+      - name: Keep the snapshot for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-snapshot
+          path: snapshot
+          if-no-files-found: ignore
+          retention-days: 30

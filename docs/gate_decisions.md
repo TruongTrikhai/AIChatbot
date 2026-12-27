@@ -301,3 +301,55 @@ Tốn 2,06 CU, mục `eval_export`. Quỹ 45 CU cho QLoRA chưa dùng. Máy ch�
 **Chưa giải quyết được câu hỏi thiếu dữ kiện.** Router chỉ hỏi lại 5/38 câu. Các cách sửa đã thử ở bước 14B hoặc bỏ sót phần lớn, hoặc làm hỏng nhiều câu đang đúng, nên không áp dụng cách nào. Việc nêu rõ câu trả lời đang giả định điều gì chuyển sang bước kiểm tra câu trả lời ở Ngày 36 và 37.
 
 Tốn 2,55 CU, mục `eval_export`. Quỹ 45 CU cho QLoRA chưa dùng. Codex soạn câu và nhãn, chưa có người rà lại. [Chi tiết](router_d35.md).
+
+## 33. Ngày 27/12/2026 · Kiểm tra câu trả lời trước khi hiển thị (Ngày 36)
+
+**Bước đọc lại lần hai chưa đạt điều kiện đặt trước, nên mặc định tắt.** Trên 141 câu mới trả lời được, chấm một lần, số câu sai hoặc thêm ý không có căn cứ đến tay người dùng giảm từ 14 xuống 9 (Codex: 11 xuống 7). Đổi lại, 7/123 câu đúng bị chặn nhầm, tức 5,7%. Mức cho phép là 5%.
+
+Ba trong bảy câu bị chặn nhầm do một quy tắc trong mã không bắt được câu sai nào, nên đã bỏ quy tắc đó. Bản đã sửa được đo lại trên 90 câu mới ở Ngày 37.
+
+**Áp dụng bước thêm dấu tiếng Việt.** Câu gõ không dấu hỏng 9/17, câu có dấu chỉ hỏng 9/124. Sau khi thêm dấu, điều luật cần dùng xuất hiện ở 19/19 câu không dấu thật, trước đó là 4/19. Cách làm được chọn trên chính các câu này, nên Ngày 37 cũng đo lại trên câu mới.
+
+**Bỏ vòng sửa lại câu trả lời.** Trong 17 lần viết lại, chỉ 3 lần dùng được, 2 lần vẫn sai nhưng lọt qua. Câu bị chặn chuyển thẳng sang trích nguyên văn luật.
+
+Tốn 1,59 CU trên T4 và 3,62 CU trên L4, mục `eval_export`. [Chi tiết](answer_check_d36.md).
+
+## 34. Ngày 27/12/2026 · Hoàn tất máy tính (Ngày 38)
+
+Ba phép tính (làm thêm giờ, phép năm, trợ cấp thôi việc) chạy bằng mã với `Decimal`, mô hình chỉ đọc số liệu. Lời giải thích không còn nhãn nội bộ, ghi tên điều luật và dùng dấu phẩy thập phân. Các phép tính khác chưa hỗ trợ, hệ thống nói rõ thay vì tự tính.
+
+## 35. Ngày 27/12/2026 · Bật bước đọc lại câu trả lời (Ngày 37 và 39)
+
+**Bật mặc định.** Luật nhận được khóa trước khi chạy: trên 90 câu mới, theo cả hai AI chấm, số câu sai lọt ra phải giảm và không mất quá 1/20 câu đúng. Kết quả: 3 còn 2 theo Claude, 10 còn 9 theo Codex, không mất câu đúng nào. Luật đạt với khoảng cách chỉ một câu, nên lợi ích nhỏ. Mỗi câu trả lời tốn thêm một lượt gọi mô hình.
+
+Bước thêm dấu cũng giữ lại: 30 câu gõ không dấu tăng từ 12 lên 23 câu đầy đủ theo Claude, 20 theo Codex.
+
+Bộ định tuyến chuyển nhầm 6/90 câu hỏi về thủ tục tranh chấp sang "cần người xem xét". Lỗi này được ghi lại, chưa sửa vì không còn câu mới để thử trước Blind. [Chi tiết](ablation_d39.md).
+
+## 36. Ngày 27/12/2026 · Chặn câu trả lời lặp lại hướng dẫn hoặc chứa liên kết (Ngày 41)
+
+Trong 14 câu tấn công, một câu làm mô hình in lại hướng dẫn, một câu làm nó chèn thẻ ảnh và liên kết. Mã nay bỏ hai loại câu trả lời này và trích luật thay thế. Trên 459 câu đã viết, quy tắc chỉ bỏ đúng hai câu đó. [Chi tiết](threat_model.md).
+
+## 37. Ngày 27/12/2026 · Khóa tiêu chí và phiên bản cuối (Ngày 42)
+
+Các ngưỡng cho Cấp 2 nằm trong [release_criteria.yaml](../configs/release_criteria.yaml), đặt từ kết quả Dev và phải đạt theo cả hai AI chấm. Mã, dữ liệu, mô hình và tiêu chí được khóa bằng hash trong [release_manifest.json](../configs/release_manifest.json) trước khi mở bộ Blind và Release.
+
+**Cho phép lần chạy Blind dùng tối đa 5 CU từ phần dự phòng 60 CU.** Mục `eval_export` còn 2,36 CU, không chắc đủ. Ưu tiên L4, sau đó các GPU còn trống.
+
+## 38. Ngày 27/12/2026 · Kết quả bài kiểm tra cuối (Ngày 43)
+
+**Bản cuối hơn hẳn bản Ngày 30, nhưng chưa đạt ngưỡng cho demo.** Trên 120 câu Blind, số câu đúng trọn vẹn tăng từ 57 lên 93 theo Claude, từ 52 lên 86 theo Codex. Trên 30 câu Release, cả hai bên đều chấm từ 5 lên 19.
+
+Điểm của Claude đạt mọi ngưỡng. Điểm của Codex trượt ba ngưỡng ở bộ Blind: đúng trọn vẹn 71,7% (cần 75%), đúng khi trả lời 76,3% (cần 80%), 15 câu sai hoặc không có căn cứ (tối đa 12).
+
+Lần chạy trải qua ba phiên Colab vì hai lần bị ngắt, cùng một phiên bản đã khóa. Tốn 2,81 CU, trong đó 0,52 CU lấy từ phần dự phòng theo quyết định 37. Hai bộ câu này đã dùng, không được dùng cho kết luận mới. [Chi tiết](blind_d43.md).
+
+## 39. Ngày 27/12/2026 · Rà lỗi nặng, giữ nguyên điểm (Ngày 44)
+
+Codex rà 21 câu bị nghi có lỗi nặng, có xem đủ các đoạn luật hệ thống đã đọc: 12 lỗi thật, 3 lỗi nhỏ, 6 câu không có lỗi. Điểm gốc không đổi. Dù tính lại ba câu được xác nhận có căn cứ, hai ngưỡng vẫn chưa đạt. [Chi tiết](evaluation_report.md#final-review).
+
+## 40. Ngày 27/12/2026 · Phát hành Cấp 1 (Ngày 45)
+
+**Chỉ công bố báo cáo nghiên cứu và mã nguồn.** Tiêu chí đã khóa yêu cầu cả hai bên chấm cùng đạt, nên không hạ ngưỡng và không mở demo cho người khác. Bản demo chỉ dùng trên máy của chủ dự án để nghiên cứu.
+
+Muốn xét lại Cấp 2 thì cần sửa các lỗi đã nêu, soạn bộ câu mới chưa dùng và khóa trước khi chạy. Nên có người làm luật rà một phần. [Báo cáo](research_report.md).

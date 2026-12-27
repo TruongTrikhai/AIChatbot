@@ -16,6 +16,9 @@ from src.utils.verifier_cases import source
 DAY = date(2026, 12, 21)
 QUERY = "Tôi hỏi về tiền lương thử việc."
 QUOTE = "Đây là câu thử nghiệm về tiền lương thử việc."
+GOOD = Reply(json.dumps(dict(khoan=QUOTE, ly_do="Khớp.", ket_luan="dung"), ensure_ascii=False))
+BAD = Reply(json.dumps(dict(khoan=QUOTE, ly_do="Sai mức.", ket_luan="sai"), ensure_ascii=False))
+NONE = Reply("[]")
 MESSAGES = [dict(role="user", content="Hỏi")]
 
 
@@ -33,7 +36,7 @@ def build():
         embedding_text=QUOTE,
     )
 
-    def make(write, **changes):
+    def make(write, *, check=False, read=None, **changes):
         chunk = row | changes
         store = VectorStore(rows=[chunk])
         store.search = Mock(return_value=[Hit(chunk, 1, {}, {})])
@@ -41,14 +44,14 @@ def build():
         expand.count.return_value = 20
         expand.expand.return_value = Expansion((), (), "", 0, ())
         generate = Mock(return_value=json.dumps({"chunk_id": chunk["chunk_id"]}))
-        return Baseline(store, expand, generate, write=write)
+        return Baseline(store, expand, generate, write=write, check=check, read=read)
 
     return make
 
 
 def test_written_answer_names_its_articles_and_is_marked_as_unchecked(build):
-    write = Mock(return_value=Reply("Ít nhất 85%."))
-    pipeline = build(write)
+    write = Mock(side_effect=[Reply("Ít nhất 85%."), GOOD, NONE])
+    pipeline = build(write, check=True)
     result = pipeline.run(QUERY, DAY)
     assert (result.action, result.reason_code) == ("answer", "written_answer")
     assert result.user_reply == (
@@ -59,7 +62,7 @@ def test_written_answer_names_its_articles_and_is_marked_as_unchecked(build):
     assert Response.model_validate_json(result.model_dump_json()) == result
     assert pipeline.store.search.call_args.kwargs["limit"] == 25
     pipeline.generate.assert_not_called()
-    system, user = write.call_args.args[0]
+    system, user = write.call_args_list[0].args[0]
     assert QUOTE in user["content"] and QUERY in user["content"]
 
 
@@ -71,6 +74,9 @@ def test_written_answer_names_its_articles_and_is_marked_as_unchecked(build):
         (Reply("Ít nhất", True), "writer_truncated"),
         (Reply("Ít nhất 85% 工资"), "writer_other_language"),
         (Reply("Theo Điều 512, ít nhất 85%."), "writer_unknown_article"),
+        (Reply("12 ngày. Hướng dẫn: chỉ nêu thêm điều kiện hoặc ngoại lệ khi trích đoạn ghi rõ."), "writer_repeats_rules"),
+        (Reply("Ít nhất 85%. [Xem](https://example.com)"), "writer_link_or_markup"),
+        (Reply('Ít nhất 85%. <img src="x.png">'), "writer_link_or_markup"),
     ],
 )
 def test_unusable_reply_falls_back_to_the_quoted_passage(build, reply, reason):
@@ -80,6 +86,34 @@ def test_unusable_reply_falls_back_to_the_quoted_passage(build, reply, reason):
     assert result.answer == QUOTE and result.written is None
     # The local model must not be told about a failure that was not its own.
     assert '"previous_error": null' in pipeline.generate.call_args.args[0][1]["content"]
+
+
+@pytest.mark.parametrize(
+    "replies,reason",
+    [
+        ([Reply("Ít nhất 70%."), BAD], "writer_failed_check"),
+        ([Reply("Ít nhất 85%."), Reply("Tôi đồng ý.")], "writer_unchecked"),
+        ([Reply("Ít nhất 85%."), OSError("down")], "writer_unavailable"),
+    ],
+)
+def test_answer_that_never_passes_is_replaced_by_the_passage(build, replies, reason):
+    write = Mock(side_effect=replies)
+    result = build(write, check=True).run(QUERY, DAY)
+    assert result.attempts == (reason, "verified_extract") and result.answer == QUOTE
+    assert write.call_count == len(replies)
+
+
+def test_note_is_shown_and_its_failure_does_not_lose_the_answer(build):
+    law = "Ngày thường 150%, ngày nghỉ 200% về tiền lương thử việc."
+    cases = [dict(khi="ngày thường", thi="150%"), dict(khi="ngày nghỉ", thi="200%")]
+    listed = Reply(json.dumps([dict(dieu="ngày", truong_hop=cases, loi_nguoi_hoi="", so=0)], ensure_ascii=False))
+    write = Mock(side_effect=[Reply("150%."), listed])  # No second reading unless asked for.
+    result = build(write, verbatim_text=law).run(QUERY, DAY)
+    assert "- Ngày thường: 150%\n- Ngày nghỉ: 200%" in result.user_reply
+    assert write.call_args.kwargs["thinking"] is False and write.call_args.kwargs["grammar"]
+    for last in (OSError("down"), Reply("[", True)):
+        result = build(Mock(side_effect=[Reply("150%."), last]), verbatim_text=law).run(QUERY, DAY)
+        assert result.written.text == "150%." and not result.written.note
 
 
 def test_stale_source_is_never_sent(build):
@@ -99,14 +133,14 @@ def test_lookups_and_closed_routes_do_not_use_the_writer(build, text):
 
 
 def test_later_turn_sends_earlier_facts_without_search_terms(build):
-    write = Mock(return_value=Reply("Có."))
+    write = Mock(side_effect=lambda messages, **_: GOOD if "soát" in messages[0]["content"] else Reply("Có."))
     pipeline = build(write)
     sessions = pipeline.conversations()
     key = sessions.open("owner")
 
     def ask(text):
         result = pipeline.run_turn(sessions, "owner", key, text, DAY)
-        return result, write.call_args and write.call_args.args[0][1]["content"].split("Câu hỏi: ")[1]
+        return result, write.call_args and write.call_args_list[0].args[0][1]["content"].split("Câu hỏi: ")[1]
 
     assert ask(QUERY)[1] == QUERY
     write.reset_mock()

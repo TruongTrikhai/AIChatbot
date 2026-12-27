@@ -56,7 +56,7 @@ def worker(python, name, payload, key, metrics):
 
 
 @contextmanager
-def qwen(root, metrics, log):
+def qwen(root, metrics, log, gpu_layers=18):
     # One local slot. Start only after the CUDA workers have released their models.
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -70,7 +70,7 @@ def qwen(root, metrics, log):
         "-dev",
         "Vulkan1",
         "-ngl",
-        "18",
+        str(gpu_layers),
         "-t",
         "8",
         "-c",

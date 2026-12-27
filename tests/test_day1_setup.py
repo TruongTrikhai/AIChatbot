@@ -87,9 +87,9 @@ def test_legal_manifest_schema_and_no_fake_verification_dates() -> None:
             assert doc["last_verified_at"] is None, "Không được điền ngày xác minh giả khi chưa verified"
 
 
-def test_release_criteria_has_three_tiers_and_unfrozen_draft() -> None:
+def test_release_criteria_are_frozen_and_have_three_tiers() -> None:
     criteria = yaml.safe_load((PROJECT_ROOT / "configs/release_criteria.yaml").read_text(encoding="utf-8"))
-    assert criteria["frozen_before_blind_test"] is False
+    assert criteria["frozen_before_blind_test"] is True and criteria["frozen_at"]
     tiers = criteria["release_tiers"]
     assert "tier_1_research_report" in tiers
     assert "tier_2_scoped_prototype" in tiers

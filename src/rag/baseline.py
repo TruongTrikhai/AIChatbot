@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from src.ingestion.dated_references import DatedGraph
 from src.rag import transitions
+from src.rag.accents import Accents, missing
 from src.rag.answer_writer import SEEDS, POOL, AnswerWriter, Reply, Written
 from src.rag.calculator import Calculator, CalculatorRefusal, CalculationResult
 from src.rag.l4 import L4Gate
@@ -80,7 +81,8 @@ class Response(StrictModel):
             return ""
         if self.written is not None:
             articles = "; ".join(s.article for s in self.written.sources[:SHOWN_SOURCES])
-            parts = [self.written.text, f"Điều luật liên quan nhất: {articles}.", WRITTEN_NOTE]
+            parts = [self.written.text] + [self.written.note] * bool(self.written.note)
+            parts += [f"Điều luật liên quan nhất: {articles}.", WRITTEN_NOTE]
             return "\n".join(parts + [self.scope_note] * bool(self.scope_note))
         text = "\n".join(c.claim_text for c in self.claims)
         return text + "\n" + self.scope_note if self.scope_note else text
@@ -205,18 +207,23 @@ class Baseline:
         *,
         read: Callable[[list, str, int], str] | None = None,
         write: Callable[[list], Reply] | None = None,
+        check=True,
         router=None,
         calculator=None,
     ):
         """`read` lets the local model route questions. Without it only the rules are used.
 
-        `write` lets a larger model answer in its own words, for example `HttpWriter`.
+        `write` lets a larger model answer in its own words, for example `HttpWriter`. It then
+        reads each answer again, and a faulty one is replaced by quoted law, unless `check` is off.
         """
         self.store = store
         self.expander = expander
         self.generate = generate
+        self.read, self.accents = read, None
         self.router = router or (ModelRouter(read) if read else QueryRouter())
-        self.writer = write and AnswerWriter(store, expander, self.router.manifest, write)
+        self.writer = write and AnswerWriter(
+            store, expander, self.router.manifest, write, check=check
+        )
         self.verifier = Verifier(store.chunks)
         gate = None
         graph = getattr(expander, "graph", None)
@@ -227,14 +234,23 @@ class Baseline:
         )
 
     def run(self, question, query_date, *, facts=Facts(), mode="E4"):
+        text = self._marked(question)
         plan = self.router.route(
-            question,
+            text,
             query_date,
             facts=facts,
             change_dates=self.store.change_dates,
             confirmed=True,
         )
-        return self._execute(plan, question, mode=mode)
+        return self._execute(plan, text, mode=mode, read_as=text if text != question else "")
+
+    def _marked(self, text):
+        """A question typed without Vietnamese marks gets them back before anything reads it."""
+        if not self.read or not isinstance(text, str) or not missing(text):
+            return text
+        if self.accents is None:
+            self.accents = Accents(row["verbatim_text"] for row in self.store.chunks.values())
+        return self.accents.restore(text, self.read)
 
     def scope_note(self, plan):
         notes = []
@@ -261,18 +277,23 @@ class Baseline:
             self.store.change_dates
         ):
             raise ValueError("Use sessions created by this pipeline")
-        turn = sessions.turn(owner, key, text, query_date, **options)
+        marked = self._marked(text)
+        turn = sessions.turn(owner, key, marked, query_date, **options)
         plan = turn.decision
-        response = self._execute(plan, plan.query.original_query, mode=mode, dialogue=True)
+        response = self._execute(
+            plan, plan.query.original_query, mode=mode, dialogue=True, read_as=marked if marked != text else ""
+        )
         sessions.finish(owner, key, turn.state.revision, response.missing_facts)
         return response
 
-    def _execute(self, plan, question, *, mode, dialogue=False):
+    def _execute(self, plan, question, *, mode, dialogue=False, read_as=""):
         timing = plan.timing
         query_date = timing.query_date
         facts = plan.facts
         initial_note = self.scope_note(plan)
         notes = [initial_note] if initial_note else []
+        if read_as:  # A wrong mark changes the meaning, so the user sees what was understood.
+            notes.append(f"Câu hỏi được hiểu là: {read_as}")
         when = plan.applicable_date
         attempts = []
         review_urls = []

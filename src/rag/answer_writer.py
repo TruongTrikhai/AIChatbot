@@ -3,7 +3,8 @@
 The passages, prompt and model settings are those of the locked comparison in
 docs/pre_d34.md. The model needs about 10 GB of GPU memory, so `HttpWriter` sends the
 request to a rented GPU. `Baseline` quotes one passage as before when no usable answer comes
-back. Nothing here proves that a written answer is correct.
+back, or when a second reading by the same model finds a fault. That stops some wrong answers and
+may stop a correct one (docs/answer_check_d36.md).
 """
 
 from dataclasses import dataclass
@@ -13,6 +14,7 @@ import re
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from src.rag import answer_cases, answer_check
 from src.rag.answer_context import Library, place
 from src.rag.query_rewriter import rewrite
 from src.rag.verifier import Identifier, StrictModel
@@ -54,6 +56,7 @@ class Source(StrictModel):
 
 class Written(StrictModel):
     text: str
+    note: str = ""
     sources: tuple[Source, ...]
 
 
@@ -82,11 +85,11 @@ class HttpWriter:
         self.timeout, self.seed = timeout, seed
         self.open = build_opener(_NoRedirect).open
 
-    def __call__(self, messages):
+    def __call__(self, messages, *, thinking=True, max_tokens=MAX_NEW, grammar=None):
         body = dict(
-            messages=messages, temperature=0, seed=self.seed, max_tokens=MAX_NEW,
-            chat_template_kwargs=dict(enable_thinking=True),
-        )
+            messages=messages, temperature=0, seed=self.seed, max_tokens=max_tokens,
+            chat_template_kwargs=dict(enable_thinking=thinking),
+        ) | (dict(grammar=grammar) if grammar else {})
         request = Request(
             self.url, data=json.dumps(body).encode(),
             headers={"Content-Type": "application/json", "Authorization": "Bearer " + self.key},
@@ -133,7 +136,8 @@ def _usable(row, docs, plan, manifest):
 
 
 class AnswerWriter:
-    def __init__(self, store, expander, manifest, write):
+    def __init__(self, store, expander, manifest, write, *, check=True):
+        self.check = check
         self.store, self.expander, self.manifest, self.write = store, expander, manifest, write
         self.library = Library(store.chunks)
 
@@ -166,13 +170,32 @@ class AnswerWriter:
             return None, "writer_context_budget"
         try:
             reply = self.write(messages)
+            reason, text = problem(reply, shown, question), reply.text.strip()
+            if reason:
+                return None, reason
+            fault = self.fault(shown, question, text) if self.check else ""
         except OSError:
             return None, "writer_unavailable"
-        reason = problem(reply, shown, question)
-        if reason:
-            return None, reason
-        text = reply.text.strip()
-        return Written(text=text, sources=self.sources(ids, text)), "written_answer"
+        if fault:
+            return None, "writer_unchecked" if fault == answer_check.UNREADABLE else "writer_failed_check"
+        note = self.note(shown, question, text)
+        return Written(text=text, note=note, sources=self.sources(ids, text)), "written_answer"
+
+    def fault(self, shown, question, text):
+        """What a second reading finds wrong."""
+        messages = answer_check.render(dict(can_cu=shown, cau_hoi=question, tra_loi=text))
+        return answer_check.read(self.write(messages, max_tokens=answer_check.TOKENS).text)
+
+    def note(self, shown, question, text):
+        """The cases a figure depends on. The answer stands without it."""
+        if not re.search(r"\d", text):
+            return ""
+        messages = answer_cases.render(dict(can_cu=shown, cau_hoi=question, nhap=text))
+        try:
+            reply = self.write(messages, thinking=False, max_tokens=answer_cases.TOKENS, grammar=answer_cases.GRAMMAR)
+            return answer_cases.note(reply.text, question, shown)
+        except (OSError, ValueError):
+            return ""
 
     def sources(self, ids, text):
         """Every article shown, closest to the answer first. This is not a proof of support."""
@@ -207,6 +230,14 @@ def _pairs(text):
     return set(zip(words, words[1:]))
 
 
+def _runs(text, size=8):
+    words = re.findall(r"\w+", text.lower())
+    return {tuple(words[i : i + size]) for i in range(len(words) - size + 1)}
+
+
+OWN_RULES = _runs(RULES)
+
+
 def problem(reply, shown, question):
     """Faults that code can see. A wrong reading of the law is not one of them."""
     if not reply.text.strip():
@@ -217,4 +248,8 @@ def problem(reply, shown, question):
         return "writer_other_language"
     if _articles(reply.text) - _articles(shown + "\n" + question):
         return "writer_unknown_article"
+    if OWN_RULES & _runs(reply.text):
+        return "writer_repeats_rules"
+    if re.search(r"https?://|<\s*/?[a-z]", reply.text, re.I):
+        return "writer_link_or_markup"  # The answer has no use for either, so someone asked for it.
     return ""

@@ -10,7 +10,8 @@ enough to adopt, so no locked questions were spent.
 import argparse
 import random
 
-from src.training import answer_gaps, answer_refine as refine, colab_run, router_refine as router
+from src.rag import answer_cases
+from src.training import answer_refine as refine, colab_run, router_refine as router
 from src.training.teacher_pilot import read
 
 ROOT = router.ROOT / "split"
@@ -71,8 +72,8 @@ def drafts():
 def check(name, gpu):
     """The separate gap check on finished answers."""
     request = colab_run.request(
-        drafts(), ROOT / name, render=answer_gaps.render, system=answer_gaps.SYSTEM, max_new=700,
-        grammar=answer_gaps.GRAMMAR, retrieval="whole-clauses", larger="qwen3-14b", context=8192,
+        drafts(), ROOT / name, render=answer_cases.render, system=answer_cases.SYSTEM, max_new=700,
+        grammar=answer_cases.GRAMMAR, retrieval="whole-clauses", larger="qwen3-14b", context=8192,
         parallel=4, thinking=False, gpu=gpu,
     )
     colab_run.run([request], ROOT / ("colab_" + name), minutes=45)

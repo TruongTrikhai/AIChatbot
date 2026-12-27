@@ -21,15 +21,15 @@ IDLE = 900
 class ColabWriter:
     """`with ColabWriter() as write: Baseline(..., write=write)`"""
 
-    def __init__(self, work=Path("outputs/day35/colab"), gpu=None, timeout=240):
-        self.gpu, self.timeout = gpu, timeout
+    def __init__(self, work=Path("outputs/day35/colab"), gpu=None, timeout=240, parallel=1, idle=IDLE):
+        self.gpu, self.timeout, self.parallel, self.idle = gpu, timeout, parallel, idle
         self.work = Path(work) / datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
         self.name, self.cell, self.calls = "writer-" + uuid4().hex[:6], None, []
 
     def __enter__(self):
         item = colab_run.request(
             [], self.work, render=None, system="", max_new=MAX_NEW, retrieval="live",
-            larger="qwen3-14b", context=8192, parallel=1, thinking=True, gpu=self.gpu,
+            larger="qwen3-14b", context=8192, parallel=self.parallel, thinking=True, gpu=self.gpu,
         )
         self.config = item["config"]
         self.work.mkdir(parents=True)
@@ -43,7 +43,7 @@ class ColabWriter:
         return self
 
     def _boot(self):
-        spec = dict(config=self.config, weights=self.config["weights"], jobs=[], serve=IDLE)
+        spec = dict(config=self.config, weights=self.config["weights"], jobs=[], serve=self.idle)
         (self.work / "jobs.json").write_text(json.dumps(spec), "utf8")
         (self.work / "start.py").write_text(colab_run.START, "utf8")
         colab_run.cli("upload", "-s", self.name, str(self.work / "jobs.json"), "/content/jobs.json")
@@ -64,12 +64,13 @@ class ColabWriter:
                     return
         raise TimeoutError("The model did not start on Colab")
 
-    def __call__(self, messages):
+    def __call__(self, messages, *, thinking=True, max_tokens=MAX_NEW, grammar=None):
         """Any failure is an OSError, which `Baseline` answers with a law passage instead."""
         key, start = uuid4().hex[:12], time.monotonic()
         ask = self.work / f"ask-{key}.json"
         ask.write_text(
-            json.dumps(dict(job=0, index=len(self.calls), messages=messages, max_tokens=MAX_NEW, thinking=True),
+            json.dumps(dict(job=0, index=len(self.calls), messages=messages, max_tokens=max_tokens,
+                            thinking=thinking, grammar=grammar),
                        ensure_ascii=False),
             "utf8",
         )

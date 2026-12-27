@@ -43,7 +43,7 @@ START = (
 # Weight files in GB (None is the 7B model), and the largest total each GPU is used for.
 SIZE_GB = {None: 4.7, "qwen2.5-14b": 9.0, "qwen3-14b": 9.0}
 GPUS = ((6, "T4"), (30, "A100"))
-FALLBACK = {"A100": ("L4", "G4", "T4")}  # tried in order when Colab has no capacity
+FALLBACK = {"A100": ("L4", "G4", "T4"), "L4": ("A100", "G4", "T4")}  # tried in order when Colab has no capacity
 
 
 def pick_gpu(size):
@@ -111,6 +111,11 @@ def allocate(name, gpu):
             if "503" not in str(problem) or choice == choices[-1]:
                 raise
             print(choice, "is not available", flush=True)
+        except subprocess.TimeoutExpired:
+            cli("stop", "-s", name, check=False)  # it may have been created after all
+            if choice == choices[-1]:
+                raise
+            print(choice, "did not answer in time", flush=True)
 
 
 def run(sets, work, minutes=40):

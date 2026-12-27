@@ -1,10 +1,8 @@
-"""Find a fact that the law branches on and the user did not give.
+"""List what a figure in an answer depends on when the user did not say it.
 
-The answer step picks one case without saying so. Here the model lists what the deciding clause
-branches on, the result of each case, and the user's own words for the case. Code does not trust
-the last part: words that are not in the question count as "not said".
-
-An experiment that did not work, see docs/router_d35.md. `Baseline` does not use it.
+The answer step picks one case without saying so. Here the model lists the cases of the deciding
+clause, the result of each and the user's own words for the case. The model often claims that
+unrelated words settle the case, so code compares the wording as well.
 """
 
 import json
@@ -12,11 +10,11 @@ import re
 
 from src.rag.query_rewriter import normalize
 
-LIMIT = 3
+LIMIT, TOKENS = 3, 900
 GRAMMAR = r"""root ::= "[" (item ("," item){0,2})? "]"
 item ::= "{\"dieu\":" text ",\"truong_hop\":[" case ("," case){1,5} "],\"loi_nguoi_hoi\":" words ",\"so\":" [0-6] "}"
 case ::= "{\"khi\":" text ",\"thi\":" text "}"
-text ::= "\"" [^"\\\n]{2,120} "\""
+text ::= "\"" [^"\\\n]{2,220} "\""
 words ::= "\"" [^"\\\n]{0,120} "\""
 """
 SYSTEM = """Bạn soát một câu trả lời pháp luật lao động. Đầu vào gồm trích đoạn luật, câu hỏi và câu trả lời nháp. Câu trả lời nháp có thể đã tự đoán một điều mà người hỏi chưa nói. Tìm những điều đó.
@@ -62,22 +60,69 @@ def _words(text):
     return re.findall(r"\w+", normalize(text))
 
 
-def gaps(reply, question):
-    """Facts with different results that the question does not state. Raises ValueError if unreadable."""
-    items, asked = json.loads(reply), " ".join(_words(question))
+# Words that do not tell two cases apart.
+COMMON = set(
+    "và hoặc của có là thì mà khi trong từ đến đủ dưới trên trở lên ít nhất tối đa quá không chưa được bị do vì vào ra cho "
+    "với theo ở tại một các những này đó người lao động sử dụng tôi em mình công ty làm việc thời gian ngày tháng năm trước sau".split()
+)
+REFERENCE = re.compile(r"\b(?:khoản|điều|điểm) \d+\w*")
+UNIT = re.compile(r"\d+\s*(%|\w+)")
+
+
+def _items(reply):
+    """(fact, user's words, chosen case, cases). Raises ValueError if unreadable."""
+    items = json.loads(reply)
     if not isinstance(items, list):
         raise ValueError("Not a list")
-    result = []
-    for item in items[:LIMIT]:
-        try:
-            cases = [(c["khi"].strip(), c["thi"].strip()) for c in item["truong_hop"]]
-            name, said, number = item["dieu"].strip(), item["loi_nguoi_hoi"], item["so"]
-            quote = " ".join(_words(said))
-        except (KeyError, TypeError, AttributeError) as problem:
-            raise ValueError("Unexpected item") from problem
-        real = quote and f" {quote} " in f" {asked} "
-        if real and number:
-            continue
-        if len({" ".join(_words(then)) for _, then in cases}) > 1:
-            result.append((name, tuple(cases)))
-    return result
+    try:
+        return [
+            (item["dieu"].strip(), item["loi_nguoi_hoi"].strip(), int(item["so"]),
+             tuple(dict.fromkeys((c["khi"].strip(), c["thi"].strip()) for c in item["truong_hop"])))
+            for item in items[:LIMIT]
+        ]
+    except (KeyError, TypeError, AttributeError) as problem:
+        raise ValueError("Unexpected item") from problem
+
+
+def gaps(reply, question):
+    """Facts with different results that the question does not state, by the model's own account."""
+    asked = f" {' '.join(_words(question))} "
+    return [
+        (name, cases) for name, said, number, cases in _items(reply)
+        if not (number and _words(said) and f" {' '.join(_words(said))} " in asked)
+        and len({" ".join(_words(then)) for _, then in cases}) > 1
+    ]
+
+
+def _stated(question, said, number, cases):
+    """The user's words single out the chosen case: a telling word, or a quantity in its unit."""
+    if not 0 < number <= len(cases):
+        return False
+    words = [set(_words(when)) - COMMON for when, _ in cases]
+    telling = words[number - 1] - set().union(*(w for i, w in enumerate(words, 1) if i != number))
+    units = set(UNIT.findall(normalize(cases[number - 1][0])))
+    return bool(telling & set(_words(question)) or units & set(UNIT.findall(normalize(said))))
+
+
+NOTE = "Luật chia mức theo từng trường hợp. Bạn xem mình thuộc trường hợp nào:"
+
+
+def note(reply, question, shown):
+    """What the figure in an answer depends on, or an empty string.
+
+    Shown under the answer instead of a question back, so a needless note does no harm. Only cases
+    with different figures count: the others were mostly restatements of the rule. Every figure
+    must be in the shown law.
+    """
+    lines, known = [], set(re.findall(r"\d+", shown))
+    for _, said, number, cases in _items(reply):
+        figures = [tuple(re.findall(r"\d+(?:[.,]\d+)*", REFERENCE.sub("", normalize(then)))) for _, then in cases]
+        if (
+            len({f for f in figures if f}) > 1
+            and len({when for when, _ in cases}) == len(cases)
+            and not any(REFERENCE.search(normalize(when)) for when, _ in cases)
+            and all(set(re.findall(r"\d+", when + " " + then)) <= known for when, then in cases)
+            and not _stated(question, said, number, cases)
+        ):
+            lines += [f"- {when[0].upper() + when[1:]}: {then}" for when, then in cases]
+    return "\n".join([NOTE, *lines]) if lines else ""

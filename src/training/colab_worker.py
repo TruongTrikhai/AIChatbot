@@ -34,27 +34,37 @@ def fetch(url, path, sha=None):
     return digest.hexdigest()
 
 
-def serve(answer, idle, work=WORK):
+def serve(answer, idle, work=WORK, parallel=1):
     """Answer request files until none arrives for `idle` seconds."""
-    last = time.monotonic()
-    while time.monotonic() - last < idle:
-        for ask in sorted(work.glob("ask-*.json")):
-            reply = work / ask.name.replace("ask-", "reply-")
-            if reply.exists():
-                continue
-            try:
-                job = json.loads(ask.read_bytes())
-            except ValueError:
-                continue  # the upload has not finished
-            try:
-                row = answer(job)
-            except (OSError, ValueError, LookupError) as problem:
-                row = dict(error=type(problem).__name__)
-            part = reply.with_suffix(".part")
-            part.write_text(json.dumps(row, ensure_ascii=False), "utf8")
-            part.rename(reply)
-            last = time.monotonic()
-        time.sleep(0.5)
+    last, taken = [time.monotonic()], set()
+
+    def one(ask, job):
+        try:
+            row = answer(job)
+        except (OSError, ValueError, LookupError) as problem:
+            row = dict(error=type(problem).__name__)
+        reply = work / ask.name.replace("ask-", "reply-")
+        part = reply.with_suffix(".part")
+        part.write_text(json.dumps(row, ensure_ascii=False), "utf8")
+        part.rename(reply)
+        last[0] = time.monotonic()
+
+    with ThreadPoolExecutor(parallel) as pool:
+        open_tasks = []
+        while open_tasks or time.monotonic() - last[0] < idle:
+            for ask in sorted(work.glob("ask-*.json")):
+                if ask.name in taken:
+                    continue
+                try:
+                    job = json.loads(ask.read_bytes())
+                except ValueError:
+                    continue  # the upload has not finished
+                taken.add(ask.name)
+                open_tasks.append(pool.submit(one, ask, job))
+            for task in [t for t in open_tasks if t.done()]:
+                task.result()
+                open_tasks.remove(task)
+            time.sleep(0.5)
 
 
 def main():
@@ -142,7 +152,7 @@ def main():
             raise TimeoutError("Server did not start")
         print("ready", flush=True)
         if "serve" in spec:
-            serve(one, spec["serve"])
+            serve(one, spec["serve"], parallel=config["parallel"])
         todo = [j for j in spec["jobs"] if (j["job"], j["index"]) not in finished]
         with ThreadPoolExecutor(config["parallel"]) as pool:
             for n, task in enumerate(as_completed([pool.submit(one, j) for j in todo]), 1):

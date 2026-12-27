@@ -2,13 +2,11 @@
 
 This research project explores how to answer Vietnamese-language questions about labor law, social insurance, and employment in Vietnam. It uses retrieval-augmented generation (RAG) to find the legal provisions that apply on a given date and check the evidence for each claim. If key facts or sources are missing, the system can ask a follow-up question or withhold a conclusion.
 
-**Project status · December 25, 2026 · After Day 33 of 45**
+**Status on December 27, 2026: the 45-day plan is finished and the project is released as a research report with code.** On 120 unseen questions, the final system gave a full and correct reply to 93 by one AI grader and 86 by the other, against 57 and 52 for the Day 30 version. It missed three of the limits set beforehand for a demo, so **the demo must not be offered to other people**. [Report](docs/research_report.md) · [Final test](docs/blind_d43.md)
 
-The [Silver research review](docs/silver_release.md) produced **446 supervised fine-tuning (SFT) examples** across 295 training and 151 validation items. The [teacher confirmation](docs/teacher_confirm.json) passed all nine thresholds after the preset retries. **Gate C permits pilots only.** The collection needs at least 1,500. A [pre-Day 34 review](docs/pre_d34.md) accepted 70 more, bringing the [research snapshot](docs/silver_pre_d34.json) to 516, and projects at most about 1,040 from the remaining sources. An A100 test passed within budget. Day 34 QLoRA v1 is skipped.
+> This is a research prototype. The reported scores rely on AI-generated labels and AI grading. Independent legal review is pending. Check the original legal texts and consult a qualified professional before applying any result to a real case.
 
-> This is a research prototype. The reported scores rely on AI-generated labels and AI grading. Independent legal review is pending. Check the original legal texts and consult a qualified professional before applying any result to a real case. The FastAPI service and Gradio interface are still planned.
-
-[Quick start](#quickstart) · [Architecture](#architecture) · [Data](#data) · [Dev results](#evaluation) · [Teacher and SFT](#sft) · [Reproduction](#replay) · [Compute](#compute) · [Roadmap](#roadmap) · [Documentation](#docs)
+[Quick start](#quickstart) · [Architecture](#architecture) · [Data](#data) · [Results](#evaluation) · [Teacher and SFT](#sft) · [Reproduction](#replay) · [Compute](#compute) · [Release scope](#roadmap) · [Documentation](#docs)
 
 <a id="quickstart"></a>
 
@@ -77,10 +75,26 @@ unknown_wage_region
 
 The router asks for the work region before looking up the wage. This example exercises routing only. See the [router tests](tests/test_query_router.py) and [multi-turn conversation design](docs/conversation_d22.md) for more examples.
 
+### Run the chatbot
+
+This needs the private corpus, the indexes, the model files and a GPU with 4 GB. Start the service and the page in two PowerShell windows, then open `http://127.0.0.1:7860`.
+
+```powershell
+$env:PYTHONPATH = "outputs/day10/vendor;."
+& $py -X utf8 -m api.main                    # quotes the governing law, nothing leaves the PC
+& $py -X utf8 -m api.main --writer colab:L4  # or: Qwen3-14B writes the answer on a rented Colab GPU
+```
+
+```powershell
+& $py -X utf8 -m app.gradio_app
+```
+
+With `--writer`, the question and the law passages are sent to the Colab session of the signed-in account, which costs compute units. Phone numbers, emails, ID numbers and similar identifiers are hidden first. Read the [threat model](docs/threat_model.md) before showing the demo to anyone. Do not open the ports to the internet.
+
 ### Configuration and troubleshooting
 
 - Create `.env` only when configuring services. Copy [.env.example](.env.example) if you do not already have a local configuration. See [settings.py](configs/settings.py) for Hugging Face, Qdrant, model, and teacher settings. Keep credentials, tokens, and signed URLs out of Git.
-- Use `pytest -rs` to see why a test was skipped. On December 23, **1,106 tests passed** on the development machine with all local data available. An earlier `git archive` copy passed **1,082 tests** and skipped four. Three required private data and one required Git metadata.
+- Use `pytest -rs` to see why a test was skipped. On December 27, **1,511 tests passed** on the development machine with all local data available. Tests that need private data are skipped elsewhere.
 - On Windows, a long path containing two hashes can trigger `FileNotFoundError` when a test writes a review receipt. Clone into a shorter path or set `PYTEST_DEBUG_TEMPROOT` in the current PowerShell session before retrying.
 
 ```powershell
@@ -92,7 +106,7 @@ $env:PYTEST_DEBUG_TEMPROOT = (New-Item -ItemType Directory -Path "$env:TEMP\rag-
 
 ## 2. Architecture and scope
 
-The ingestion pipeline builds a versioned corpus with traceable sources. The question-answering pipeline uses the applicable date to select evidence. The diagram shows how the components fit together. The [extractive baseline](src/rag/baseline.py) and the [controlled generation experiment on Dev](docs/generator_gate_d30.md) were evaluated separately.
+The ingestion pipeline builds a versioned corpus with traceable sources. The question-answering pipeline uses the applicable date to select evidence. The diagram shows how the components fit together. The whole pipeline is in [baseline.py](src/rag/baseline.py).
 
 ```mermaid
 flowchart TD
@@ -100,30 +114,33 @@ flowchart TD
     P --> C["Versioned corpus"]
     C --> I["BM25 and a BGE-M3 index in Qdrant"]
     C --> G["Cross-references and transitional rules"]
-    Q["Question and session facts"] --> R["Route the query and resolve the applicable date"]
+    Q["Question and session facts"] --> X["Hide identifiers and restore Vietnamese marks"]
+    X --> R["Qwen2.5-7B and rules choose the action and the applicable date"]
     R -->|Missing facts or outside scope| S["Clarify, abstain, or escalate"]
     R -->|Evidence needed| H["Filter by effective date and retrieve"]
     I --> H
     H --> K["Fuse rankings with RRF and rerank"]
     G --> E["Add parent provisions and related evidence"]
     K --> E
-    E --> A["Extract a passage or generate a draft"]
+    E --> A["Qwen3-14B writes an answer from whole clauses"]
+    A --> V["The same model reads the answer again"]
+    V -->|No fault found| O["Answer marked as AI text, beside the law"]
+    V -->|Fault, or no 14B model| B["Quote the governing passage and check it word for word"]
+    B -->|Sufficient| O
+    B -->|Insufficient| S
     R -->|Calculation needed| T["Rule-based calculator"]
-    G --> T
-    A --> V["Check sources, dates, claims, and conditions"]
-    T --> V
-    V -->|Sufficient evidence| O["Response with sources"]
-    V -->|Insufficient evidence| S
+    T --> O
 ```
 
 | Component | Implementation |
 |---|---|
 | [Date resolution](src/rag/temporal.py) | Distinguishes `query_date`, `event_date`, and `applicable_date`. A version is in its recorded validity window when `valid_from ≤ applicable_date < valid_to`. A null `valid_to` means the corpus has no recorded end date. |
-| [Query routing](src/rag/query_router.py) | Six actions cover answering (`answer`), calculation (`calculate`), clarification (`clarify`), insufficient evidence (`abstain`), unsupported topics (`out_of_scope`), and referral to a specialist (`escalate`). In-memory sessions expire after 30 minutes of inactivity. |
+| [Query routing](src/rag/model_router.py) | Qwen2.5-7B reads the question and [rules](src/rag/query_router.py) settle the action. Six actions cover answering (`answer`), calculation (`calculate`), clarification (`clarify`), insufficient evidence (`abstain`), unsupported topics (`out_of_scope`), and referral to a specialist (`escalate`). In-memory sessions expire after 30 minutes of inactivity. |
 | [E6-best retrieval](configs/best_retriever_d30.json) | Runs the original and rewritten queries through whitespace-tokenized BM25 and `BAAI/bge-m3`. Takes 40 results per list, combines them using reciprocal rank fusion (RRF) with `k=20`, then reranks 25 candidates with `BAAI/bge-reranker-v2-m3`. |
 | [Evidence expansion](src/rag/expansion.py) | Selects up to five seed passages within 1,200 tokens. Another 1,200 tokens cover parent provisions and one hop of cross-references. [Exact provision lookup](src/rag/exact.py) has a separate path. |
-| [Generation](src/utils/generator_gate_d30.py) | Uses `Qwen/Qwen2.5-7B-Instruct` as the reference model. Local benchmarks used the Q4_K_M GGUF build with llama.cpp. |
-| [Verification](src/rag/verifier.py) | L1 checks IDs and quotations. L2 checks applicability dates. L3 assesses whether the evidence supports each claim. L4 checks completeness, conditions, and exceptions using the [reference graph](src/rag/l4.py). |
+| [Generation](src/rag/answer_writer.py) | Qwen3-14B (Q4_K_M, on a rented GPU) answers from up to 3,600 tokens of whole clauses. A [second reading](src/rag/answer_check.py) stops answers that disagree with the law. Without the 14B model, `Qwen/Qwen2.5-7B-Instruct` picks a passage on the local PC and it is quoted. |
+| [Restored marks](src/rag/accents.py) | Questions typed without Vietnamese marks get them back before the search. |
+| [Verification](src/rag/verifier.py) | For quoted passages, L1 checks IDs and quotations. L2 checks applicability dates. L3 assesses whether the evidence supports each claim. L4 checks completeness, conditions, and exceptions using the [reference graph](src/rag/l4.py). |
 | [Calculation](src/rag/calculator.py) | Uses versioned rules and `Decimal` for overtime pay, annual leave, and severance pay. Each result includes the formula and legal basis. |
 
 <a id="data"></a>
@@ -154,17 +171,29 @@ The dates below describe **the project's data coverage** as defined in the manif
 | Blind Test | 120 | 91 | Final evaluation after freezing the system |
 | Release Adversarial | 30 | 30 | Difficult cases in the same final evaluation |
 
-Use the [Dev data loader](src/training/eval_data.py) during development. Reserve Blind Test and Release Adversarial for a single evaluation round on Day 43. The [integrity check](docs/freeze_d18.md) reads file bytes to verify hashes without using the labels from either held-out split for configuration selection.
+Use the [Dev data loader](src/training/eval_data.py) during development. Blind Test and Release Adversarial were opened once, on Day 43, after the system was frozen. They can no longer be used as unseen data. The [integrity check](docs/freeze_d18.md) reads file bytes to verify hashes without using the labels from either held-out split for configuration selection.
 
 <a id="evaluation"></a>
 
-## 4. Dev results and training decisions
+## 4. Results and training decisions
 
-### Retrieval
+### Final test
+
+| Questions never used before | Day 30 system | Final system |
+|---|---:|---:|
+| Blind Test, full success of 120, Claude / Codex | 57 / 52 | **93 / 86** |
+| Release Adversarial, full success of 30, Claude / Codex | 5 / 5 | **19 / 19** |
+| Wrong or unsupported replies, both sets, Claude / Codex | 17 / 24 | **10 / 18** |
+
+"Full success" means the right action and a complete, correct reply. "Wrong or unsupported" also counts answers to questions that should have been asked back or declined. Claude and Codex graded separately, without knowing which system wrote a reply. [Details and limits](docs/blind_d43.md)
+
+The sections below record earlier steps of development.
+
+### Retrieval on Dev
 
 In the [Day 29 experiment](docs/reranker_gate_d29.md), 93 of 120 Dev questions required evidence. Under the same 2,400-token budget, retrieval found a complete set of evidence IDs for **63/93** questions with reranking disabled, **69/93** when reranking 25 candidates, and **68/93** when reranking 40. The project retained the 25-candidate configuration. A complete set of IDs can still omit relevant conditions from the retrieved passages.
 
-### Answer generation
+### Answer generation on Dev, Day 30
 
 The [Day 30 comparison](docs/generator_gate_d30.md) used the same base Qwen2.5-7B-Instruct model in both runs. E6-best supplied retrieved passages. Oracle supplied reference evidence from the Dev labels. A response counted as fully successful if it selected the right action, covered the required content, and finished without truncation.
 
@@ -293,7 +322,7 @@ The [review ledger](src/training/sft_receipts.py) checks packet hashes and flags
 
 - **Development machine.** Intel Core i5-12500H, approximately 16 GiB of RAM, and an RTX 3050 Laptop GPU with 4 GiB of VRAM. The [local Qwen GGUF benchmark](docs/local_d11.md) averaged 13.10 tokens per second with 18 layers on the GPU. This figure measures generation alone under the Day 11 test conditions.
 - **Cloud hardware.** The project used a Kaggle T4 to [cross-check the reranker](docs/reranker_d14.md) and a Colab T4 for pilots including [checkpoint recovery](docs/dry_run_d33.md). Check the assigned GPU, available memory, CUDA version, and hourly cost before each new session.
-- **Project budget.** The allocation is 200 Colab compute units (CU). The [compute ledger](logs/compute_budget.csv) records 0.36 CU of pilot usage through December 23, 2026. The last recorded account balance was 199.29 CU. Check the live balance before allocating a runtime.
+- **Project budget.** The allocation is 200 Colab compute units (CU). The project used 21.6 CU, none of it for training. The [research report](docs/research_report.md#cost) gives the split.
 
 | Stage in the [budget configuration](configs/settings.py) | CU cap |
 |---|---:|
@@ -311,17 +340,17 @@ Use `check_planned_run` from [compute_logger.py](src/utils/compute_logger.py) to
 
 <a id="roadmap"></a>
 
-## 8. Remaining roadmap
+## 8. Release scope and next steps
 
-| Milestone | Planned work |
+| Release tier | Status |
 |---|---|
-| Before Day 34 | Target GPU measurement is complete. The 1,500-example minimum is out of reach with the current sources, so Day 34 is skipped. A smaller experiment would need a new Gate C decision. A [new query router](docs/pre_d34.md#asking-back-less) raises action accuracy on 98 unseen questions from 43% to 93%. A [new input reader](docs/pre_d34.md#reading-calculation-inputs) handles 46 of 50 unseen calculation requests correctly, up from 7. A [14B answer step](docs/pre_d34.md#larger-model) gives fewer wrong answers than the 7B step on 58 unseen questions, 4 instead of 18, or 8 instead of 18 according to a second AI grader. The graders disagree on how many more answers are complete. A [later prompt](docs/pre_d34.md#fewer-added-exceptions) answers 50 of 60 other unseen questions completely, and 41 of 60 behind the router. This step is an option that needs a rented GPU. No person has checked the marks. |
-| Days 34–35 | Done without training, so there is no adapter to compare. Both base models [ran live](docs/router_d35.md#the-generators-run-live): Qwen2.5-7B on the project PC and Qwen3-14B on a rented T4, where one answer took 134 seconds. The router now picks the right action on 96 of 144 unseen questions, up from 79. Questions that lack a fact are still [mostly not asked back](docs/router_d35.md#questions-that-lack-a-fact). |
-| Days 36–39 | Complete structured responses, independent verification, bounded repair, and calculator tool calls. Measure each component's contribution on Dev. |
-| Days 40–42 | Build the FastAPI service and Gradio client. Test privacy, session isolation, prompt injection defenses, data updates, and rollback. Freeze the release criteria and both evaluation configurations. |
-| Days 43–45 | Run the final evaluation, review critical errors, report uncertainty and costs, and determine the release scope. |
+| 1. Research report and code | **Released** |
+| 2. Limited demo for others | **Not released.** By Codex's marks the final test missed three limits: full success 71.7% (75% needed), correct answers 76.3% (80% needed), and 15 wrong or unsupported replies (12 allowed) |
+| 3. Public advice service | Outside this project. It would need review by legal professionals |
 
-The [release criteria](configs/release_criteria.yaml) are still a draft. Tier 1 covers the research report and code. Tier 2 allows a limited interactive demo if the technical criteria are met. A public legal advisory service falls outside the 45-day project scope.
+The [limits](configs/release_criteria.yaml) were fixed before the test. `python -m src.utils.release_gates` compares them with the results. The demo in [Quick start](#quickstart) can still be run on your own computer to study the system.
+
+What should come next, in order: a legal professional reviews a sample, then repairs to calculations, to questions on disputes and changes of law, and to asking for missing facts. Each needs new questions, because the final test cannot be reused. The [research report](docs/research_report.md#next-steps) explains why.
 
 <a id="docs"></a>
 
@@ -335,7 +364,7 @@ The [release criteria](configs/release_criteria.yaml) are still a draft. Tier 1 
 | [src/training/](src/training/) | Dev evaluation, data preparation, teacher trials, review receipts, and QLoRA dry runs |
 | [src/utils/](src/utils/) | Split integrity checks, controlled experiments, reporting, and compute accounting |
 | [tests/](tests/) · [notebooks/](notebooks/) | Regression tests and embedding generation code |
-| [api/](api/) · [app/](app/) | Placeholders for the service and interface. Neither has a runnable application yet. |
+| [api/](api/) · [app/](app/) | The [HTTP service](api/main.py) and the [chat page](app/gradio_app.py). Both listen on this computer only. |
 | [docs/](docs/) · [logs/compute_budget.csv](logs/compute_budget.csv) | Decision records, aggregate results, and measured costs |
 | `data/` · `outputs/` · `checkpoints/` | Private data, intermediate results, and model weights excluded from Git by [.gitignore](.gitignore) |
 
@@ -354,3 +383,4 @@ Most linked research reports are in Vietnamese.
 | Days 24–25 · Verification and audits | [NLI and calculator](docs/verifier_d24.md) · [Gate A](docs/gate_decisions.md) · [Remediation round 1](docs/audit_remediation_d24_d25.md) · [Round 2](docs/audit_remediation_round2_d24_d25.md) · [Round 3](docs/remediation_d24_d25_round3.md) |
 | Days 26–30 · Model selection | [Teacher](docs/teacher_selection.md) · [Negative examples](docs/false_negative_audit.md) · [Dense retrieval](docs/dense_gate_d28.md) · [Reranker](docs/reranker_gate_d29.md) · [E6-best and Oracle](docs/generator_gate_d30.md) |
 | Days 31–33 and follow-up · SFT | [Pilot](docs/sft_pilot_d31.md) · [Data quality](docs/data_quality_d32.md) · [Qwen3-4B](docs/teacher_candidate_d32.md) · [QLoRA dry run](docs/dry_run_d33.md) · [Qwen3-14B](docs/teacher_14b.md) · [Two-stage teacher](docs/teacher_staged.md) · [Draft review](docs/sft_recovery.md) · [Evidence-backed scenarios](docs/sft_scenarios.md) |
+| Days 34–45 · Final system | [Router and live models](docs/router_d35.md) · [Checking answers](docs/answer_check_d36.md) · [Parts switched off](docs/ablation_d39.md) · [Speed](docs/benchmark_d42.md) · [Threat model](docs/threat_model.md) · [Final test](docs/blind_d43.md) · [Research report](docs/research_report.md) · [Model cards](docs/model_cards.md) · [Dataset cards](docs/data_cards.md) |

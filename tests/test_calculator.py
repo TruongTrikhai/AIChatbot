@@ -3,6 +3,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 from hashlib import sha256
+import re
 from unittest.mock import Mock
 
 import pytest
@@ -945,3 +946,14 @@ def test_overtime_subject_zero_and_uncertainty(chunks, suffix, expected):
     text = BASE_NIGHT + " " + suffix
     for result in (bot.run(text, DAY), bot.run_turn(sessions, "test", key, text, DAY)):
         assert _calc_outcome(result) == expected
+
+
+def test_explanations_have_no_internal_labels(calc):
+    given = (
+        ("overtime", Facts(hourly_wage=Decimal(50000), hours=Decimal(2), day_type="holiday", night=True)),
+        ("annual_leave", Facts(credited_months=7, category="especially_hazardous", completed_years=6)),
+        ("severance", Facts(eligible=True, net_months=31, average_salary_6_months=Decimal(9_000_000))),
+    )
+    for rule, facts in given:
+        text = calc.calculate(rule, facts, date(2026, 12, 21)).explanation
+        assert not re.search(r"[a-z]+_[a-z]+|\b(?:true|false|None|normal|hazardous|eligible|d24-\d)\b", text), text

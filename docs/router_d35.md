@@ -44,7 +44,7 @@ Every attempt was tuned on used questions: 23 that lack a fact, and up to 60 com
 | Second question: rule out each case | 7 | 11 of 60 |
 | Same, with thinking | 6 | 5 of 60 |
 
-The model usually lists the right cases from the law. It then assumes the common one, even when told not to. None of these is used, and the locked questions kept for this step were not spent. The first four attempts are in [answer_split.py](../src/training/answer_split.py) and [answer_gaps.py](../src/training/answer_gaps.py); the short second questions and the wording rule were throwaway scripts.
+The model usually lists the right cases from the law. It then assumes the common one, even when told not to. None of these is used, and the locked questions kept for this step were not spent. The first four attempts are in [answer_split.py](../src/training/answer_split.py) and [answer_cases.py](../src/rag/answer_cases.py); the short second questions and the wording rule were throwaway scripts.
 
 Users should therefore be told which facts an answer assumes. That belongs with the answer check planned for Days 36 and 37.
 

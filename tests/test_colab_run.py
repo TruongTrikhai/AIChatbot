@@ -61,3 +61,34 @@ def test_full_gpu_falls_back_in_order(monkeypatch):
     monkeypatch.setattr(colab_run, "cli", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("503")))
     with pytest.raises(RuntimeError):
         colab_run.allocate("x", "T4")
+
+
+def test_a_gpu_that_never_answers_is_cancelled_and_the_next_one_is_tried(monkeypatch):
+    calls = []
+
+    def cli(*args, **options):
+        calls.append((args[0], args[-1]))
+        if args[-1] == "L4":
+            raise colab_run.subprocess.TimeoutExpired("colab", 300)
+
+    monkeypatch.setattr(colab_run, "cli", cli)
+    assert colab_run.allocate("x", "L4") == "A100"
+    assert calls == [("new", "L4"), ("stop", "x"), ("new", "A100")]
+
+
+def test_waiting_files_are_answered_together(tmp_path):
+    import json
+    from threading import Barrier
+
+    from src.training.colab_worker import serve
+
+    both = Barrier(2, timeout=5)  # Passes only when two requests are open at the same time.
+
+    def answer(job):
+        both.wait()
+        return dict(text=job["q"])
+
+    for name in "ab":
+        (tmp_path / f"ask-{name}.json").write_text(json.dumps(dict(q=name)), "utf8")
+    serve(answer, 1, tmp_path, parallel=2)
+    assert [json.loads((tmp_path / f"reply-{n}.json").read_text("utf8"))["text"] for n in "ab"] == ["a", "b"]

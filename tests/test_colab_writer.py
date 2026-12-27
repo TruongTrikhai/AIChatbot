@@ -59,6 +59,9 @@ def test_reply_comes_back_and_the_session_always_stops(colab, monkeypatch, tmp_p
     replies(monkeypatch, ROW)
     with ColabWriter(tmp_path, gpu="T4") as write:
         assert write([dict(role="user", content="q")]) == Reply("Có.")
+        write([], thinking=False, max_tokens=5, grammar="g")
+    sent = [json.loads(p.read_text("utf8")) for p in tmp_path.rglob("ask-*.json")]
+    assert {(j["thinking"], j["max_tokens"], j["grammar"]) for j in sent} == {(True, 3000, None), (False, 5, "g")}
     assert colab[-2][0] == "stop"
     saved = json.loads(next(tmp_path.rglob("session.json")).read_text("utf8"))
     assert saved["gpu"] == "T4" and saved["calls"][0]["model_s"] == 2
