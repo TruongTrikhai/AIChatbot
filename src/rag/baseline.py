@@ -15,7 +15,7 @@ from pydantic import ValidationError
 from src.ingestion.dated_references import DatedGraph
 from src.rag import transitions
 from src.rag.accents import Accents, missing
-from src.rag.answer_writer import SEEDS, POOL, AnswerWriter, Reply, Written
+from src.rag.answer_writer import SEEDS, POOL, AnswerWriter, Gap, Reply, Written
 from src.rag.calculator import Calculator, CalculatorRefusal, CalculationResult
 from src.rag.l4 import L4Gate
 from src.rag.conversation import (
@@ -37,6 +37,9 @@ from src.rag.verifier import CheckedClaim, Citation, Identifier, StrictModel, Ve
 
 SHOWN_SOURCES = 3
 WRITTEN_NOTE = "Câu trả lời do AI viết và chưa được người kiểm tra. Hãy đối chiếu với điều luật."
+
+
+CASES_NOTE = "Theo các đoạn luật tìm được, kết quả khác nhau tùy trường hợp:"
 
 
 class Selection(StrictModel):
@@ -65,6 +68,7 @@ class Response(StrictModel):
     transition_citations: tuple[Citation, ...] = ()
     reference_date: date | None = None
     written: Written | None = None
+    cases: tuple[str, ...] = ()  # result of each case, when a fact is asked for
 
     @property
     def clarification(self):
@@ -97,7 +101,10 @@ class Response(StrictModel):
         if self.action == "answer":
             return abstain_reply(self.reason_code, self.scope_note)
         if self.action == "clarify":
-            return clarify_reply(self.reason_code, self.missing_facts, self.scope_note)
+            asked = clarify_reply(self.reason_code, self.missing_facts, self.scope_note)
+            if not self.cases:
+                return asked
+            return "\n".join([asked, CASES_NOTE, *(f"- {c}" for c in self.cases), WRITTEN_NOTE])
         if self.action == "out_of_scope":
             base = out_of_scope_reply(self.excluded_domains)
             return (base + " " + self.scope_note).strip() if self.scope_note else base
@@ -131,6 +138,9 @@ def fit_candidates(plan, candidates, count, budget=3500, *, dialogue=False):
             break
         ordered.popitem()
     return ordered
+
+
+TRANSITION_NOTE = "Đây là quy định chuyển tiếp chung. Cần xem riêng điều kiện của hồ sơ."
 
 
 def _transition_review(plan):
@@ -208,6 +218,7 @@ class Baseline:
         read: Callable[[list, str, int], str] | None = None,
         write: Callable[[list], Reply] | None = None,
         check=True,
+        ask=True,
         router=None,
         calculator=None,
     ):
@@ -215,11 +226,12 @@ class Baseline:
 
         `write` lets a larger model answer in its own words, for example `HttpWriter`. It then
         reads each answer again, and a faulty one is replaced by quoted law, unless `check` is off.
+        Before writing it asks for a fact on which the law splits, unless `ask` is off.
         """
         self.store = store
         self.expander = expander
         self.generate = generate
-        self.read, self.accents = read, None
+        self.read, self.accents, self.ask = read, None, ask
         self.router = router or (ModelRouter(read) if read else QueryRouter())
         self.writer = write and AnswerWriter(
             store, expander, self.router.manifest, write, check=check
@@ -278,15 +290,18 @@ class Baseline:
         ):
             raise ValueError("Use sessions created by this pipeline")
         marked = self._marked(text)
+        asked = bool(sessions.state(owner, key).missing_facts)
         turn = sessions.turn(owner, key, marked, query_date, **options)
         plan = turn.decision
         response = self._execute(
-            plan, plan.query.original_query, mode=mode, dialogue=True, read_as=marked if marked != text else ""
+            plan, plan.query.original_query, mode=mode, dialogue=True,
+            read_as=marked if marked != text else "", asked=asked,
         )
         sessions.finish(owner, key, turn.state.revision, response.missing_facts)
         return response
 
-    def _execute(self, plan, question, *, mode, dialogue=False, read_as=""):
+    def _execute(self, plan, question, *, mode, dialogue=False, read_as="", asked=False):
+        """`asked`: the previous turn already asked back, so this one answers with what is known."""
         timing = plan.timing
         query_date = timing.query_date
         facts = plan.facts
@@ -366,7 +381,8 @@ class Baseline:
             )
             return finish("answer", guidance.reason, claims=claims, **metadata)
         explicit_quote = plan.exact_lookup and bool(re.match(r"^(?:trích|cho xem|đọc)\b", text))
-        if not explicit_quote and _transition_review(plan):
+        review = _transition_review(plan)
+        if review and not explicit_quote and not self.writer:
             return finish("abstain", "transition_requires_review")
         if not explicit_quote and re.search(
             r"(?:nộp|gửi) hồ sơ.*(?:chưa có quyết định|chưa được giải quyết|đang chờ quyết định)",
@@ -421,10 +437,14 @@ class Baseline:
                 return finish("abstain", "multi_passage_lookup")
             rows = hits.chunks
         else:
-            if hits and self.writer and not _transition_review(plan):
-                written, reason = self.writer.run(plan, hits, dialogue=dialogue)
+            if hits and self.writer:
+                written, reason = self.writer.run(plan, hits, dialogue=dialogue, ask=self.ask and not asked)
                 attempts.append(reason)
+                if isinstance(written, Gap):
+                    return finish("clarify", "missing_facts", missing_facts=(written.fact,), cases=written.cases)
                 if written:
+                    if review:  # the rule can be read, whether a file qualifies cannot
+                        notes.append(TRANSITION_NOTE)
                     return finish("answer", reason, written=written)
             rows = [h.chunk for h in hits[:SEEDS]]
         if not rows:
@@ -454,7 +474,7 @@ class Baseline:
                     source_url=row["source_url"],
                     transition_citations=claim.citations,
                 )
-        if _transition_review(plan):
+        if review:
             return finish("abstain", "transition_requires_review")
         errors = []
         for _ in range(2):

@@ -120,7 +120,7 @@ ASK_LABELS = {
 def clarification(missing):
     if not missing:
         return "Bạn cho tôi biết rõ hơn tình huống cụ thể để tôi xác định đúng quy định áp dụng."
-    labels = list(dict.fromkeys(ASK_LABELS.get(k, "chi tiết hồ sơ") for k in missing))
+    labels = list(dict.fromkeys(ASK_LABELS.get(k, k if " " in k or not k.isascii() else "chi tiết hồ sơ") for k in missing))
     return "Để trả lời chính xác, tôi cần biết thêm: " + "; ".join(labels) + "."
 
 

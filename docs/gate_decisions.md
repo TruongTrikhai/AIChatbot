@@ -353,3 +353,28 @@ Codex rà 21 câu bị nghi có lỗi nặng, có xem đủ các đoạn luật 
 **Chỉ công bố báo cáo nghiên cứu và mã nguồn.** Tiêu chí đã khóa yêu cầu cả hai bên chấm cùng đạt, nên không hạ ngưỡng và không mở demo cho người khác. Bản demo chỉ dùng trên máy của chủ dự án để nghiên cứu.
 
 Muốn xét lại Cấp 2 thì cần sửa các lỗi đã nêu, soạn bộ câu mới chưa dùng và khóa trước khi chạy. Nên có người làm luật rà một phần. [Báo cáo](research_report.md).
+
+## 41. Ngày 27/12/2026 · Mở huấn luyện cho bộ định tuyến
+
+**Cho phép train một LoRA nhỏ cho bước chọn cách xử lý câu hỏi.** Gate C vẫn đóng với mô hình viết câu trả lời.
+
+Lý do: bộ định tuyến chỉ hỏi lại 4/38 câu thiếu dữ kiện trong bộ kiểm định. Sáu cách sửa lời nhắc trước đây không khắc phục được. Bước này chỉ trả về một nhãn và tên dữ kiện còn thiếu, nên dữ liệu sai không tạo ra nội dung pháp lý sai trong câu trả lời.
+
+- **Dữ liệu:** 2.808 câu, gồm câu mới do Codex và Gemini Neon soạn theo cặp "đủ dữ kiện / thiếu một dữ kiện" và các bộ câu đã dùng. Đã loại câu giống Dev, Blind, Release và bộ kiểm tra mới. Chưa có người rà nhãn.
+- **Bộ kiểm tra mới:** 160 câu của Codex, khóa bằng hash trước khi train, chưa ai đọc.
+- **Điều kiện dùng, đặt trước khi train:** trên 160 câu, chọn đúng hành động nhiều hơn bộ định tuyến hiện tại, và số câu trả lời được bị hỏi lại hoặc từ chối nhầm không tăng quá 3.
+- **Ngân sách:** mục `qlora_v1`, tối đa 10 CU.
+
+## 42. Ngày 27/12/2026 · Hỏi lại sau khi đọc luật, tạm dừng train bộ định tuyến
+
+**Không dùng LoRA của quyết định 41.** Trên 144 câu kiểm định, bản này chọn đúng hành động 104 câu so với 96, nhưng khi chạy ở máy chỉ hỏi lại đúng 2/38 câu. Điểm phân biệt giữa câu thiếu dữ kiện và câu trả lời được là 0,50, ngang đoán ngẫu nhiên. Bước này chỉ thấy câu hỏi nên không biết luật chia trường hợp theo dữ kiện nào.
+
+**Thay bằng một bước sau khi tìm luật.** Qwen3-14B đọc các đoạn luật và liệt kê những kết quả có thể xảy ra với người hỏi. Có từ hai kết quả trở lên thì hệ thống hỏi lại dữ kiện quyết định, kèm kết quả từng trường hợp. Không hỏi lại hai lượt liền nhau. Không cần train.
+
+Khi được đưa sẵn đúng điều luật, trên 83 câu kiểm định đã có kết quả, cách này tìm ra 28/37 câu thiếu dữ kiện và không hỏi nhầm câu nào trong 46 câu trả lời được. Hai lời nhắc đã được so trên chính các câu này, nên đây là số dùng để chọn, không phải kết luận.
+
+Với đoạn luật do hệ thống tự tìm, bước này tìm ra 23/38 câu thiếu dữ kiện của bộ kiểm định. Các câu sắp bị hỏi lại được đọc thêm một lượt ngắn: người hỏi đã nói rõ chưa, hay chỉ hỏi quy định chung. Lượt này giảm số câu bị hỏi nhầm từ 13 xuống 4 trên 262 câu trả lời được của bốn bộ đã dùng, và làm mất 3 trong 45 lượt hỏi lại đúng. Riêng 125 câu của `router_new`, không dùng để chọn lời nhắc đầu tiên: hỏi lại đúng 8/25, hỏi nhầm 2/100.
+
+**Điều kiện dùng, đặt trước khi mở bộ 160 câu đã khóa:** giữ nguyên như quyết định 41. Trên 160 câu, với đoạn luật do hệ thống tự tìm, chọn đúng hành động nhiều hơn hệ thống hiện tại, và số câu trả lời được bị hỏi lại hoặc từ chối nhầm không tăng quá 3. Chấm một lần, không đạt thì tắt bước này.
+
+**Kết quả: đạt, giữ bước này.** Chọn đúng hành động tăng từ 110 lên 117 câu, tám câu tốt lên và một câu kém đi. Hỏi lại đúng tăng từ 5 lên 13 trong 32 câu. Câu trả lời được bị mất tăng từ 20 lên 21. Cả hai bản đều không tính được câu nào trong 12 câu tính toán, cần sửa riêng. Bộ 160 câu này đã dùng, không được dùng cho kết luận mới. Tốn 7,95 CU trong mức 10 CU, tính cả lần train. [Chi tiết](ask_back_d45.md).

@@ -7,21 +7,21 @@ back, or when a second reading by the same model finds a fault. That stops some 
 may stop a correct one (docs/answer_check_d36.md).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import http.client
 import json
 import re
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from src.rag import answer_cases, answer_check
+from src.rag import answer_cases, answer_check, answer_gap
 from src.rag.answer_context import Library, place
 from src.rag.query_rewriter import rewrite
 from src.rag.verifier import Identifier, StrictModel
 
 BUDGET, WHOLE = 3600, 900
 POOL, SEEDS, SEED_BUDGET, EXPANSION_BUDGET = 25, 5, 1200, 1200
-CONTEXT, MAX_NEW = 8192, 3000
+CONTEXT, MAX_NEW, SHORT = 8192, 3000, 600
 RULES = """Bạn trả lời câu hỏi về pháp luật lao động, bảo hiểm xã hội và việc làm Việt Nam. Chỉ dùng các trích đoạn luật được cung cấp, chúng đang có hiệu lực vào thời điểm được hỏi.
 - Chọn khoản, điểm đúng với người và hoàn cảnh trong câu hỏi. Bỏ qua trích đoạn nói về đối tượng hoặc việc khác.
 - Trả lời thẳng câu hỏi trước: có hay không, bao nhiêu, ai, bao lâu.
@@ -64,6 +64,14 @@ class Written(StrictModel):
 class Reply:
     text: str
     truncated: bool = False
+
+
+@dataclass(frozen=True)
+class Gap:
+    """The fact to ask for before an answer can be written, and what each case leads to."""
+
+    fact: str
+    cases: tuple[str, ...] = ()
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -156,8 +164,8 @@ class AnswerWriter:
         ids = self.library.select(ranked, question, when, self.expander.count, BUDGET, WHOLE)
         return ids if all(_usable(chunks[c], docs, plan, self.manifest) for c in ids) else []
 
-    def run(self, plan, hits, *, dialogue=False):
-        """A written answer or None, and the reason."""
+    def run(self, plan, hits, *, dialogue=False, ask=False):
+        """A written answer, a `Gap` when `ask` is on, or None. And the reason."""
         question = _question(plan, dialogue)
         ids = self.evidence(plan, hits, question)
         if not ids:
@@ -169,8 +177,14 @@ class AnswerWriter:
         if self.expander.count("".join(m["content"] for m in messages)) > CONTEXT - MAX_NEW - 200:
             return None, "writer_context_budget"
         try:
+            if ask and (gap := self.gap(shown, question)):
+                return gap, "writer_missing_fact"
             reply = self.write(messages)
-            reason, text = problem(reply, shown, question), reply.text.strip()
+            reason = problem(reply, shown, question)
+            if reason in ("writer_empty", "writer_truncated"):  # all tokens went into thinking
+                reply = self.write(messages, thinking=False, max_tokens=SHORT)
+                reason = problem(reply, shown, question)
+            text = reply.text.strip()
             if reason:
                 return None, reason
             fault = self.fault(shown, question, text) if self.check else ""
@@ -180,6 +194,18 @@ class AnswerWriter:
             return None, "writer_unchecked" if fault == answer_check.UNREADABLE else "writer_failed_check"
         note = self.note(shown, question, text)
         return Written(text=text, note=note, sources=self.sources(ids, text)), "written_answer"
+
+    def gap(self, shown, question):
+        """The unstated fact on which the shown law splits, or None."""
+        messages = answer_gap.render(dict(can_cu=shown, cau_hoi=question))
+        reply = self.write(messages, max_tokens=answer_gap.TOKENS)
+        fact, cases = answer_gap.read(reply.text, shown)
+        if not fact or problem(replace(reply, text=fact), shown, question):
+            return None
+        second = self.write(answer_gap.render_second(question, reply.text), max_tokens=answer_gap.SECOND_TOKENS)
+        if not answer_gap.needed(second.text):
+            return None
+        return Gap(fact, () if problem(replace(reply, text="\n".join(cases)), shown, question) else cases)
 
     def fault(self, shown, question, text):
         """What a second reading finds wrong."""

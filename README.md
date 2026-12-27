@@ -139,6 +139,7 @@ flowchart TD
 | [E6-best retrieval](configs/best_retriever_d30.json) | Runs the original and rewritten queries through whitespace-tokenized BM25 and `BAAI/bge-m3`. Takes 40 results per list, combines them using reciprocal rank fusion (RRF) with `k=20`, then reranks 25 candidates with `BAAI/bge-reranker-v2-m3`. |
 | [Evidence expansion](src/rag/expansion.py) | Selects up to five seed passages within 1,200 tokens. Another 1,200 tokens cover parent provisions and one hop of cross-references. [Exact provision lookup](src/rag/exact.py) has a separate path. |
 | [Generation](src/rag/answer_writer.py) | Qwen3-14B (Q4_K_M, on a rented GPU) answers from up to 3,600 tokens of whole clauses. A [second reading](src/rag/answer_check.py) stops answers that disagree with the law. Without the 14B model, `Qwen/Qwen2.5-7B-Instruct` picks a passage on the local PC and it is quoted. |
+| [Asking back](src/rag/answer_gap.py) | Added after the release. When the law found splits by a fact the user has not given, the 14B model asks for it and shows the result of each case. On 160 new questions it raised right actions from 110 to 117. [Results](docs/ask_back_d45.md) |
 | [Restored marks](src/rag/accents.py) | Questions typed without Vietnamese marks get them back before the search. |
 | [Verification](src/rag/verifier.py) | For quoted passages, L1 checks IDs and quotations. L2 checks applicability dates. L3 assesses whether the evidence supports each claim. L4 checks completeness, conditions, and exceptions using the [reference graph](src/rag/l4.py). |
 | [Calculation](src/rag/calculator.py) | Uses versioned rules and `Decimal` for overtime pay, annual leave, and severance pay. Each result includes the formula and legal basis. |
@@ -322,7 +323,7 @@ The [review ledger](src/training/sft_receipts.py) checks packet hashes and flags
 
 - **Development machine.** Intel Core i5-12500H, approximately 16 GiB of RAM, and an RTX 3050 Laptop GPU with 4 GiB of VRAM. The [local Qwen GGUF benchmark](docs/local_d11.md) averaged 13.10 tokens per second with 18 layers on the GPU. This figure measures generation alone under the Day 11 test conditions.
 - **Cloud hardware.** The project used a Kaggle T4 to [cross-check the reranker](docs/reranker_d14.md) and a Colab T4 for pilots including [checkpoint recovery](docs/dry_run_d33.md). Check the assigned GPU, available memory, CUDA version, and hourly cost before each new session.
-- **Project budget.** The allocation is 200 Colab compute units (CU). The project used 21.6 CU, none of it for training. The [research report](docs/research_report.md#cost) gives the split.
+- **Project budget.** The allocation is 200 Colab compute units (CU). The project used 21.6 CU up to the release, none of it for training, and 8.1 CU since then on asking back, 1.0 of it for a training attempt that was dropped. The [research report](docs/research_report.md#cost) gives the split.
 
 | Stage in the [budget configuration](configs/settings.py) | CU cap |
 |---|---:|

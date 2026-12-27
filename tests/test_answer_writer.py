@@ -36,7 +36,7 @@ def build():
         embedding_text=QUOTE,
     )
 
-    def make(write, *, check=False, read=None, **changes):
+    def make(write, *, check=False, ask=False, read=None, **changes):
         chunk = row | changes
         store = VectorStore(rows=[chunk])
         store.search = Mock(return_value=[Hit(chunk, 1, {}, {})])
@@ -44,7 +44,7 @@ def build():
         expand.count.return_value = 20
         expand.expand.return_value = Expansion((), (), "", 0, ())
         generate = Mock(return_value=json.dumps({"chunk_id": chunk["chunk_id"]}))
-        return Baseline(store, expand, generate, write=write, check=check, read=read)
+        return Baseline(store, expand, generate, write=write, check=check, ask=ask, read=read)
 
     return make
 
@@ -66,6 +66,13 @@ def test_written_answer_names_its_articles_and_is_marked_as_unchecked(build):
     assert QUOTE in user["content"] and QUERY in user["content"]
 
 
+def test_an_answer_lost_in_thinking_is_written_again_without_it(build):
+    write = Mock(side_effect=[Reply("", True), Reply("Ít nhất 85%."), NONE])
+    result = build(write).run(QUERY, DAY)
+    assert result.written.text == "Ít nhất 85%."
+    assert write.call_args_list[1].kwargs["thinking"] is False
+
+
 @pytest.mark.parametrize(
     "reply,reason",
     [
@@ -80,7 +87,7 @@ def test_written_answer_names_its_articles_and_is_marked_as_unchecked(build):
     ],
 )
 def test_unusable_reply_falls_back_to_the_quoted_passage(build, reply, reason):
-    pipeline = build(Mock(side_effect=[reply]))
+    pipeline = build(Mock(side_effect=[reply, reply]))
     result = pipeline.run(QUERY, DAY)
     assert result.attempts == (reason, "verified_extract")
     assert result.answer == QUOTE and result.written is None
@@ -124,12 +131,71 @@ def test_stale_source_is_never_sent(build):
 
 
 @pytest.mark.parametrize(
-    "text", ["Điều 99 Bộ luật Lao động 2019", "Chế độ chuyển tiếp tiền lương thế nào?", "Tôi hỏi về hộ chiếu"]
+    "text", ["Điều 99 Bộ luật Lao động 2019", "Tôi hỏi về hộ chiếu"]
 )
 def test_lookups_and_closed_routes_do_not_use_the_writer(build, text):
     write = Mock()
     build(write).run(text, DAY)
     write.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "line,cases",
+    [
+        ("nhiều|tuổi|trường hợp 1: từ 18 tuổi: 60 ngày; trường hợp 2: dưới 18 tuổi: 30 ngày", 2),
+        ("nhiều|tuổi|từ 18 tuổi: 60 ngày (năm 2026; cả năm); dưới 18 tuổi: 45 ngày", 0),  # 45 is not in the law
+        ("nhiều|tuổi|trường hợp 1: 60 ngày; trường hợp 2: 30 ngày", 0),  # does not say when
+        ("nhiều|tuổi|từ 18 tuổi: 60 ngày", 0),
+        ("nhiều|tuổi", 0),
+    ],
+)
+def test_cases_are_listed_only_when_clear_and_in_the_law(build, line, cases):
+    law = "Người từ 18 tuổi được 60 ngày, người dưới 18 tuổi được 30 ngày trong năm 2026."
+    result = build(Mock(side_effect=[Reply("<think>a</think>" + line), Reply("cần")]), ask=True, verbatim_text=law).run(QUERY, DAY)
+    assert result.action == "clarify" and "tuổi" in result.user_reply and len(result.cases) == cases
+    assert ("- Dưới 18 tuổi: 30 ngày" in result.user_reply) == bool(cases)
+
+
+def test_missing_fact_is_asked_for_once(build):
+    def write(messages, **_):
+        rules = messages[0]["content"]
+        if "định hỏi lại" in rules:
+            return Reply("cần")
+        return Reply("nhiều|trình độ của công việc") if "đủ dữ kiện" in rules else Reply("Ít nhất 85%.")
+
+    pipeline = build(write, ask=True)
+    result = pipeline.run(QUERY, DAY)
+    assert (result.action, result.missing_facts) == ("clarify", ("trình độ của công việc",))
+    assert "trình độ của công việc" in result.user_reply and not result.answer
+    sessions = pipeline.conversations()
+    key = sessions.open("owner")
+    assert pipeline.run_turn(sessions, "owner", key, QUERY, DAY).action == "clarify"
+    second = pipeline.run_turn(sessions, "owner", key, "Việc cần bằng đại học.", DAY)
+    assert second.reason_code == "written_answer"  # never two questions back in a row
+
+
+@pytest.mark.parametrize("second", ["rõ", "chung", "", "<think>cần</think>rõ"])
+def test_second_look_drops_a_needless_question(build, second):
+    write = Mock(side_effect=[Reply("nhiều|số con|một con: 6 tháng; hai con: 7 tháng"), Reply(second), Reply("Có."), NONE])
+    assert build(write, ask=True).run(QUERY, DAY).written.text == "Có."
+    asked = write.call_args_list[1].args[0][1]["content"]
+    assert "Dữ kiện định hỏi: số con\nCác trường hợp: một con: 6 tháng; hai con: 7 tháng" in asked
+
+
+@pytest.mark.parametrize("reply", ["một|Ít nhất 85%", "", "Tôi thấy có nhiều kết quả", "nhiều|"])
+def test_other_replies_do_not_stop_the_answer(build, reply):
+    write = Mock(side_effect=[Reply(reply), Reply("Ít nhất 85%."), NONE])
+    assert build(write, ask=True).run(QUERY, DAY).written.text == "Ít nhất 85%."
+
+
+def test_transition_rule_is_written_with_a_warning_or_declined(build):
+    question = "Chế độ chuyển tiếp tiền lương thế nào?"
+    result = build(Mock(side_effect=[Reply("Ít nhất 85%."), NONE])).run(question, DAY)
+    assert result.reason_code == "written_answer" and "chuyển tiếp chung" in result.user_reply
+    pipeline = build(Mock(side_effect=OSError("down")))
+    result = pipeline.run(question, DAY)
+    assert (result.action, result.reason_code) == ("abstain", "transition_requires_review")
+    pipeline.generate.assert_not_called()
 
 
 def test_later_turn_sends_earlier_facts_without_search_terms(build):

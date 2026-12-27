@@ -46,7 +46,7 @@ class Forced:
 
 def arms(store, expander, models):
     """Name to pipeline. Only `checked` has the second reading, which the demo uses since."""
-    read = dict(read=models.read, write=models.write, check=False)
+    read = dict(read=models.read, write=models.write, check=False, ask=False)
     base = [store, expander, models.generate]
     unmarked = Baseline(*base, **read)
     unmarked._marked = lambda text: text

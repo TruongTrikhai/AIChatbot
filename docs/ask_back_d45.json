@@ -1,0 +1,162 @@
+{
+ "questions_sha256": "8ef995e60d1185d49ed0ffc7b2c70b2ff73e07d5b26786e3be09e90dcb816089",
+ "frozen": {
+  "src/rag/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "src/rag/accents.py": "dc69d0a967ddd33b336b02d2ec8727d311962a91c01a3218dcd29820476904c1",
+  "src/rag/answer_cases.py": "b6c6cc193fd212d9430af4baf4ef8ba91d4bc35882437b3de1d426c22fd34025",
+  "src/rag/answer_check.py": "c98271850bc815c72ee9a34dc60781e32a94d149f90ed283b037c862719fe81b",
+  "src/rag/answer_context.py": "95cdcae18ef99e8de01409ef848ed75b72fc346892642a7174b7bcb0a57fcf27",
+  "src/rag/answer_gap.py": "8b53cdbf3af0c2a9ae0630fd404ca73d4da2294767da436f91bef65467423332",
+  "src/rag/answer_writer.py": "97aa2d64756c94d4179663f0ad6e3ca71abf6821674da104651e869919e8cb2c",
+  "src/rag/baseline.py": "ccf9d7f7a79170cf57c339a818b02fd4c1448e853f8c1aae91f00f219f69ce98",
+  "src/rag/bm25.py": "df3016cbff2cf7af203f4c4f32c9b27e1ed840a2d11146dc46cd3476687ddc7d",
+  "src/rag/calc_inputs.py": "4183d930f922733372adfb4f21d5087551ca6c395ee97e1c60fcc9aa1c88e1a0",
+  "src/rag/calc_routing.py": "78223287cd766b21568991557e5ed15b5afdff186ce3f3e2ddbd26556ffdb2fd",
+  "src/rag/calculator.py": "a6596e326b69aa2a31d9be762f33d25e84ac4e52412c707cc7c0f578603eacfe",
+  "src/rag/conversation.py": "f911a5f7d67866058b47f84cf7995a51352de467984955d3a4cefc826bd37dfc",
+  "src/rag/dense.py": "d4329a1ddc8c6814e41791aeef65268fee290612783da75a0b4887091665da0d",
+  "src/rag/encode_queries.py": "b2fdd692b78fd66b276fa324d72daf19a86115491950e822f7e148e000fdc7cd",
+  "src/rag/evidence.py": "6b7920718c149ffae0b124b9e8aebcb62f2f8348fd1ee3a25a82952e837304ed",
+  "src/rag/exact.py": "cb20467b1c450e0b167462b082cd02396471edb78c97caf2d0bd90e5a020eb72",
+  "src/rag/expansion.py": "042249b81819de9dd9284326b178b1cd72bbd12abf8c6edcd9ace631f6afa276",
+  "src/rag/fact_extraction.py": "cd796054a4154ed77f501297ca1f812328d98f216354900fb353ce90acd0539c",
+  "src/rag/gpu_worker.py": "be04032584003bab9e5bd7fdd0b14e4a87855a293cff7c300de46a7eaea88ec6",
+  "src/rag/l4.py": "973e5d2bf6a0ba58b80a83f0623e7003c7d2ce0f6c88d9d6db3e7c25118568c1",
+  "src/rag/model_router.py": "db9e593d6b652d41084eaaf1b97a81ab5c91ac19802ad8aa5ac940fa05fd176e",
+  "src/rag/privacy.py": "43532860be1478fbd023bea597f18b035f6fcd2497686ba68ce9e52672f5c2f1",
+  "src/rag/query_rewriter.py": "f01a33bf481066baf14e234904a95198bcc0ceec41ee145e6dc007232a2bbd5d",
+  "src/rag/query_router.py": "2b1f306cdd83818d3bf541035827482442f13d80456c296e9491ce26343f6fcd",
+  "src/rag/reranker.py": "f317ff20e83c4885545f1b2e8a4cce6c5ae6862bfd42160ce6cc71720d46208a",
+  "src/rag/router_checklist.py": "8d07cf6cd09d536858a50b3d5ff23a48f2e33ac24119d3dbd5f37f19a30e8f6a",
+  "src/rag/router_head.py": "ca55562493389386d320211f0127d5e0fa5cfd7e90301fdf4bf3cf39a7519f48",
+  "src/rag/router_private.py": "48c89e4172e7ba5e6c9a9241c60296cb317b8fe3aa30c8090418073cd6713680",
+  "src/rag/router_slots.py": "48c0292aa813339d3b4608cab7cb1d089336d1102b589420a1a7c300b2f37ce9",
+  "src/rag/semantic.py": "199160a90b0e6a0d2a2fd7a093ce0a36fff9bdab4c45fddcd2e588c050c67384",
+  "src/rag/temporal.py": "b2c8d0d6cc2aba8ede76b49884c70b18c6498b28fa3b4a28efeb49924e3aa877",
+  "src/rag/transitions.py": "3511b0dfc6f632dfac1dbfd03d60d5912975fc64113e93c135537674849c37a8",
+  "src/rag/turn_facts.py": "c2f97669d91ba16fae8577eb8586aa73851bdae0e6654b48a726364237bb587e",
+  "src/rag/vector_store.py": "f1a61cc205f2c7b9aca98056aa6e2d1f1408cba7c8389596e4ff2e4005433181",
+  "src/rag/verifier.py": "b9ad299a2e9efaa2c44b5cf2d2c2454aa87016276290735da80ec160a55c6795",
+  "src/training/gap_eval.py": "111b401b89ace97ebe91b2eacd5aa88de0626749c4d3e3a1365e42750a89c62a",
+  "outputs/router_lora/test/out.json": "8ef995e60d1185d49ed0ffc7b2c70b2ff73e07d5b26786e3be09e90dcb816089"
+ },
+ "gpu": "T4",
+ "cu": 2.93,
+ "gained": 8,
+ "lost": 1,
+ "before": {
+  "right": 110,
+  "n": 160,
+  "by_action": {
+   "answer": {
+    "right": 75,
+    "n": 84,
+    "became": {
+     "answer": 75,
+     "clarify": 4,
+     "out_of_scope": 3,
+     "abstain": 2
+    }
+   },
+   "calculate": {
+    "right": 0,
+    "n": 12,
+    "became": {
+     "clarify": 11,
+     "answer": 1
+    }
+   },
+   "clarify": {
+    "right": 5,
+    "n": 32,
+    "became": {
+     "answer": 25,
+     "clarify": 5,
+     "abstain": 2
+    }
+   },
+   "abstain": {
+    "right": 11,
+    "n": 12,
+    "became": {
+     "abstain": 11,
+     "answer": 1
+    }
+   },
+   "escalate": {
+    "right": 12,
+    "n": 12,
+    "became": {
+     "escalate": 12
+    }
+   },
+   "out_of_scope": {
+    "right": 7,
+    "n": 8,
+    "became": {
+     "answer": 1,
+     "out_of_scope": 7
+    }
+   }
+  },
+  "lost": 20
+ },
+ "after": {
+  "right": 117,
+  "n": 160,
+  "by_action": {
+   "answer": {
+    "right": 74,
+    "n": 84,
+    "became": {
+     "answer": 74,
+     "clarify": 6,
+     "out_of_scope": 3,
+     "abstain": 1
+    }
+   },
+   "calculate": {
+    "right": 0,
+    "n": 12,
+    "became": {
+     "clarify": 11,
+     "answer": 1
+    }
+   },
+   "clarify": {
+    "right": 13,
+    "n": 32,
+    "became": {
+     "clarify": 13,
+     "answer": 17,
+     "abstain": 2
+    }
+   },
+   "abstain": {
+    "right": 11,
+    "n": 12,
+    "became": {
+     "abstain": 11,
+     "clarify": 1
+    }
+   },
+   "escalate": {
+    "right": 12,
+    "n": 12,
+    "became": {
+     "escalate": 12
+    }
+   },
+   "out_of_scope": {
+    "right": 7,
+    "n": 8,
+    "became": {
+     "answer": 1,
+     "out_of_scope": 7
+    }
+   }
+  },
+  "lost": 21
+ },
+ "passed": true
+}
