@@ -179,6 +179,7 @@ Vị trí bắt đầu từ [1 sau khi bỏ trùng](../../src/rag/vector_store.p
 B đứng đầu dù không thắng riêng danh sách nào.
 A và C bằng điểm. [`rank`](../../src/rag/vector_store.py) dùng mã đoạn tăng dần để phá hòa.
 [`test_rrf_first_vote_scale_and_stable_ties`](../../tests/test_vector_store.py) kiểm phiếu, thang điểm và thứ tự ổn định.
+Kiểm thử này gọi `rank` mà không truyền `k`, nên dùng giá trị mặc định 60 của hàm. Khi phục vụ, dự án truyền `k = 20` từ cấu hình.
 
 Nếu bản viết lại khác câu gốc, mỗi bản có thể sinh cả danh sách theo từ lẫn theo nghĩa. Mỗi danh sách cho một đoạn tối đa một phiếu.
 Ở chế độ chỉ tìm theo từ hoặc chỉ theo nghĩa, [`rank`](../../src/rag/vector_store.py) lấy điểm lớn nhất giữa các bản truy vấn.
@@ -286,7 +287,7 @@ Có [31 câu thiếu ngay trong 25 ứng viên](../ablation_d23.md). Chỉ đổ
 
 Với cả hai loại mở rộng, nếu chỉ xét [10 đoạn đầu thì đạt 65/93](../ablation_d23.md).
 [Thử ranh giới E5a](../ablation_d23.md) tăng từ **45/93** khi cắt **400 ký tự** lên **56/93** khi theo cấu trúc trong cùng **2.400 token**.
-Phép thử đó chỉ tìm theo từ trên nguyên văn và đòi đủ ký tự của phiên bản.
+Phép thử đó chỉ tìm theo từ trên nguyên văn. Một căn cứ được tính khi đã lấy đủ mọi ký tự của phiên bản, không kể khoảng trắng.
 [Thử bộ lọc E6a](../ablation_d23.md) tăng số đoạn đúng ngày từ **815/930** lên **930/930**.
 Các kết quả dùng tiêu chí khác nhau. Không cộng các mức tăng để dự đoán số câu trả lời đúng.
 
