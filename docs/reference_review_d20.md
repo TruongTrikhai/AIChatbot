@@ -47,7 +47,7 @@ Từ thư mục dự án với kho và nguồn chuẩn hóa cục bộ, chạy c
 
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 -m src.utils.check_dated_references
-.\.venv\Scripts\python.exe -X utf8 -m pytest -q --tb=short tests/test_temporal_resolution.py tests/test_dated_references.py tests/test_reference_graph.py tests/test_reranker.py tests/test_baseline.py tests/test_day12.py tests/test_vector_store.py tests/test_verifier.py
+.\.venv\Scripts\python.exe -X utf8 -m pytest -q --tb=short tests/test_temporal_resolution.py tests/test_dated_references.py tests/test_reference_graph.py tests/test_reranker.py tests/test_baseline.py tests/test_indexes_and_analyzers.py tests/test_vector_store.py tests/test_verifier.py
 .\.venv\Scripts\python.exe -X utf8 -m src.utils.freeze_splits --before-training
 ```
 

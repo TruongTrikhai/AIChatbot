@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from src.training import qlora_v1 as q
-from tests.test_d33 import Tokenizer
+from tests.test_teacher_and_dry_run import Tokenizer
 
 CONFIG = Path("configs/qlora_v1.json")
 

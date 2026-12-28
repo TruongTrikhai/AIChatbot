@@ -35,7 +35,7 @@ Khoảng thời gian trong sổ tính từ khi bắt đầu nạp mô hình ở 
 $py = '.\.venv\Scripts\python.exe'
 & $py -X utf8 -m src.utils.freeze_splits --before-training
 & $py -X utf8 -m src.training.report_d33 --balances 199.62 199.58 --hourly 1.32
-& $py -X utf8 -m pytest -q tests/test_d33.py --tb=short
+& $py -X utf8 -m pytest -q tests/test_teacher_and_dry_run.py --tb=short
 ```
 
 ## Teacher

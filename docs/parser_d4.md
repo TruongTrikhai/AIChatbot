@@ -28,7 +28,7 @@ Dùng Python của dự án và `pdftotext` có sẵn trong PATH, hỗ trợ `-l
 
 ```powershell
 .\.venv\Scripts\python.exe -m src.ingestion.parse_snapshot data/raw/20261220T063505Z-021080f772/index.json
-.\.venv\Scripts\python.exe -m pytest -q tests/test_legal_parser.py tests/test_day4_labels.py
+.\.venv\Scripts\python.exe -m pytest -q tests/test_legal_parser.py tests/test_contract_labels.py
 ```
 
 Trong `data/processed/day4/<run_id>/`, chỉ dùng lượt có `report.json` được ghi sau khi kiểm tra xong. Mỗi thư mục văn bản chứa các tệp sau.
