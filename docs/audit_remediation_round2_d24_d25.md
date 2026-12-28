@@ -1,6 +1,6 @@
 # Khắc phục audit vòng 2 Ngày 24–25 · 22/12/2026
 
-Báo cáo kết quả xử lý các phát hiện còn lại của [audit lại D24–25](../plans/09_audit_lai_d24_d25.md) (mốc `c12a9e8`) và [audit gốc](audit_remediation_d24_d25.md). Phạm vi: sửa mã nguồn, kiểm thử, đánh giá lại trên Dev vì mục đích khắc phục trước Ngày 26; **không triển khai D26, không mở Gate B, không fine-tune, không đọc Blind/Release Adversarial, không sửa nhãn/split gốc**. Toàn bộ điểm mới là điểm AI tạm thời (`human_approved = 0`); 56/56 nhãn kiểm định D24 vẫn `pending_human`.
+Báo cáo kết quả xử lý các phát hiện còn lại của audit lại D24–25 (mốc `c12a9e8`) và [audit gốc](audit_remediation_d24_d25.md). Phạm vi: sửa mã nguồn, kiểm thử, đánh giá lại trên Dev vì mục đích khắc phục trước Ngày 26; **không triển khai D26, không mở Gate B, không fine-tune, không đọc Blind/Release Adversarial, không sửa nhãn/split gốc**. Toàn bộ điểm mới là điểm AI tạm thời (`human_approved = 0`); 56/56 nhãn kiểm định D24 vẫn `pending_human`.
 
 ## 1. Nguyên nhân gốc và cách khắc phục
 

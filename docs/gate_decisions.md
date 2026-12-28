@@ -138,7 +138,7 @@ Chi tiết đầy đủ ở [báo cáo khắc phục](audit_remediation_d24_d25.
 
 ## 8. Cập nhật khắc phục vòng 2 (22/12/2026)
 
-Chi tiết đầy đủ ở [báo cáo khắc phục vòng 2](audit_remediation_round2_d24_d25.md), số liệu ở [gate_decisions_round2.json](gate_decisions_round2.json), bàn giao ở [plans/10_ban_giao_sau_remediation_round2.md](../plans/10_ban_giao_sau_remediation_round2.md). Bản Gate A gốc và các artifact lịch sử được giữ nguyên.
+Chi tiết đầy đủ ở [báo cáo khắc phục vòng 2](audit_remediation_round2_d24_d25.md), số liệu ở [gate_decisions_round2.json](gate_decisions_round2.json), bàn giao ở plans/10_ban_giao_sau_remediation_round2.md. Bản Gate A gốc và các artifact lịch sử được giữ nguyên.
 
 - **Ablation Dev (120 câu, điểm AI tạm thời, `human_approved=0`)**: R0 lịch sử **1/120**; R1 router + phản hồi trực tiếp **28/120**; R2 multi-evidence verifier trên router cũ **39/120**; R3 calculator/fact extraction **3/120**; R4 đầy đủ **83/120 (69,17%)**. R4: Action Accuracy 93,33%, Answer Coverage 70,83%, Answer Correctness 69,41%, Answer Risk 30,59%, False Refusal 4,30%, Abstention 7,50%, Calculator 2/2, Clarification Quality 12/13. R4−R0 +68,33 điểm % (CI95 [59,82; 76,23]); R4−R2 +36,67 [28,18; 45,38]. R4 còn 26 câu trả lời trích đoạn bị chấm W do thiếu ý/ngữ cảnh cha hoặc chọn đoạn liên quan chưa trực tiếp.
 - **Router**: action 68/120 → **116/120**, ngày 91/120 → **113/120**, nhu cầu bằng chứng 73/120 → **116/120**; phép năm Dev tính đúng 15/16 ngày; phản hồi trực tiếp tự nhiên không lộ mã nội bộ. Còn 4 câu mơ hồ ngày được hỏi lại thay vì đoán.

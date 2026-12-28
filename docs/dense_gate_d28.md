@@ -1,6 +1,6 @@
 # Ngày 28 · Quyết định về BGE-M3
 
-**Giữ BGE-M3 gốc. Gate B cho embedding đóng.** Bỏ qua pilot L4 và fine-tune dense theo điều kiện của [kế hoạch Ngày 28](../plans/02_daily_execution_plan_45d.md). E7 chưa chạy. Không tạo checkpoint, tải lên HF Hub hay lập lại chỉ mục. Ngày 29 đánh giá reranker riêng.
+**Giữ BGE-M3 gốc. Gate B cho embedding đóng.** Bỏ qua pilot L4 và fine-tune dense theo điều kiện của kế hoạch Ngày 28. E7 chưa chạy. Không tạo checkpoint, tải lên HF Hub hay lập lại chỉ mục. Ngày 29 đánh giá reranker riêng.
 
 Có hai lý do cho quyết định này.
 

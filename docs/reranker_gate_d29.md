@@ -1,6 +1,6 @@
 # Ngày 29 · Quyết định về BGE reranker
 
-**Giữ `BAAI/bge-reranker-v2-m3` gốc với 25 ứng viên. Gate B cho reranker đóng.** Chưa có mẫu âm được người duyệt xác nhận, chưa đủ bằng chứng mô hình yếu khi phân biệt các đoạn dễ nhầm. Bỏ qua fine-tune theo [điều kiện Ngày 29](../plans/02_daily_execution_plan_45d.md). E8 và E9 chưa chạy. Không thay đổi cấu hình triển khai, không lập lại chỉ mục dense và không tải mô hình lên HF Hub.
+**Giữ `BAAI/bge-reranker-v2-m3` gốc với 25 ứng viên. Gate B cho reranker đóng.** Chưa có mẫu âm được người duyệt xác nhận, chưa đủ bằng chứng mô hình yếu khi phân biệt các đoạn dễ nhầm. Bỏ qua fine-tune theo điều kiện Ngày 29. E8 và E9 chưa chạy. Không thay đổi cấu hình triển khai, không lập lại chỉ mục dense và không tải mô hình lên HF Hub.
 
 [Chương trình đánh giá](../src/utils/reranker_gate_d29.py) · [Số liệu tổng hợp](reranker_gate_d29.json) · [Nhật ký tài nguyên](../logs/compute_budget.csv)
 

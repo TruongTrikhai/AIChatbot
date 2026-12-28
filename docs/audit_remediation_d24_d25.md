@@ -1,6 +1,6 @@
 # Khắc phục audit Ngày 24–25 · 22/12/2026
 
-Báo cáo này ghi kết quả xử lý 3 lỗi P1 và 4 lỗi P2 trong [audit Ngày 24–25](../plans/07_audit_d24_d25.md). Phạm vi: chỉ sửa mã nguồn, kiểm thử, báo cáo và tạo artifact mới dưới `outputs/remediation_d24_d25/`; **không sửa** nhãn chuẩn, không mở Blind/Release Adversarial, không đổi split, không ghi đè artifact gốc D24–D25 (`outputs/day24`, `outputs/day25`, `docs/verifier_d24.json`, `docs/gate_decisions.json`), không mở Gate B, không fine-tune và chưa bắt đầu D26. Toàn bộ điểm mới vẫn là **tạm thời**, chưa có người duyệt độc lập (`human_approved = 0`); 56 nhãn kiểm định D24 vẫn `pending_human`.
+Báo cáo này ghi kết quả xử lý 3 lỗi P1 và 4 lỗi P2 trong audit Ngày 24–25. Phạm vi: chỉ sửa mã nguồn, kiểm thử, báo cáo và tạo artifact mới dưới `outputs/remediation_d24_d25/`; **không sửa** nhãn chuẩn, không mở Blind/Release Adversarial, không đổi split, không ghi đè artifact gốc D24–D25 (`outputs/day24`, `outputs/day25`, `docs/verifier_d24.json`, `docs/gate_decisions.json`), không mở Gate B, không fine-tune và chưa bắt đầu D26. Toàn bộ điểm mới vẫn là **tạm thời**, chưa có người duyệt độc lập (`human_approved = 0`); 56 nhãn kiểm định D24 vẫn `pending_human`.
 
 ## 1. Bảng lỗi trước / sau
 
